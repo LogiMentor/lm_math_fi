@@ -2,20 +2,31 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 LogiMentor
 
-"""Check that the generic-domain gate actually fails when it should.
+"""Check that the repository's gates actually fail when they should.
 
 A gate that cannot fail is not a gate. This script breaks the repository in a
-known way, runs the gate, and requires it to fail FOR THE STATED REASON - then
-puts everything back.
+known way, runs the gate that mutation targets, and requires it to fail FOR THE
+STATED REASON - then puts everything back.
+
+Every mutation names the gate it runs, one of GATES below: the generic-domain
+gate, the GHDL regression, the Python model tests, the JavaScript golden-vector
+replay or the repository hygiene check. Only that gate is run for it, and its
+output is the only output judged. Each gate is first run once on the unmodified
+tree and must pass there, so a mutation is never credited with a failure the
+tree already had.
 
 A mutation counts as caught only when the check it targets is the one that
 failed, identified by name, and the diagnostic that check produced says what the
 mutation declares it should say. A gate that fell over before reaching that check
 is reported as an infrastructure failure, never as a detection: a Python
-traceback or a missing build is not evidence that a gate works.
+traceback, a missing dependency or a missing build is not evidence that a gate
+works.
 
   python scripts/check_gate_mutations.py          run them all
   python scripts/check_gate_mutations.py --list   name them without running
+
+The Python model gate needs the packages in requirements-dev.txt, and the
+JavaScript gate needs Node.js on PATH (or --node).
 
 SCOPE. The gates catch accidental regression. They do not claim to resist
 deliberate tampering, and no mutation here edits a testbench so that it
@@ -46,7 +57,6 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-GATE = ROOT / "scripts" / "run_ghdl_generic_domain_tests.py"
 GENERATOR = ROOT / "scripts" / "gen_format_vectors.py"
 BUILD = ROOT / "build" / "gate_mutations"
 WORKDIR = ROOT / "build" / "ghdl_generic_domain"
@@ -56,14 +66,45 @@ GEN = "scripts/gen_format_vectors.py"
 TB_DELAY = "sim/generic_domain/tb_neg_delay.vhd"
 TB_FORMAT = "sim/generic_domain/tb_neg_format.vhd"
 SRC_DELAY = "src/lm_math_fi_delay.vhd"
+SRC_FORMAT = "src/lm_math_fi_format.vhd"
 SRC_ADD_SUB = "src/lm_math_fi_add_sub.vhd"
 SRC_MULT_ADD = "src/lm_math_fi_mult_add.vhd"
 SRC_MULT = "src/lm_math_fi_mult.vhd"
 VECTORS = "sim/generic_domain/f_lm_quantize_vectors.txt"
 ENTITY_TB = "sim/generic_domain/tb_degenerate_formats.vhd"
+MODEL = "model/lm_math_fi_model/__init__.py"
+JS_PORT = "js/lm_math_fi.mjs"
+JS_TEST = "js/test/golden.test.mjs"
 
-TOUCHED = [RUNNER, GEN, TB_DELAY, TB_FORMAT, SRC_DELAY, SRC_ADD_SUB,
-           SRC_MULT, SRC_MULT_ADD, VECTORS, ENTITY_TB]
+# Every file a mutation may edit. restore() checks these out again, and _edit()
+# refuses a file that is not listed, so a new mutation cannot leave a tracked
+# file modified behind it.
+TOUCHED = [RUNNER, GEN, TB_DELAY, TB_FORMAT, SRC_DELAY, SRC_FORMAT, SRC_ADD_SUB,
+           SRC_MULT, SRC_MULT_ADD, VECTORS, ENTITY_TB, MODEL, JS_PORT]
+
+# The gates a mutation can target, in the order their baselines run. Each is
+# the command CI runs for that gate, with one exception: the JavaScript replay
+# is run with the TAP reporter, so that its output has the same shape on every
+# Node.js version rather than whatever the default reporter prints.
+GATES = {
+    "generic-domain": "the generic-domain gate (scripts/run_ghdl_generic_domain_tests.py)",
+    "ghdl-regression": "the GHDL regression (scripts/run_ghdl_tests.py)",
+    "python-model": "the Python model tests (scripts/run_python_model_tests.py)",
+    "js-golden": "the JavaScript golden-vector replay (js/test/golden.test.mjs)",
+    "hygiene": "the repository hygiene check (scripts/check_repo_hygiene.py --no-history)",
+}
+
+
+def gate_command(gate: str, ghdl: str, node: str) -> list[str]:
+    commands = {
+        "generic-domain": [sys.executable, RUNNER, "--ghdl", ghdl],
+        "ghdl-regression": [sys.executable, "scripts/run_ghdl_tests.py", "--ghdl", ghdl],
+        "python-model": [sys.executable, "scripts/run_python_model_tests.py"],
+        "js-golden": [node, "--test", "--test-reporter=tap", JS_TEST],
+        "hygiene": [sys.executable, "scripts/check_repo_hygiene.py", "--no-history"],
+    }
+    return commands[gate]
+
 
 # Text that means the harness itself, or the environment, went wrong - never a
 # detection.
@@ -71,6 +112,9 @@ INFRASTRUCTURE_SIGNS = [
     "Traceback (most recent call last)",
     "was not found on PATH",
     "SyntaxError",
+    "missing Python dependency",
+    "ERR_MODULE_NOT_FOUND",
+    "Cannot find module",
 ]
 
 
@@ -103,6 +147,9 @@ ABSENT_OVERFLOW = r"overflow mode -?\d+ absent"
 
 
 def _edit(rel: str, old: str, new: str, *, count: int = 1) -> None:
+    if rel not in TOUCHED:
+        raise SystemExit(f"mutation edits {rel}, which is not in TOUCHED; add it there "
+                         "so that restore() puts it back")
     path = ROOT / rel
     text = path.read_text(encoding="utf-8")
     found = text.count(old)
@@ -284,19 +331,62 @@ def m11_reduced_generator_regenerated() -> None:
                            + (gen.stdout or "") + (gen.stderr or ""))
 
 
+# ---------------------------------------------------------------------------
+# One mutation per gate other than the generic-domain gate. Each breaks the
+# code that gate exists to protect, not the gate's own expectations: these
+# prove that the harness reaches the gate and attributes its failure to the
+# right check.
+# ---------------------------------------------------------------------------
+
+def m12_delay_line_ignores_clock_enable() -> None:
+    """The multi-stage delay line shifts on every clock edge whatever ce_i says.
+
+    Nothing in the generic-domain gate checks a delay line's values with ce_i
+    low, so only the directed testbench under sim/tb can see this. The one-stage
+    branch is left alone, so the first check to fail is the multi-stage one."""
+    _edit(SRC_DELAY,
+          "        if ce_i = '1' then\n"
+          "          s_delay_line(0) <= din_i;",
+          "        if true then  -- mutation: clock enable ignored\n"
+          "          s_delay_line(0) <= din_i;")
+
+
+def m13_model_trunc_zero_floors() -> None:
+    """The Python model maps trunc_zero to floor instead of toward zero, so a
+    negative value with dropped bits rounds down instead of up."""
+    _edit(MODEL,
+          '    "trunc_zero": "trunc",',
+          '    "trunc_zero": "floor",')
+
+
+def m14_js_round_even_ties_up() -> None:
+    """The JavaScript port resolves every nearest-even tie upwards, so a tie
+    whose lower neighbour is even comes out one LSB high."""
+    _edit(JS_PORT,
+          "      return f % 2 === 0 ? f : f + 1;",
+          "      return f + 1;  // mutation: ties always round up")
+
+
+def m15_source_loses_copyright_header() -> None:
+    """A source file loses its copyright line."""
+    _edit(SRC_FORMAT,
+          "-- Copyright 2026 LogiMentor\n",
+          "")
+
+
 GATE_MUTATIONS = [
     # Each entry lists the (check, reason) pairs that count as catching it. More
     # than one is allowed only where the CHECK that notices legitimately differs
     # between simulators; every pair names a check this gate runs and a reason
     # this repository writes, never a phrase the simulator chose.
     ("M1", "runner expects assertion text the library never emits",
-     m1_wrong_expected_text,
+     "generic-domain", m1_wrong_expected_text,
      [("tb_neg_mult_add[g_add_sub=2]", "message no longer contains")]),
     ("M2", "a negative testbench default is itself illegal",
-     m2_illegal_default,
+     "generic-domain", m2_illegal_default,
      [("tb_neg_format defaults", "at least one default is illegal")]),
     ("M3", "an entity generic is widened back to natural",
-     m3_widened_entity_generic,
+     "generic-domain", m3_widened_entity_generic,
      [("src/lm_math_fi_delay.vhd", "is declared 'natural', expected 'positive'")]),
     # A constant whose subtype its value violates is noticed at a different
     # point by different simulators - while analysing the source, while
@@ -304,27 +394,27 @@ GATE_MUTATIONS = [
     # checks below are the gate's own, worded by the runner; which one notices
     # is the simulator's business and not something this repository can pin.
     ("M4", "the two mult_add bit-count constants go back to natural",
-     m4_mult_add_constants,
+     "generic-domain", m4_mult_add_constants,
      [("tb_legal_sweep", "simulation failed"),
       ("tb_legal_sweep", "elaboration failed"),
       ("source analysis failed", "lm_math_fi_mult_add.vhd")]),
     ("M5", "review round 1: boundary widened, unrelated failure at 1 ns",
-     m5_unrelated_failure_named_after_the_generic,
+     "generic-domain", m5_unrelated_failure_named_after_the_generic,
      [("tb_neg_delay[g_data_w=0]", "wrong phase")]),
     ("M6", "one committed expectation is edited by hand",
-     m6_hand_edited_expectation,
+     "generic-domain", m6_hand_edited_expectation,
      [(GEN, "does not match the generator")]),
     ("M7", "an entity stops validating and its sub-entity's assertion fires instead",
-     m7_assertion_moves_to_a_sub_entity,
+     "generic-domain", m7_assertion_moves_to_a_sub_entity,
      [("tb_neg_add_sub[g_round_mode=42]", "not from the assertion this case targets")]),
     ("M8", "saturation corrupted in one reference only",
-     m8_corrupt_one_reference,
+     "generic-domain", m8_corrupt_one_reference,
      [(GEN, "references disagree")]),
     ("M9", "review round 3: an earlier assertion carries a later one's diagnostic",
-     m9_duplicate_diagnostic_earlier_in_the_file,
+     "generic-domain", m9_duplicate_diagnostic_earlier_in_the_file,
      [("tb_neg_mult[g_din_b_type=0]", "are keyed on 'g_din_b_type'")]),
     ("M10", "review round 4: a pinned declaration loses its negative case",
-     m10_remove_a_subtype_case,
+     "generic-domain", m10_remove_a_subtype_case,
      [("interface declaration", "no subtype case on tb_neg_format exercises it")]),
     # The committed files are regenerated from the reduced generator, so the
     # provenance step passes and the bench is the only thing left to notice.
@@ -333,17 +423,50 @@ GATE_MUTATIONS = [
     # this is the mutation that proves the product catches what the marginals
     # could not.
     ("M11", "review round 5: generator emits WRAP only for even inputs, files regenerated",
-     m11_reduced_generator_regenerated,
+     "generic-domain", m11_reduced_generator_regenerated,
      [("tb_quantize_vectors", "do not carry every combination")],
      Judge(require=(COMBINATIONS_NOTE,),
            forbid=(ABSENT_SIGNEDNESS, ABSENT_ROUNDING, ABSENT_OVERFLOW))),
+    # The runner names the failing testbench; the judge then requires the
+    # testbench's own label for the check that must fail, so a different check
+    # failing in the same testbench is not accepted.
+    ("M12", "the multi-stage delay line ignores clock enable",
+     "ghdl-regression", m12_delay_line_ignores_clock_enable,
+     [("tb_lm_math_fi_delay", "simulation failed")],
+     Judge(require=(r"clock enable holds delay line expected=0x1 actual=0x2",))),
+    # unittest names the failing test on its FAIL: line; the judge requires the
+    # assertion that test makes about the result.
+    ("M13", "the Python model maps trunc_zero to floor",
+     "python-model", m13_model_trunc_zero_floors,
+     [("test_truncate_toward_zero", "FAIL:")],
+     Judge(require=(r"AssertionError: '11011' != '11100'",))),
+    # TAP names the failing test on its "not ok" line; the judge requires a
+    # mismatch on a nearest-even tie from the rounding cross product, and the
+    # provenance test must still pass.
+    ("M14", "the JavaScript port rounds every nearest-even tie up",
+     "js-golden", m14_js_round_even_ties_up,
+     [("golden vectors reproduce", "not ok")],
+     Judge(require=(r"\(quantize, round round_even signed=(True|False)\): bits ",),
+           forbid=(r"not ok \d+ - golden vectors provenance",))),
+    ("M15", "a source file loses its copyright header",
+     "hygiene", m15_source_loses_copyright_header,
+     [(SRC_FORMAT, "missing LogiMentor copyright header")]),
 ]
 
 
 def _gate_entry(entry):
-    """(tag, note, mutate, expectations, judge); the judge is optional."""
-    tag, note, mutate, expectations, *rest = entry
-    return tag, note, mutate, expectations, (rest[0] if rest else Judge(require=()))
+    """(tag, note, gate, mutate, expectations, judge); the judge is optional."""
+    tag, note, gate, mutate, expectations, *rest = entry
+    if gate not in GATES:
+        raise SystemExit(f"{tag} targets unknown gate {gate!r}; expected one of "
+                         + ", ".join(GATES))
+    return tag, note, gate, mutate, expectations, (rest[0] if rest else Judge(require=()))
+
+
+def gates_in_use() -> list[str]:
+    """The gates at least one mutation targets, in GATES order."""
+    used = {_gate_entry(entry)[2] for entry in GATE_MUTATIONS}
+    return [gate for gate in GATES if gate in used]
 
 
 # ---------------------------------------------------------------------------
@@ -575,9 +698,15 @@ def restore() -> None:
                    capture_output=True, text=True)
 
 
-def run_gate() -> tuple[int, str]:
-    r = subprocess.run([sys.executable, str(GATE)], cwd=ROOT,
-                       capture_output=True, text=True)
+def run_gate(gate: str, ghdl: str, node: str) -> tuple[int, str]:
+    try:
+        r = subprocess.run(gate_command(gate, ghdl, node), cwd=ROOT,
+                           capture_output=True, text=True, encoding="utf-8",
+                           errors="replace")
+    except FileNotFoundError as exc:
+        # The gate's own executable is missing; say so in the words the
+        # infrastructure check recognises rather than crash the harness.
+        return 127, f"error: '{exc.filename}' was not found on PATH"
     return r.returncode, (r.stdout or "") + (r.stderr or "")
 
 
@@ -590,6 +719,12 @@ def run_vector_bench(ghdl: str, vector_path: Path) -> tuple[int, str]:
         cwd=WORKDIR, capture_output=True, text=True,
     )
     return r.returncode, (r.stdout or "") + (r.stderr or "")
+
+
+# How each gate starts the line that names a failing check: the GHDL runners
+# and the hygiene check list failures as "- ..." or "FAIL ...", unittest writes
+# "FAIL: test_name" or "ERROR: test_name", and TAP writes "not ok N - name".
+FAILURE_LINE_STARTS = ("FAIL", "- ", "ERROR:", "not ok")
 
 
 def infrastructure_problem(output: str) -> str | None:
@@ -634,13 +769,13 @@ def judge_gate(rc: int, out: str, expectations: list[tuple[str, str]],
                 return "CAUGHT", line.strip()
     for expect_test, expect_reason in expectations:
         for line in out.splitlines():
-            if expect_test in line and line.strip().startswith(("FAIL", "-")):
+            if expect_test in line and line.strip().startswith(FAILURE_LINE_STARTS):
                 return "WRONG", (f"{expect_test} failed, but not with "
                                  f"{expect_reason!r}: {line.strip()[:300]}")
     # Nothing matched. Show what the gate did say, so a mismatch is diagnosable
     # from a CI log without another round trip.
     said = [l.strip() for l in out.splitlines()
-            if l.strip().startswith(("FAIL", "- ")) or "error:" in l][:6]
+            if l.strip().startswith(FAILURE_LINE_STARTS) or "error:" in l][:6]
     wanted = " or ".join(f"{t} / {r!r}" for t, r in expectations)
     if said:
         return "WRONG", ("none of the expected checks failed: wanted " + wanted
@@ -694,13 +829,14 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--list", action="store_true", help="Name the mutations and exit.")
     parser.add_argument("--ghdl", default="ghdl", help="GHDL executable")
+    parser.add_argument("--node", default="node", help="Node.js executable")
     args = parser.parse_args()
 
     if args.list:
         for entry in GATE_MUTATIONS:
-            tag, note, _fn, expectations, judge = _gate_entry(entry)
+            tag, note, gate, _fn, expectations, judge = _gate_entry(entry)
             pairs = "; or ".join(f"{t} must report {r!r}" for t, r in expectations)
-            print(f"  {tag}  {note}\n        {pairs}")
+            print(f"  {tag}  {note}\n        runs {GATES[gate]}\n        {pairs}")
             if judge.require:
                 print(f"        and the output must {judge.describe()}")
         for tag, note, _fn, judge in VECTOR_MUTATIONS:
@@ -719,25 +855,30 @@ def main() -> int:
     captured: dict = {}
 
     print("=" * 78)
-    print("Baseline: the gate must pass before anything is broken")
+    print("Baseline: every gate a mutation targets must pass before anything is broken")
     print("=" * 78)
-    rc, out = run_gate()
-    if rc != 0:
-        print("error: the gate does not pass on an unmodified tree; fix that first",
-              file=sys.stderr)
-        print(out[-2000:], file=sys.stderr)
-        return 1
+    for gate in gates_in_use():
+        gate_started = time.monotonic()
+        rc, out = run_gate(gate, args.ghdl, args.node)
+        if rc != 0:
+            sign = infrastructure_problem(out)
+            why = (f"it could not run ({sign!r})" if sign is not None
+                   else "it fails on an unmodified tree; fix that first")
+            print(f"error: {GATES[gate]} does not pass: {why}", file=sys.stderr)
+            print(out[-2000:], file=sys.stderr)
+            return 1
+        print(f"  ok: {GATES[gate]} passes ({time.monotonic() - gate_started:.0f}s)")
     baseline = time.monotonic() - started
-    print(f"  ok: gate passes ({baseline:.0f}s)")
 
     for entry in GATE_MUTATIONS:
-        tag, note, mutate, expectations, judge = _gate_entry(entry)
+        tag, note, gate, mutate, expectations, judge = _gate_entry(entry)
         print("=" * 78)
         print(f"{tag}: {note}")
+        print(f"  runs {GATES[gate]}")
         print("=" * 78)
         try:
             mutate()
-            rc, out = run_gate()
+            rc, out = run_gate(gate, args.ghdl, args.node)
         finally:
             restore()
         verdict, detail = judge_gate(rc, out, expectations, judge)
@@ -774,7 +915,7 @@ def main() -> int:
     print(f"{len(caught)} of {len(results)} mutations caught, "
           f"{len(infra)} infrastructure failures, cross-judge "
           f"{'ok' if cross_ok else 'FAILED'}, in {elapsed:.0f}s "
-          f"(baseline gate run {baseline:.0f}s of that)")
+          f"(baseline gate runs {baseline:.0f}s of that)")
     if not tree_is_clean():
         print("error: the working tree is not clean after restoring; check "
               "'git status'", file=sys.stderr)
