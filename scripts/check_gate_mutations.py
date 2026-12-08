@@ -427,12 +427,14 @@ GATE_MUTATIONS = [
      [("tb_quantize_vectors", "do not carry every combination")],
      Judge(require=(COMBINATIONS_NOTE,),
            forbid=(ABSENT_SIGNEDNESS, ABSENT_ROUNDING, ABSENT_OVERFLOW))),
-    # The runner names the failing testbench; the judge then requires the
-    # testbench's own label for the check that must fail, so a different check
-    # failing in the same testbench is not accepted.
+    # The runner names the failing testbench in its summary as
+    # "- <testbench>: <reason>", matched whole so that GHDL's own
+    # "<testbench>...:error: simulation failed" line does not count. The judge
+    # then requires the testbench's own label for the check that must fail, so
+    # a different check failing in the same testbench is not accepted.
     ("M12", "the multi-stage delay line ignores clock enable",
      "ghdl-regression", m12_delay_line_ignores_clock_enable,
-     [("tb_lm_math_fi_delay", "simulation failed")],
+     [("tb_lm_math_fi_delay: simulation failed", "- ")],
      Judge(require=(r"clock enable holds delay line expected=0x1 actual=0x2",))),
     # unittest names the failing test on its FAIL: line; the judge requires the
     # assertion that test makes about the result.
@@ -727,10 +729,30 @@ def run_vector_bench(ghdl: str, vector_path: Path) -> tuple[int, str]:
 FAILURE_LINE_STARTS = ("FAIL", "- ", "ERROR:", "not ok")
 
 
-def infrastructure_problem(output: str) -> str | None:
+# Signs that are part of an ordinary failure report for one gate, and so are not
+# evidence that the gate fell over: unittest prints a traceback for every
+# failing assertion.
+EXPECTED_IN_GATE_OUTPUT = {
+    "python-model": {"Traceback (most recent call last)"},
+}
+
+# What a gate prints once it has actually run its checks. A gate whose output
+# lacks it stopped before testing anything, which is an infrastructure failure
+# whatever its exit code says.
+GATE_RAN_MARKERS = {
+    "python-model": r"^Ran \d+ tests? in ",
+    "js-golden": r"^# tests \d+",
+}
+
+
+def infrastructure_problem(output: str, gate: str | None = None) -> str | None:
+    tolerated = EXPECTED_IN_GATE_OUTPUT.get(gate, set())
     for sign in INFRASTRUCTURE_SIGNS:
-        if sign in output:
+        if sign in output and sign not in tolerated:
             return sign
+    marker = GATE_RAN_MARKERS.get(gate)
+    if marker is not None and re.search(marker, output, re.MULTILINE) is None:
+        return f"no line matching {marker!r}, so the tests never ran"
     return None
 
 
@@ -749,10 +771,10 @@ def notes_problem(out: str, judge: Judge) -> str | None:
     return None
 
 
-def judge_gate(rc: int, out: str, expectations: list[tuple[str, str]],
+def judge_gate(rc: int, out: str, gate: str, expectations: list[tuple[str, str]],
                judge: Judge = Judge(require=())):
     """Caught, not caught, or the harness itself fell over."""
-    sign = infrastructure_problem(out)
+    sign = infrastructure_problem(out, gate)
     if sign is not None:
         return "INFRA", f"the gate did not run cleanly ({sign!r})"
     if rc == 0:
@@ -861,7 +883,7 @@ def main() -> int:
         gate_started = time.monotonic()
         rc, out = run_gate(gate, args.ghdl, args.node)
         if rc != 0:
-            sign = infrastructure_problem(out)
+            sign = infrastructure_problem(out, gate)
             why = (f"it could not run ({sign!r})" if sign is not None
                    else "it fails on an unmodified tree; fix that first")
             print(f"error: {GATES[gate]} does not pass: {why}", file=sys.stderr)
@@ -881,10 +903,10 @@ def main() -> int:
             rc, out = run_gate(gate, args.ghdl, args.node)
         finally:
             restore()
-        verdict, detail = judge_gate(rc, out, expectations, judge)
+        verdict, detail = judge_gate(rc, out, gate, expectations, judge)
         results.append((tag, verdict, detail))
-        captured[tag] = (rc, out, lambda rc, out, e=expectations, j=judge:
-                         judge_gate(rc, out, e, j))
+        captured[tag] = (rc, out, lambda rc, out, g=gate, e=expectations, j=judge:
+                         judge_gate(rc, out, g, e, j))
         print(f"  {verdict:6s} {detail[:600]}")
 
     BUILD.mkdir(parents=True, exist_ok=True)
