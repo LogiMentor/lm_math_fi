@@ -46,9 +46,13 @@ misreports. See the verification strategy note in docs/VERIFICATION.md.
 A judge can be too loose as well as too strict: if two mutations fail the same
 check, a judge that only looks for that check's failure would accept either
 mutation's output for the other. So the mutations that share a failing check
-are cross-judged after the run - every judge is fed every one of those
-mutations' outputs, and must accept its own and reject the rest. That matrix is
-printed, and a judge satisfied by another mutation's output fails the harness.
+are cross-judged after the run - every judge's required and forbidden
+patterns are applied to every one of those mutations' outputs, and must accept
+its own output and reject the rest. Only the patterns are applied: the gate's
+structure and completeness checks are left out, so that a cell is decided by
+attribution and by nothing else. That matrix is printed, with the patterns that
+reject each cell, and a judge whose patterns accept another mutation's output
+fails the harness.
 
 This is deliberately not run on every push: it edits tracked files while it runs.
 CI runs it on pull requests. It refuses to start unless the working tree is
@@ -1121,31 +1125,57 @@ def judge_bench(rc: int, out: str, judge: Judge):
     return "CAUGHT", first.strip()[:170]
 
 
-def cross_judge(captured: dict) -> bool:
-    """Feed every cross-judged mutation's output to every cross-judged judge.
+def pattern_reasons(out: str, judge: Judge) -> list[str]:
+    """Every reason the judge's patterns reject the output: each required
+    pattern that no line matches, and each forbidden pattern that some line
+    does. Empty when the patterns accept it."""
+    lines = out.splitlines()
+    reasons = [f"never says {pattern!r}" for pattern in judge.require
+               if not any(re.search(pattern, line) for line in lines)]
+    reasons += [f"says {pattern!r}" for pattern in judge.forbid
+                if any(re.search(pattern, line) for line in lines)]
+    return reasons
 
-    `captured` maps a tag to (rc, output, judge_fn). The diagonal must be
-    CAUGHT; every other cell must not be, or the judge is loose enough to be
-    satisfied by a different mutation. Prints the matrix and returns whether
-    it is as it must be."""
+
+def cross_judge(captured: dict[str, tuple[str, Judge]]) -> bool:
+    """Apply every cross-judged judge's patterns to every cross-judged output.
+
+    `captured` maps a tag to (output, judge). Only the judge's required and
+    forbidden patterns are applied - not the gate's structure, not its
+    completeness, not the check its failure is expected on - because the cells
+    off the diagonal are outputs of a different gate or bench, and a judge
+    must reject them for what they say, not for what they lack as a run. The
+    diagonal must be accepted, and every other cell rejected on at least one
+    named pattern. Prints the matrix and the reasons, and returns whether it
+    is as it must be."""
     tags = [t for t in CROSS_JUDGED if t in captured]
     print("=" * 78)
-    print("Cross-judge: each output against each judge (diagonal CAUGHT, rest not)")
+    print("Cross-judge: each judge's patterns against each output")
+    print("(diagonal accepted, every other cell rejected on a named pattern)")
     print("=" * 78)
     print(f"  {'output \\ judge':16s}" + "".join(f"{t:12s}" for t in tags))
     ok = True
+    shown = []
     for out_tag in tags:
-        rc, out, _own = captured[out_tag]
+        out, _own = captured[out_tag]
         cells = []
         for judge_tag in tags:
-            verdict, _detail = captured[judge_tag][2](rc, out)
-            as_it_must = (verdict == "CAUGHT") == (out_tag == judge_tag)
+            reasons = pattern_reasons(out, captured[judge_tag][1])
+            accepted = not reasons
+            as_it_must = accepted == (out_tag == judge_tag)
             ok = ok and as_it_must
-            cells.append(f"{verdict:12s}" if as_it_must else f"{verdict + '!':12s}")
+            cell = "accepts" if accepted else "rejects"
+            cells.append(f"{cell:12s}" if as_it_must else f"{cell + '!':12s}")
+            if out_tag != judge_tag or not as_it_must:
+                shown.append((out_tag, judge_tag, reasons))
         print(f"  {out_tag:16s}" + "".join(cells))
-    print("  ok: no judge accepts another mutation's output" if ok else
-          "  FAIL: a cell marked '!' is not what it must be - a judge is too loose"
-          " or a mutation is no longer told apart")
+    for out_tag, judge_tag, reasons in shown:
+        why = "; ".join(reasons) if reasons else "no pattern rejects it"
+        print(f"    {out_tag} output, {judge_tag} judge: {why}")
+    print("  ok: every judge rejects every other mutation's output on a named pattern"
+          if ok else
+          "  FAIL: a cell marked '!' is not what it must be - a judge's patterns are"
+          " too loose, or a mutation is no longer told apart")
     return ok
 
 
@@ -1198,8 +1228,7 @@ def run_all(args, snapshot: Snapshot) -> int:
         verdict, detail = judge_gate(rc, out, m.gate, m.expectations, m.judge,
                                      baselines[m.gate], m.phase)
         results.append((m.tag, verdict, detail))
-        captured[m.tag] = (rc, out, lambda rc, out, m=m, b=baselines[m.gate]:
-                           judge_gate(rc, out, m.gate, m.expectations, m.judge, b, m.phase))
+        captured[m.tag] = (out, m.judge)
         print(f"  {verdict:6s} {detail[:600]}")
 
     original = (ROOT / VECTORS).read_text(encoding="utf-8")
@@ -1213,7 +1242,7 @@ def run_all(args, snapshot: Snapshot) -> int:
             rc, out = run_vector_bench(args.ghdl, mutated)
         verdict, detail = judge_bench(rc, out, judge)
         results.append((tag, verdict, detail))
-        captured[tag] = (rc, out, lambda rc, out, j=judge: judge_bench(rc, out, j))
+        captured[tag] = (out, judge)
         print(f"  {verdict:6s} {detail[:600]}")
 
     cross_ok = cross_judge(captured)
