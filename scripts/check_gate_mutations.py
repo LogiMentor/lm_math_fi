@@ -115,6 +115,10 @@ INFRASTRUCTURE_SIGNS = [
     "missing Python dependency",
     "ERR_MODULE_NOT_FOUND",
     "Cannot find module",
+    # unittest reports a test module it could not import as one failing test,
+    # with a traceback and "Ran 1 test", so neither of the Python gate's other
+    # signs would catch it.
+    "Failed to import test module",
 ]
 
 
@@ -430,25 +434,36 @@ GATE_MUTATIONS = [
     # The runner names the failing testbench in its summary as
     # "- <testbench>: <reason>", matched whole so that GHDL's own
     # "<testbench>...:error: simulation failed" line does not count. The judge
-    # then requires the testbench's own label for the check that must fail, so
-    # a different check failing in the same testbench is not accepted.
+    # then requires the assertion failure p_check_slv (in the shared test
+    # package) raises with this testbench's own label for the check that must
+    # fail, so a different check failing in the same testbench is not
+    # accepted. The same mutation also fails tb_lm_math_fi_format, whose output
+    # pipeline is a lm_math_fi_delay; that is expected and not judged.
     ("M12", "the multi-stage delay line ignores clock enable",
      "ghdl-regression", m12_delay_line_ignores_clock_enable,
      [("tb_lm_math_fi_delay: simulation failed", "- ")],
-     Judge(require=(r"clock enable holds delay line expected=0x1 actual=0x2",))),
-    # unittest names the failing test on its FAIL: line; the judge requires the
-    # assertion that test makes about the result.
+     Judge(require=(r"tb_lm_math_fi_test_pkg\.vhd:\d+:\d+:@[^:]+:\(assertion failure\): "
+                    r"clock enable holds delay line expected=0x1 actual=0x2$",))),
+    # unittest names the failing test on its FAIL: line. The judge requires
+    # that line for this test in full, the assertion that test makes about the
+    # result, and that no other test failed or errored.
     ("M13", "the Python model maps trunc_zero to floor",
      "python-model", m13_model_trunc_zero_floors,
      [("test_truncate_toward_zero", "FAIL:")],
-     Judge(require=(r"AssertionError: '11011' != '11100'",))),
-    # TAP names the failing test on its "not ok" line; the judge requires a
-    # mismatch on a nearest-even tie from the rounding cross product, and the
+     Judge(require=(r"^FAIL: test_truncate_toward_zero \(test_lm_math_fi_model\.FiModelTest"
+                    r"\.test_truncate_toward_zero\)$",
+                    r"^AssertionError: '11011' != '11100'$",
+                    r"^FAILED \(failures=1\)$"),
+           forbid=(r"^ERROR: ",))),
+    # TAP names the failing test on its "not ok" line, matched with the test's
+    # full name. The judge requires the replay to report vector #354 by id - a
+    # tie at +0.5 that nearest-even must round to the even 0 - and the
     # provenance test must still pass.
     ("M14", "the JavaScript port rounds every nearest-even tie up",
      "js-golden", m14_js_round_even_ties_up,
-     [("golden vectors reproduce", "not ok")],
-     Judge(require=(r"\(quantize, round round_even signed=(True|False)\): bits ",),
+     [("golden vectors reproduce the Python/fxpmath model bit-for-bit", "not ok 2 - ")],
+     Judge(require=(r"^\s*#354 \(quantize, round nearest_even signed=True\): "
+                    r"bits 000001 != 000000;",),
            forbid=(r"not ok \d+ - golden vectors provenance",))),
     ("M15", "a source file loses its copyright header",
      "hygiene", m15_source_loses_copyright_header,
