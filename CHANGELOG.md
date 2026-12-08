@@ -18,6 +18,16 @@
   zero, a JavaScript port that rounds every nearest-even tie up, and a source
   file without its copyright line. The pull-request CI job that runs the script
   now installs the Python model dependencies and Node.js.
+- `scripts/check_gate_mutations.py` holds every gate run to what the unmodified
+  tree runs. The Python and JavaScript gates must run at least one test and,
+  under a mutation, as many as on the unmodified tree, skipped tests excluded.
+  Both GHDL gates must hear from every unit their runner lists, and a unit that
+  stops at analysis or elaboration is an infrastructure failure unless the
+  mutation declares that phase. M4 now requires GHDL's diagnostic against the
+  declaration it edits, and M15 the exact path of the file it edits. Files a
+  mutation touches are restored from a byte snapshot and checked by SHA-256,
+  not through git. `scripts/run_ghdl_tests.py` prints one result line per
+  testbench.
 - CI runs Node.js 24 LTS, in place of Node.js 20, which is end-of-life, in
   every job that sets up Node.js, and uses `actions/checkout` and
   `actions/setup-node` v7, which themselves run on Node.js 24.
