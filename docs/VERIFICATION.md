@@ -79,6 +79,15 @@ notice each one, naming both the check that must fail and what it must say. It
 edits tracked files while it runs, so it is not part of the per-push CI; CI runs
 it on pull requests.
 
+Each mutation names the gate it runs: the generic-domain gate, the GHDL
+regression, the Python model tests, the JavaScript golden-vector replay or the
+repository hygiene check. Every gate a mutation targets must pass on the
+unmodified tree before any mutation runs, and only the targeted gate's output
+is judged. A gate that stopped before running its checks, for example because
+a dependency is missing, is reported as an infrastructure failure, never as a
+detection. Running the script therefore needs every gate's toolchain: GHDL,
+the packages in `requirements-dev.txt`, and Node.js.
+
 Two mechanisms enforce the domains, and they have different reach.
 
 Width and pipeline-depth domains are contiguous numeric bounds, so they live in

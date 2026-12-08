@@ -3,6 +3,22 @@
 
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- `scripts/check_gate_mutations.py` now reaches every gate, not only the
+  generic-domain gate. Each mutation names the gate it runs: the generic-domain
+  gate, the GHDL regression, the Python model tests, the JavaScript
+  golden-vector replay or the repository hygiene check. Every targeted gate must
+  pass on the unmodified tree first, and a gate that stopped before running its
+  checks is reported as an infrastructure failure rather than as a detection.
+  One mutation per newly reachable gate proves it: a delay line that ignores
+  clock enable, a Python model that floors where it should truncate toward
+  zero, a JavaScript port that rounds every nearest-even tie up, and a source
+  file without its copyright line. The pull-request CI job that runs the script
+  now installs the Python model dependencies and Node.js.
+
 ## [0.1.0] - 2026-10-07
 
 First tagged release. An earlier revision of this file labelled the initial
