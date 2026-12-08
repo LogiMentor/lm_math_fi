@@ -18,6 +18,9 @@
   zero, a JavaScript port that rounds every nearest-even tie up, and a source
   file without its copyright line. The pull-request CI job that runs the script
   now installs the Python model dependencies and Node.js.
+- CI runs Node.js 24 LTS, in place of Node.js 20, which is end-of-life, in
+  every job that sets up Node.js, and uses `actions/checkout` and
+  `actions/setup-node` v7, which themselves run on Node.js 24.
 
 ## [0.1.0] - 2026-10-07
 
