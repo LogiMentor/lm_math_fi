@@ -25,7 +25,8 @@ works.
 A gate that ran less than it should is an infrastructure failure too, at the
 baseline and under every mutation:
   * the Python and JavaScript gates must run at least one test, and under a
-    mutation exactly as many as they run on the unmodified tree. The JavaScript
+    mutation exactly as many as they run on the unmodified tree; a skipped test
+    does not count as one that ran. The JavaScript
     test file must never be reported as a test itself, which is what Node.js
     does when the file throws while loading or registers no test;
   * every unit the GHDL gates run, as their runners list them, must report.
@@ -935,10 +936,18 @@ PHASE_FAILURES = {
     ],
 }
 
-# How the test gates say how many tests they ran.
-TEST_COUNTS = {
+# How the test gates say how many tests they counted, and how many of those
+# did not run. Both runners count a skipped test among their tests, so a
+# mutation that skipped a test would otherwise leave the count unchanged.
+# Node.js also counts a todo test, whose failure does not fail the run, and a
+# cancelled one.
+TEST_TOTALS = {
     "python-model": r"^Ran (\d+) tests? in ",
     "js-golden": r"^# tests (\d+)$",
+}
+TESTS_NOT_RUN = {
+    "python-model": (r"^(?:OK|FAILED) \(.*\bskipped=(\d+)",),
+    "js-golden": (r"^# skipped (\d+)$", r"^# todo (\d+)$", r"^# cancelled (\d+)$"),
 }
 
 
@@ -951,10 +960,18 @@ class Baseline:
 
 
 def tests_counted(gate: str, output: str) -> list[int]:
-    pattern = TEST_COUNTS.get(gate)
+    """The number of tests the gate ran, as a list with one entry per line on
+    which it reported its total: empty if it never did, and longer than one if
+    it did more than once, which leaves the number undefined."""
+    pattern = TEST_TOTALS.get(gate)
     if pattern is None:
         return []
-    return [int(n) for n in re.findall(pattern, output, re.MULTILINE)]
+    totals = [int(n) for n in re.findall(pattern, output, re.MULTILINE)]
+    if len(totals) != 1:
+        return totals
+    not_run = sum(int(n) for not_run_pattern in TESTS_NOT_RUN.get(gate, ())
+                  for n in re.findall(not_run_pattern, output, re.MULTILINE))
+    return [totals[0] - not_run]
 
 
 def test_file_as_a_test(output: str) -> str | None:
@@ -977,7 +994,7 @@ def ran_less_than_it_should(gate: str, output: str, baseline: Baseline | None,
 
     `baseline` is None while the baseline itself is being taken; the units are
     then read from the runner, and there is no count to compare with yet."""
-    if gate in TEST_COUNTS:
+    if gate in TEST_TOTALS:
         counts = tests_counted(gate, output)
         if len(counts) != 1:
             return ("there is no line saying how many tests ran, so the tests never ran"
@@ -988,11 +1005,12 @@ def ran_less_than_it_should(gate: str, output: str, baseline: Baseline | None,
         if gate == "js-golden":
             entry = test_file_as_a_test(output)
             if entry is not None:
-                return (f"Node.js reported the test file itself as a test ({entry.strip()!r}),"
-                        " so it threw while loading or registered no test")
+                return ("Node.js reported the test file itself as a test, on the line "
+                        f"\"{entry.strip()}\", so it threw while loading or registered "
+                        "no test")
         if baseline is not None and counts[0] != baseline.tests:
-            return (f"it ran {counts[0]} tests, where it runs {baseline.tests} on the "
-                    "unmodified tree")
+            return (f"it ran {counts[0]} test{'' if counts[0] == 1 else 's'}, where it "
+                    f"runs {baseline.tests} on the unmodified tree")
     stopped = False
     for stage, pattern, stops in PHASE_FAILURES.get(gate, []):
         hit = re.search(pattern + ".*$", output, re.MULTILINE)
