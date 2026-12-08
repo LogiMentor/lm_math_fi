@@ -41,24 +41,29 @@ printed, and a judge satisfied by another mutation's output fails the harness.
 
 This is deliberately not run on every push: it edits tracked files while it runs.
 CI runs it on pull requests. It refuses to start unless the working tree is
-clean, and restores every file it touched even if a mutation fails or raises.
+clean. Before anything is edited it snapshots the bytes of every file a mutation
+may touch; after each mutation, even one that fails or raises, it writes those
+bytes back, removes the files the mutation created, and compares every file's
+SHA-256 with the snapshot. Git is not used to restore anything, so an index lock
+or a line-ending setting cannot change what is put back. A file that does not
+match stops the harness.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import re
-import shutil
 import subprocess
 import sys
 import time
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
 GENERATOR = ROOT / "scripts" / "gen_format_vectors.py"
-BUILD = ROOT / "build" / "gate_mutations"
 WORKDIR = ROOT / "build" / "ghdl_generic_domain"
 
 RUNNER = "scripts/run_ghdl_generic_domain_tests.py"
@@ -76,9 +81,9 @@ MODEL = "model/lm_math_fi_model/__init__.py"
 JS_PORT = "js/lm_math_fi.mjs"
 JS_TEST = "js/test/golden.test.mjs"
 
-# Every file a mutation may edit. restore() checks these out again, and _edit()
-# refuses a file that is not listed, so a new mutation cannot leave a tracked
-# file modified behind it.
+# Every file a mutation may edit. Their bytes are snapshotted before the first
+# mutation and written back after each one, and _edit() refuses a file that is
+# not listed, so a new mutation cannot leave a tracked file modified behind it.
 TOUCHED = [RUNNER, GEN, TB_DELAY, TB_FORMAT, SRC_DELAY, SRC_FORMAT, SRC_ADD_SUB,
            SRC_MULT, SRC_MULT_ADD, VECTORS, ENTITY_TB, MODEL, JS_PORT]
 
@@ -153,7 +158,7 @@ ABSENT_OVERFLOW = r"overflow mode -?\d+ absent"
 def _edit(rel: str, old: str, new: str, *, count: int = 1) -> None:
     if rel not in TOUCHED:
         raise SystemExit(f"mutation edits {rel}, which is not in TOUCHED; add it there "
-                         "so that restore() puts it back")
+                         "so that the snapshot covers it and puts it back")
     path = ROOT / rel
     text = path.read_text(encoding="utf-8")
     found = text.count(old)
@@ -703,6 +708,8 @@ CROSS_JUDGED = ["V6", "V7", "M11"]
 
 
 # ---------------------------------------------------------------------------
+# Putting the tree back
+# ---------------------------------------------------------------------------
 
 def tree_is_clean() -> bool:
     out = subprocess.run(["git", "status", "--porcelain"], cwd=ROOT,
@@ -710,10 +717,74 @@ def tree_is_clean() -> bool:
     return out == ""
 
 
-def restore() -> None:
-    subprocess.run(["git", "checkout", "--"] + TOUCHED, cwd=ROOT,
-                   capture_output=True, text=True)
+class RestoreError(RuntimeError):
+    """A file could not be put back exactly as it was before the mutation."""
 
+
+def _shown(path: Path) -> str:
+    try:
+        return path.relative_to(ROOT).as_posix()
+    except ValueError:
+        return str(path)
+
+
+class Snapshot:
+    """The bytes of every file a mutation may touch, taken before the first one.
+
+    restored() writes them back after its block, however the block ends,
+    removes the files the block said it would create, and compares every
+    file's SHA-256 with the snapshot. Nothing goes through git, so neither an
+    index lock nor a line-ending conversion setting can change what is put
+    back. Any difference raises RestoreError, which stops the harness."""
+
+    def __init__(self, rels: list[str]):
+        self.data = {rel: (ROOT / rel).read_bytes() for rel in rels}
+        self.digests = {rel: hashlib.sha256(data).hexdigest()
+                        for rel, data in self.data.items()}
+
+    @contextmanager
+    def restored(self, created: tuple[Path, ...] = ()):
+        try:
+            yield
+        finally:
+            self.restore(created)
+
+    def restore(self, created: tuple[Path, ...] = ()) -> None:
+        problems = []
+        for path in created:
+            try:
+                path.unlink(missing_ok=True)
+            except OSError as exc:
+                problems.append(f"{_shown(path)}: could not be removed ({exc})")
+        for rel, data in self.data.items():
+            path = ROOT / rel
+            try:
+                if path.is_file() and path.read_bytes() == data:
+                    continue
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(data)
+            except OSError as exc:
+                problems.append(f"{rel}: could not be written back ({exc})")
+        problems += self.mismatches()
+        problems += [f"{_shown(path)}: created by the mutation and still present"
+                     for path in created if path.exists()]
+        if problems:
+            raise RestoreError("\n".join(problems))
+
+    def mismatches(self) -> list[str]:
+        found = []
+        for rel, digest in self.digests.items():
+            try:
+                now = hashlib.sha256((ROOT / rel).read_bytes()).hexdigest()
+            except OSError as exc:
+                found.append(f"{rel}: unreadable after restoring ({exc})")
+                continue
+            if now != digest:
+                found.append(f"{rel}: SHA-256 {now} after restoring, {digest} in the snapshot")
+        return found
+
+
+# ---------------------------------------------------------------------------
 
 def run_gate(gate: str, ghdl: str, node: str) -> tuple[int, str]:
     try:
@@ -882,11 +953,22 @@ def main() -> int:
         return 0
 
     if not tree_is_clean():
-        print("error: the working tree has uncommitted changes. This script edits "
-              "tracked files and restores them with 'git checkout --', which would "
-              "discard your work. Commit or stash first.", file=sys.stderr)
+        print("error: the working tree has uncommitted changes. The baselines must "
+              "run on the committed tree, and every file a mutation touches is put "
+              "back to the bytes it had when the harness started. Commit or stash "
+              "first.", file=sys.stderr)
         return 2
 
+    snapshot = Snapshot(TOUCHED)
+    try:
+        return run_all(args, snapshot)
+    except RestoreError as exc:
+        print("error: the harness stops here, because a file could not be put back "
+              "exactly as it was:\n" + str(exc), file=sys.stderr)
+        return 1
+
+
+def run_all(args, snapshot: Snapshot) -> int:
     started = time.monotonic()
     results = []
     captured: dict = {}
@@ -913,28 +995,24 @@ def main() -> int:
         print(f"{tag}: {note}")
         print(f"  runs {GATES[gate]}")
         print("=" * 78)
-        try:
+        with snapshot.restored():
             mutate()
             rc, out = run_gate(gate, args.ghdl, args.node)
-        finally:
-            restore()
         verdict, detail = judge_gate(rc, out, gate, expectations, judge)
         results.append((tag, verdict, detail))
         captured[tag] = (rc, out, lambda rc, out, g=gate, e=expectations, j=judge:
                          judge_gate(rc, out, g, e, j))
         print(f"  {verdict:6s} {detail[:600]}")
 
-    BUILD.mkdir(parents=True, exist_ok=True)
     original = (ROOT / VECTORS).read_text(encoding="utf-8")
     for tag, note, transform, judge in VECTOR_MUTATIONS:
         print("=" * 78)
         print(f"{tag}: {note}")
         print("=" * 78)
         mutated = WORKDIR / f"mutated_{tag}.txt"
-        mutated.write_text(transform(original), encoding="utf-8", newline="\n")
-        rc, out = run_vector_bench(args.ghdl, mutated)
-        shutil.copyfile(mutated, BUILD / mutated.name)
-        mutated.unlink(missing_ok=True)
+        with snapshot.restored(created=(mutated,)):
+            mutated.write_text(transform(original), encoding="utf-8", newline="\n")
+            rc, out = run_vector_bench(args.ghdl, mutated)
         verdict, detail = judge_bench(rc, out, judge)
         results.append((tag, verdict, detail))
         captured[tag] = (rc, out, lambda rc, out, j=judge: judge_bench(rc, out, j))
@@ -954,7 +1032,7 @@ def main() -> int:
           f"{'ok' if cross_ok else 'FAILED'}, in {elapsed:.0f}s "
           f"(baseline gate runs {baseline:.0f}s of that)")
     if not tree_is_clean():
-        print("error: the working tree is not clean after restoring; check "
+        print("error: the working tree is not clean after the run; check "
               "'git status'", file=sys.stderr)
         return 1
     return 0 if len(caught) == len(results) and cross_ok else 1
