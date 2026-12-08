@@ -544,9 +544,13 @@ GATE_MUTATIONS = [
              Judge(require=(r"^\s*#354 \(quantize, round nearest_even signed=True\): "
                             r"bits 000001 != 000000;",),
                    forbid=(r"not ok \d+ - golden vectors provenance",))),
+    # The hygiene check lists a failing file by its repository-relative path,
+    # as "- <path>: <reason>". The judge matches that line whole, so a file
+    # elsewhere whose path merely ends in the same name does not count.
     Mutation("M15", "a source file loses its copyright header",
              "hygiene", m15_source_loses_copyright_header,
-             [(SRC_FORMAT, "missing LogiMentor copyright header")]),
+             [(SRC_FORMAT, "missing LogiMentor copyright header")],
+             Judge(require=(rf"^\s*- {re.escape(SRC_FORMAT)}: missing LogiMentor copyright header$",))),
 ]
 
 
