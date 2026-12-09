@@ -126,6 +126,18 @@ and may be rejected. In `src/` a string literal is code and is not checked.
 Both limits are accepted: the rule guards against accidental omission, not
 against a deliberately misleading line, and its false positives fail closed.
 
+To find comments in `src/`, the rule uses a simplified VHDL lexer, not a full
+one. Two constructs are known to mislead it:
+
+- a qualified character literal that contains a double quote, such as
+  `character'('"')`, which the lexer reads as the start of a string literal
+  and which can therefore hide a comment later on the same line;
+- an extended identifier (`\...\`), whose characters the lexer reads as
+  ordinary text, so that one can create or hide a comment.
+
+Both are accepted as out of scope: neither appears in this repository, and
+neither is a plausible accidental omission.
+
 Two mechanisms enforce the domains, and they have different reach.
 
 Width and pipeline-depth domains are contiguous numeric bounds, so they live in
