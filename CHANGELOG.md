@@ -5,6 +5,19 @@
 
 ## [Unreleased]
 
+### Added
+
+- Latency functions in `lm_math_fi_pkg`, one per entity:
+  `f_lm_fi_delay_latency(g_delay)`, `f_lm_fi_format_latency(g_pipe_stages)`,
+  `f_lm_fi_add_sub_latency(g_pipeline_input, g_pipeline_output)`,
+  `f_lm_fi_mult_latency(g_pipe_stages)` and
+  `f_lm_fi_mult_add_latency(g_pipe_stages)`. Each returns the entity's
+  latency in clock cycles for the given generics, and each architecture
+  sizes its pipeline from its own function, so a design can read the
+  latency instead of restating it. No latency changes.
+  `lm_math_fi_delay` now uses `lm_math_fi_pkg`, which every file list
+  already compiles first.
+
 ### Changed
 
 - `scripts/check_gate_mutations.py` now reaches every gate, not only the

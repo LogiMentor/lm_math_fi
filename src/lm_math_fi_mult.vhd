@@ -41,7 +41,13 @@ architecture a_rtl of lm_math_fi_mult is
 
   constant C_MULT_WIDTH  : natural := g_din_a_w + g_din_b_w;
 
-  type t_pipe is array (0 to g_pipe_stages) of std_logic_vector(C_MULT_WIDTH - 1 downto 0);
+  -- One product register, then C_PIPE_STAGES pipeline registers: the
+  -- pipeline is sized from C_LATENCY, so the entity's latency is what
+  -- f_lm_fi_mult_latency reports.
+  constant C_LATENCY     : natural := f_lm_fi_mult_latency(g_pipe_stages);
+  constant C_PIPE_STAGES : natural := C_LATENCY - 1;
+
+  type t_pipe is array (0 to C_PIPE_STAGES) of std_logic_vector(C_MULT_WIDTH - 1 downto 0);
 
   signal s_pipe_reg      : t_pipe;
   signal s_dout_reg      : std_logic_vector(C_MULT_WIDTH - 1 downto 0);
@@ -118,7 +124,7 @@ begin
   end process proc_mult;
 
   s_pipe_reg(0) <= s_dout_reg;
-  gen_pipe_regs : for i in 1 to g_pipe_stages generate
+  gen_pipe_regs : for i in 1 to C_PIPE_STAGES generate
     proc_pipe : process(clk_i)
     begin
       if rising_edge(clk_i) then
@@ -129,7 +135,7 @@ begin
     end process proc_pipe;
   end generate gen_pipe_regs;
 
-  dout_o <= f_lm_quantize(s_pipe_reg(g_pipe_stages),
+  dout_o <= f_lm_quantize(s_pipe_reg(C_PIPE_STAGES),
                            g_dout_w, g_dout_binpnt, g_dout_type,
                            C_MULT_WIDTH, g_din_a_binpnt + g_din_b_binpnt, s_prod_type,
                            g_round_mode, g_overflow);

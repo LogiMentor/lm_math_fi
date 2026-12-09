@@ -44,6 +44,10 @@ entity lm_math_fi_format is
 end lm_math_fi_format;
 
 architecture a_rtl of lm_math_fi_format is
+  -- The output pipeline is sized from this constant, so the entity's latency is
+  -- what f_lm_fi_format_latency reports.
+  constant C_LATENCY : natural := f_lm_fi_format_latency(g_pipe_stages);
+
   signal s_dout : std_logic_vector(g_dout_w - 1 downto 0);
 
 begin
@@ -79,10 +83,10 @@ begin
                            g_round_mode, g_overflow);
 
 
-  gen_pipe : if g_pipe_stages > 0 generate
+  gen_pipe : if C_LATENCY > 0 generate
     inst_output_pipe : entity lm_math_fi_lib.lm_math_fi_delay
     generic map(
-      g_delay   => g_pipe_stages,
+      g_delay   => C_LATENCY,
       g_data_w  => g_dout_w
       )
     port map(
@@ -93,7 +97,7 @@ begin
       );
   end generate gen_pipe;
 
-  gen_no_pipe : if g_pipe_stages = 0 generate
+  gen_no_pipe : if C_LATENCY = 0 generate
     dout_o <= s_dout;
   end generate gen_no_pipe;
 
