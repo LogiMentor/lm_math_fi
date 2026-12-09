@@ -19,7 +19,9 @@ from __future__ import annotations
 
 def split_vhdl_lines(text: str) -> list[tuple[str, str]]:
     """(code, comment) for each line of `text`, in order. In the code, each
-    string or character literal is replaced by a single space."""
+    string or character literal, and each block comment, is replaced by a
+    single space; a block comment that spans lines keeps its line breaks, so
+    line numbers do not change."""
     lines: list[tuple[str, str]] = []
     in_block = False
     for line in text.splitlines():
@@ -39,8 +41,11 @@ def split_vhdl_lines(text: str) -> list[tuple[str, str]]:
                 comment.append(line[i:])
                 break
             elif line.startswith("/*", i):
+                # The comment stands in the code as one space, so the tokens on
+                # either side stay apart; its line breaks stay as they are.
                 in_block = True
                 i += 2
+                code.append(" ")
             elif line[i] == '"':
                 # A string literal; "" inside it is an escaped quote.
                 i += 1
