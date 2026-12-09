@@ -54,8 +54,11 @@ the width, bit weights disjoint either way, one bit of overlap, and width 1 - an
 the result is checked, not only that it elaborates; `f_lm_quantize` is replayed
 against committed vectors that pin its arithmetic for every combination of input
 value, source and destination signedness, rounding mode and overflow mode across
-fifteen format geometries; and every negative testbench is run once with no
-override, proving its defaults are all legal.
+fifteen format geometries; every entity's latency is measured at pipeline
+depths 0 to 3 and compared with its latency function and with the documented
+latency table, and each architecture is checked in source to size its pipeline
+from that function; and every negative testbench is run once with no override,
+proving its defaults are all legal.
 
 A binary point may equal or exceed its width; see the binary-point section of
 docs/USER_GUIDE.md. Nothing constrains a binary point against a width, so the

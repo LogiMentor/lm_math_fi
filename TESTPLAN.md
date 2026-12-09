@@ -49,6 +49,7 @@ Positive half:
 | `tb_legal_sweep` | every entity across the full legal cross-product of its discrete-domain generics, including all nine rounding modes, all four alias spellings, the minimum legal width, and degenerate binary points on all four quantizing entities; no assertion may fire |
 | `tb_quantize_vectors` | replays the committed `f_lm_quantize` vectors, and enforces its own coverage policy on them: every geometry must carry every combination of input value, source signedness, destination signedness, rounding mode and overflow mode exactly once, with the signednesses and modes being those `lm_math_fi_pkg` accepts, and the declared geometries must cover all eight geometry families the bench names. The product is enforced through a canonical row order and a row count equal to the product of the domain sizes. Which signednesses and modes are required is asked of the package on each run, so a mode added there is demanded of the vectors, in every combination, rather than silently uncovered |
 | `tb_degenerate_formats` | value checks driving all four quantizing entities across every geometry family, in both signednesses at width 1 |
+| `tb_latency` | measures every entity's latency at pipeline depths 0 to 3, `lm_math_fi_add_sub` on both `g_pipeline_input` settings and both output branches, and compares each measurement with the entity's latency function and with a documented table held in the bench as literals |
 | `tb_neg_*` with no override | each negative testbench runs to completion, proving that all of its defaults are legal |
 
 Counts are deliberately absent here. Each testbench reports its own totals when
@@ -71,6 +72,12 @@ Subtype cases are matched on the failing phase and the generic's name only,
 because GHDL's wording for an out-of-subtype value is tool output that changes
 across versions. The runner additionally pins the subtype each entity declares,
 so a subtype case cannot pass if an entity's own declaration were widened.
+
+The runner also checks in source that each architecture declares `C_LATENCY`
+from its own latency function, called with its own generics, uses it, and uses
+the generic that sets its output depth nowhere else. A measurement cannot see
+an architecture that bypasses its function while computing the same value; this
+check can.
 
 ## Python Reference Tests
 

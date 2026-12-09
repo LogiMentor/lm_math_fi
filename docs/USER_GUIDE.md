@@ -94,6 +94,17 @@ values should add project-specific valid, flush, or reset wrapping.
 `ce_i` gates internal registers and pipeline stages. If a selected generic path
 is combinational, that path still follows its inputs even when `ce_i = '0'`.
 
+Each entity's latency, in clock cycles with `ce_i` high, is returned by a
+function in `lm_math_fi_pkg` that takes the entity's generics of the same
+names: `f_lm_fi_delay_latency(g_delay)`,
+`f_lm_fi_format_latency(g_pipe_stages)`,
+`f_lm_fi_add_sub_latency(g_pipeline_input, g_pipeline_output)`,
+`f_lm_fi_mult_latency(g_pipe_stages)` and
+`f_lm_fi_mult_add_latency(g_pipe_stages)`. Every architecture sizes its
+pipeline from its own function, so the value a design reads is the latency the
+hardware has. Use the function to align valid signals or other side paths
+rather than restating the latency.
+
 ## Module Notes
 
 `lm_math_fi_delay` implements a delay line for `std_logic_vector` data.

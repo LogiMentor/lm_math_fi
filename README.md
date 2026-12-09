@@ -159,13 +159,22 @@ CONTRIBUTING.md            contribution and local hook notes
 
 ## Modules
 
-| Module | Operation | Latency | Notes |
-|---|---|---:|---|
-| `lm_math_fi_delay` | delay line | `g_delay` clocks | `g_delay = 0` is combinational. |
-| `lm_math_fi_format` | resize, binary-point conversion, rounding, overflow | `g_pipe_stages` clocks | Uses `lm_math_fi_delay` for optional output registers. |
-| `lm_math_fi_add_sub` | `a + b`, `a - b`, or runtime add/subtract | `(g_pipeline_input > 0 ? 1 : 0) + g_pipeline_output` clocks | `ce_i` gates enabled register stages. |
-| `lm_math_fi_mult` | `a * b` | `1 + g_pipe_stages` clocks | Supports signed, unsigned, mixed operands, output rounding, and overflow handling. |
-| `lm_math_fi_mult_add` | `a * b + c` or `a * b - c` | `1 + g_pipe_stages` clocks | Supports signed or unsigned operands, output rounding, and overflow handling. |
+| Module | Operation | Latency | Latency function | Notes |
+|---|---|---:|---|---|
+| `lm_math_fi_delay` | delay line | `g_delay` clocks | `f_lm_fi_delay_latency(g_delay)` | `g_delay = 0` is combinational. |
+| `lm_math_fi_format` | resize, binary-point conversion, rounding, overflow | `g_pipe_stages` clocks | `f_lm_fi_format_latency(g_pipe_stages)` | Uses `lm_math_fi_delay` for optional output registers. |
+| `lm_math_fi_add_sub` | `a + b`, `a - b`, or runtime add/subtract | `g_pipeline_input + g_pipeline_output` clocks | `f_lm_fi_add_sub_latency(g_pipeline_input, g_pipeline_output)` | `g_pipeline_input` is 0 or 1. `ce_i` gates enabled register stages. |
+| `lm_math_fi_mult` | `a * b` | `1 + g_pipe_stages` clocks | `f_lm_fi_mult_latency(g_pipe_stages)` | Supports signed, unsigned, mixed operands, output rounding, and overflow handling. |
+| `lm_math_fi_mult_add` | `a * b + c` or `a * b - c` | `1 + g_pipe_stages` clocks | `f_lm_fi_mult_add_latency(g_pipe_stages)` | Supports signed or unsigned operands, output rounding, and overflow handling. |
+
+Each latency function is in `lm_math_fi_pkg` and takes the entity's generics of
+the same names. Every architecture sizes its pipeline from its own function, so
+a design that needs a latency, for example to delay a valid signal alongside
+the data, can call the function instead of restating the formula:
+
+```vhdl
+constant C_MULT_LATENCY : natural := f_lm_fi_mult_latency(g_pipe_stages => 2);  -- 3
+```
 
 Sequential modules have no reset port. Pipeline contents before the first valid
 sample reaches the output are intentionally unspecified; downstream logic should
