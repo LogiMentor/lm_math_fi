@@ -23,7 +23,10 @@
   compares each measurement with the entity's latency function and with a
   documented table held in the bench as literals. The gate also checks in
   source that each architecture declares `C_LATENCY` from its function and
-  uses its depth generic nowhere else.
+  uses its depth generic nowhere else, except as a formal in a generic map
+  or port map. It reads code through `scripts/vhdl_lexer.py`, the VHDL lexer
+  the hygiene rule for deprecated names also uses, so comments and string
+  and character literals do not count.
 - `p_check_latency` in the test package. `tb_lm_math_fi_pkg` pins every
   latency function with literals, and each entity testbench checks the
   latency its own timing is written for. The regression now runs 122
