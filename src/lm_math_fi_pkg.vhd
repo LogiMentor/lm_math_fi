@@ -346,7 +346,8 @@ package body lm_math_fi_pkg is
   begin
     -- An alias shares a value with one of the nine below, so it is accepted
     -- here without needing its own test: C_LM_TRUNC, C_LM_ROUND, and the
-    -- deprecated C_LM_ROUND_NEAREST and C_LM_ROUND_INF.
+    -- deprecated C_LM_ROUND_NEAREST and C_LM_ROUND_INF (use C_LM_ROUND_EVEN
+    -- and C_LM_ROUND_AWAY instead).
     return value = C_LM_TRUNC_BITS
         or value = C_LM_ROUND_EVEN
         or value = C_LM_CEIL
