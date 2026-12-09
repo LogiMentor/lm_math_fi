@@ -58,9 +58,12 @@ row with.
 | `round_neg_inf`, `nearest_neginf` | `C_LM_ROUND_NEG_INF` | |
 | `round_zero`, `nearest_zero` | `C_LM_ROUND_ZERO` | |
 | `round_away`, `nearest_away` | `C_LM_ROUND_AWAY` | |
-| `round_inf` | `C_LM_ROUND_INF` | deprecated alias of `C_LM_ROUND_AWAY`; the calculator option `round_inf` is not deprecated |
+| `round_inf` | `C_LM_ROUND_INF` | deprecated alias of `C_LM_ROUND_AWAY` |
 | `wrap` (Overflow) | `C_LM_WRAP` | |
 | `saturate` (Overflow) | `C_LM_SATURATE` | |
+
+The calculator option `round_inf` is not deprecated; only the VHDL constant in
+its row is.
 
 The RTL and the calculator share the `Qm.n` convention and these mode names; no
 check in this repository compares their results.
