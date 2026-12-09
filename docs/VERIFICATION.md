@@ -83,7 +83,10 @@ Each mutation names the gate it runs: the generic-domain gate, the GHDL
 regression, the Python model tests, the JavaScript golden-vector replay or the
 repository hygiene check. Every gate a mutation targets must pass on the
 unmodified tree before any mutation runs, and only the targeted gate's output
-is judged. A gate that stopped before running its checks, for example because
+is judged. The vector-file mutations name the generic-domain gate as well:
+they run its vector bench, `tb_quantize_vectors`, directly in the build that
+gate's baseline left, once the bench has passed on the committed vector file. A
+gate that stopped before running its checks, for example because
 a dependency is missing, is reported as an infrastructure failure, never as a
 detection. Running the script therefore needs every gate's toolchain: GHDL,
 the packages in `requirements-dev.txt`, and Node.js.

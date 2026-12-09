@@ -27,9 +27,11 @@
   declaration it edits, and M15 the exact path of the file it edits. Files a
   mutation touches are restored from a byte snapshot and checked by SHA-256,
   not through git. `scripts/run_ghdl_tests.py` prints one result line per
-  testbench. The cross-judge matrix applies only each judge's required and
-  forbidden patterns, so that every cell is decided by attribution rather than
-  by gate structure.
+  testbench. The vector-file mutations name the generic-domain gate and run
+  its vector bench directly, after that gate's baseline and after the bench
+  has passed on the committed vector file. The cross-judge matrix applies only
+  each judge's required and forbidden patterns, so that every cell is decided
+  by attribution rather than by gate structure.
 - CI runs Node.js 24 LTS, in place of Node.js 20, which is end-of-life, in
   every job that sets up Node.js, and uses `actions/checkout` and
   `actions/setup-node` v7, which themselves run on Node.js 24.
