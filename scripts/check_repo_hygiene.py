@@ -86,11 +86,13 @@ COPYRIGHT_PATTERN = re.compile(r"Copyright\s+20[0-9]{2}\s+LogiMentor")
 
 # Deprecated public names. Every Markdown line, and every comment in src/, that
 # names one must say on the same line that it is deprecated, so that no document
-# presents a deprecated name as current. History is not checked: older
-# revisions predate the deprecation.
+# presents a deprecated name as current. VHDL identifiers are case-insensitive,
+# so the names are matched in any case, as whole identifiers. History is not
+# checked: older revisions predate the deprecation.
 DEPRECATED_NAMES = ("C_LM_ROUND_NEAREST", "C_LM_ROUND_INF")
 DEPRECATED_NAME_PATTERN = re.compile(
-    WORD_EDGE + "(" + "|".join(re.escape(name) for name in DEPRECATED_NAMES) + ")" + WORD_TAIL
+    WORD_EDGE + "(" + "|".join(re.escape(name) for name in DEPRECATED_NAMES) + ")" + WORD_TAIL,
+    re.IGNORECASE,
 )
 DEPRECATED_WORD_PATTERN = re.compile(WORD_EDGE + "deprecated" + WORD_TAIL, re.IGNORECASE)
 
@@ -400,6 +402,50 @@ def check_spdx_headers(paths: list[Path]) -> list[str]:
     return errors
 
 
+def vhdl_comment_lines(text: str) -> list[str]:
+    """The comment text of each line of a VHDL file, in order: what follows a
+    "--" and what lies inside a VHDL-2008 block comment, which may span lines.
+    String and character literals are skipped, so that a "--" or "/*" inside
+    one starts nothing."""
+    comments: list[str] = []
+    in_block = False
+    for line in text.splitlines():
+        parts: list[str] = []
+        i = 0
+        while i < len(line):
+            if in_block:
+                end = line.find("*/", i)
+                if end < 0:
+                    parts.append(line[i:])
+                    break
+                parts.append(line[i:end])
+                in_block = False
+                i = end + 2
+            elif line.startswith("--", i):
+                parts.append(line[i:])
+                break
+            elif line.startswith("/*", i):
+                in_block = True
+                i += 2
+            elif line[i] == '"':
+                # A string literal; "" inside it is an escaped quote.
+                i += 1
+                while i < len(line):
+                    if line[i] == '"':
+                        if line.startswith('""', i):
+                            i += 2
+                            continue
+                        break
+                    i += 1
+                i += 1
+            elif line[i] == "'" and i + 2 < len(line) and line[i + 2] == "'":
+                i += 3  # a character literal such as '-' or '"'
+            else:
+                i += 1
+        comments.append(" ".join(parts))
+    return comments
+
+
 def check_deprecated_names(paths: list[Path]) -> list[str]:
     errors: list[str] = []
     for path in paths:
@@ -412,15 +458,11 @@ def check_deprecated_names(paths: list[Path]) -> list[str]:
         text = read_text(path)
         if text is None:
             continue
-        for number, line in enumerate(text.splitlines(), 1):
-            if source:
-                # Only the comment: a declaration or a use of the name in code
-                # is not a statement about it.
-                start = line.find("--")
-                if start < 0:
-                    continue
-                line = line[start:]
-            names = sorted(set(DEPRECATED_NAME_PATTERN.findall(line)))
+        # In VHDL only the comments: a declaration or a use of the name in code
+        # is not a statement about it.
+        lines = vhdl_comment_lines(text) if source else text.splitlines()
+        for number, line in enumerate(lines, 1):
+            names = sorted({name.upper() for name in DEPRECATED_NAME_PATTERN.findall(line)})
             if names and DEPRECATED_WORD_PATTERN.search(line) is None:
                 errors.append(
                     f"{relative}:{number}: names {' and '.join(names)} but does not say "
