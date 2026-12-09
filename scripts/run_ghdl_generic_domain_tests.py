@@ -66,6 +66,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "build" / "ghdl_generic_domain"
 GATE_DIR = ROOT / "sim" / "generic_domain"
 VECTOR_FILE = "f_lm_quantize_vectors.txt"
+WIDE_VECTOR_FILE = "f_lm_quantize_wide_vectors.txt"
 # Regenerates the committed expectations and fails if they have drifted from the
 # generator that is supposed to produce them.
 EXPECTATION_GENERATOR = "scripts/gen_format_vectors.py"
@@ -85,7 +86,13 @@ SUPPORT_FILES = [
 ]
 
 # Units elaborated once and then run many times with different -g overrides.
-POSITIVE_UNITS = ["tb_legal_sweep", "tb_quantize_vectors", "tb_degenerate_formats", "tb_latency"]
+POSITIVE_UNITS = [
+    "tb_legal_sweep",
+    "tb_quantize_vectors",
+    "tb_quantize_wide_vectors",
+    "tb_degenerate_formats",
+    "tb_latency",
+]
 
 # Per-unit simulation window, for the units that need more than the default.
 # tb_degenerate_formats walks its checks two clock edges apart and needs more
@@ -925,9 +932,10 @@ def main() -> int:
         print(f"Generic-domain gate failed: {reason}")
         return 1
 
-    # tb_quantize_vectors opens the vector file relative to the simulation
-    # directory, so put a copy there.
-    shutil.copyfile(GATE_DIR / VECTOR_FILE, BUILD / VECTOR_FILE)
+    # tb_quantize_vectors and tb_quantize_wide_vectors open their vector files
+    # relative to the simulation directory, so put copies there.
+    for vector_file in (VECTOR_FILE, WIDE_VECTOR_FILE):
+        shutil.copyfile(GATE_DIR / vector_file, BUILD / vector_file)
 
     ok, reason = elaborate(args.ghdl)
     if not ok:
