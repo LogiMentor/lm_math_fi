@@ -132,6 +132,10 @@ begin
 
   proc_main : process
   begin
+    -- The latency each instance's timing below is written for.
+    p_check_latency(f_lm_fi_mult_latency(0), 1, "instances with g_pipe_stages 0");
+    p_check_latency(f_lm_fi_mult_latency(2), 3, "inst_pipe");
+
     s_u_a <= f_slv_u(15, 4);
     s_u_b <= f_slv_u(15, 4);
     s_ss_a <= f_slv_s(-3, 4);
@@ -178,7 +182,7 @@ begin
     p_wait_cycles(clk_tb, 3);
     p_check_slv(s_pipe_o, f_slv_u(42, 8), "multiplier resumes after clock enable");
 
-    report "TEST PASSED: tb_lm_math_fi_mult (13 checks)" severity note;
+    report "TEST PASSED: tb_lm_math_fi_mult (15 checks)" severity note;
     s_done <= true;
     wait;
   end process proc_main;

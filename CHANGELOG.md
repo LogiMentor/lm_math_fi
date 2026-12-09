@@ -24,6 +24,10 @@
   documented table held in the bench as literals. The gate also checks in
   source that each architecture declares `C_LATENCY` from its function and
   uses its depth generic nowhere else.
+- `p_check_latency` in the test package. `tb_lm_math_fi_pkg` pins every
+  latency function with literals, and each entity testbench checks the
+  latency its own timing is written for. The regression now runs 122
+  checks.
 
 ### Changed
 

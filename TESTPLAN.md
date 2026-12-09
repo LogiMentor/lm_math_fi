@@ -28,12 +28,12 @@ of its jobs. Running the list locally and running CI test the same things.
 
 | Testbench | Checks | Cases |
 |---|---:|---|
-| `tb_lm_math_fi_pkg` | 40 | helper conversion, extension, alignment, resize, all rounding modes, values of the deprecated rounding aliases, wrap, saturation |
-| `tb_lm_math_fi_delay` | 9 | `g_delay` 0/1/3, pipeline fill, clock-enable hold/resume |
-| `tb_lm_math_fi_format` | 14 | truncation, signed/unsigned nearest-even rounding, positive/negative saturation, wrap, output pipeline |
-| `tb_lm_math_fi_add_sub` | 12 | unsigned add/sub, signed add/sub, signed fractional rounding, dynamic select, input/output clock-enable behavior |
-| `tb_lm_math_fi_mult` | 13 | unsigned max/wrap/saturation, signed minimum operand, mixed signedness, signed/unsigned fractional rounding, pipeline |
-| `tb_lm_math_fi_mult_add` | 11 | add, subtract, fractional multiply-add, wide addend alignment, saturation, pipeline |
+| `tb_lm_math_fi_pkg` | 51 | helper conversion, extension, alignment, resize, all rounding modes, values of the deprecated rounding aliases, wrap, saturation, every latency function |
+| `tb_lm_math_fi_delay` | 12 | `g_delay` 0/1/3, pipeline fill, clock-enable hold/resume, latency function |
+| `tb_lm_math_fi_format` | 16 | truncation, signed/unsigned nearest-even rounding, positive/negative saturation, wrap, output pipeline, latency function |
+| `tb_lm_math_fi_add_sub` | 15 | unsigned add/sub, signed add/sub, signed fractional rounding, dynamic select, input/output clock-enable behavior, latency function |
+| `tb_lm_math_fi_mult` | 15 | unsigned max/wrap/saturation, signed minimum operand, mixed signedness, signed/unsigned fractional rounding, pipeline, latency function |
+| `tb_lm_math_fi_mult_add` | 13 | add, subtract, fractional multiply-add, wide addend alignment, saturation, pipeline, latency function |
 
 ## Generic-Domain Gate
 

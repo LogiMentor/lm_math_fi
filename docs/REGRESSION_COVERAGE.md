@@ -3,18 +3,18 @@
 
 # Regression Coverage
 
-The VHDL regression contains 6 self-checking testbenches and 99 named checks.
+The VHDL regression contains 6 self-checking testbenches and 122 named checks.
 Each testbench reports `TEST PASSED` on success and fails with `severity
 failure` on mismatch.
 
 | Module | Testbench | Named checks | Main coverage |
 |---|---|---:|---|
-| `lm_math_fi_pkg` | `tb_lm_math_fi_pkg` | 40 | conversions, sign/zero extension, add/sub helpers, alignment, rounding modes, values of the deprecated rounding aliases, saturation, wrap |
-| `lm_math_fi_delay` | `tb_lm_math_fi_delay` | 9 | zero delay, one-cycle delay, multi-cycle delay, clock-enable hold/resume |
-| `lm_math_fi_format` | `tb_lm_math_fi_format` | 14 | truncation, signed/unsigned nearest-even rounding, signed saturation, signed wrap, output pipeline, clock enable |
-| `lm_math_fi_add_sub` | `tb_lm_math_fi_add_sub` | 12 | unsigned add/sub, signed add/sub, signed fractional rounding, runtime select, output pipeline, input and output clock enable |
-| `lm_math_fi_mult` | `tb_lm_math_fi_mult` | 13 | unsigned, signed minimum, mixed signedness, overflow wrap/saturation, signed/unsigned fractional rounding, pipeline, clock enable |
-| `lm_math_fi_mult_add` | `tb_lm_math_fi_mult_add` | 11 | add, subtract, saturation, fractional rounding, wide addend alignment, pipeline, clock enable |
+| `lm_math_fi_pkg` | `tb_lm_math_fi_pkg` | 51 | conversions, sign/zero extension, add/sub helpers, alignment, rounding modes, values of the deprecated rounding aliases, saturation, wrap, every latency function |
+| `lm_math_fi_delay` | `tb_lm_math_fi_delay` | 12 | zero delay, one-cycle delay, multi-cycle delay, clock-enable hold/resume, latency function |
+| `lm_math_fi_format` | `tb_lm_math_fi_format` | 16 | truncation, signed/unsigned nearest-even rounding, signed saturation, signed wrap, output pipeline, clock enable, latency function |
+| `lm_math_fi_add_sub` | `tb_lm_math_fi_add_sub` | 15 | unsigned add/sub, signed add/sub, signed fractional rounding, runtime select, output pipeline, input and output clock enable, latency function |
+| `lm_math_fi_mult` | `tb_lm_math_fi_mult` | 15 | unsigned, signed minimum, mixed signedness, overflow wrap/saturation, signed/unsigned fractional rounding, pipeline, clock enable, latency function |
+| `lm_math_fi_mult_add` | `tb_lm_math_fi_mult_add` | 13 | add, subtract, saturation, fractional rounding, wide addend alignment, pipeline, clock enable, latency function |
 
 The Python reference-model regression adds 10 unit tests covering bit/raw
 construction, rounding aliases, directed and tie rounding modes, wrap,

@@ -13,6 +13,10 @@ package tb_lm_math_fi_test_pkg is
 
   procedure p_check_int(actual : integer; expected : integer; msg : string);
   procedure p_check_slv(actual : std_logic_vector; expected : std_logic_vector; msg : string);
+  -- Checks a latency function's value against the latency a bench's timing is
+  -- written for, so a changed function fails here by name rather than as a
+  -- wrong sample somewhere later.
+  procedure p_check_latency(actual : natural; expected : natural; msg : string);
   procedure p_wait_cycles(signal clk : in std_logic; cycles : natural);
 end package tb_lm_math_fi_test_pkg;
 
@@ -42,6 +46,13 @@ package body tb_lm_math_fi_test_pkg is
       severity failure;
     assert actual = expected
       report msg & " expected=0x" & to_hstring(expected) & " actual=0x" & to_hstring(actual)
+      severity failure;
+  end procedure;
+
+  procedure p_check_latency(actual : natural; expected : natural; msg : string) is
+  begin
+    assert actual = expected
+      report msg & " latency expected=" & integer'image(expected) & " actual=" & integer'image(actual)
       severity failure;
   end procedure;
 

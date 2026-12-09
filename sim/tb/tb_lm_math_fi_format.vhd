@@ -81,6 +81,10 @@ begin
 
   proc_main : process
   begin
+    -- The latency each instance's timing below is written for.
+    p_check_latency(f_lm_fi_format_latency(0), 0, "instances with g_pipe_stages 0");
+    p_check_latency(f_lm_fi_format_latency(2), 2, "inst_pipe");
+
     s_din_u <= "1011";
     wait for 1 ns;
     p_check_slv(s_dout_trunc, "101", "unsigned truncation");
@@ -129,7 +133,7 @@ begin
     p_wait_cycles(clk_tb, 2);
     p_check_slv(s_dout_pipe, "010", "formatter pipeline resumes after clock enable");
 
-    report "TEST PASSED: tb_lm_math_fi_format (14 checks)" severity note;
+    report "TEST PASSED: tb_lm_math_fi_format (16 checks)" severity note;
     s_done <= true;
     wait;
   end process proc_main;
