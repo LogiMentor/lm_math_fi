@@ -13,7 +13,9 @@ gate, the GHDL regression, the Python model tests, the JavaScript golden-vector
 replay or the repository hygiene check. Only that gate is run for it, and its
 output is the only output judged. Each gate is first run once on the unmodified
 tree and must pass there, so a mutation is never credited with a failure the
-tree already had.
+tree already had. The vector-file mutations V1-V10 name the generic-domain gate
+too: they run its vector bench, tb_quantize_vectors, directly in the build its
+baseline left, after that bench has passed on the committed vector file.
 
 A mutation counts as caught only when the check it targets is the one that
 failed, identified by name, and the diagnostic that check produced says what the
@@ -98,12 +100,15 @@ ENTITY_TB = "sim/generic_domain/tb_degenerate_formats.vhd"
 MODEL = "model/lm_math_fi_model/__init__.py"
 JS_PORT = "js/lm_math_fi.mjs"
 JS_TEST = "js/test/golden.test.mjs"
+SRC_PKG = "src/lm_math_fi_pkg.vhd"
+README = "README.md"
 
 # Every file a mutation may edit. Their bytes are snapshotted before the first
 # mutation and written back after each one, and _edit() refuses a file that is
 # not listed, so a new mutation cannot leave a tracked file modified behind it.
 TOUCHED = [RUNNER, GEN, TB_DELAY, TB_FORMAT, SRC_DELAY, SRC_FORMAT, SRC_ADD_SUB,
-           SRC_MULT, SRC_MULT_ADD, VECTORS, ENTITY_TB, MODEL, JS_PORT]
+           SRC_MULT, SRC_MULT_ADD, VECTORS, ENTITY_TB, MODEL, JS_PORT, SRC_PKG,
+           README]
 
 # The gates a mutation can target, in the order their baselines run. Each is
 # the command CI runs for that gate, with one exception: the JavaScript replay
@@ -422,6 +427,32 @@ def m14_js_round_even_ties_up() -> None:
           "      return f + 1;  // mutation: ties always round up")
 
 
+# ---------------------------------------------------------------------------
+# The deprecation of C_LM_ROUND_NEAREST and C_LM_ROUND_INF. Two promises are
+# checked: every document that names them says they are deprecated, and the
+# deprecation changes no value.
+# ---------------------------------------------------------------------------
+
+# The README row that pairs the calculator option round_inf with C_LM_ROUND_INF.
+README_ROUND_INF_ROW = "| `round_inf` | `C_LM_ROUND_INF` | deprecated alias of `C_LM_ROUND_AWAY` |"
+README_ROUND_INF_LINE = declaration_line(README, README_ROUND_INF_ROW)
+
+
+def h1_readme_row_drops_deprecated() -> None:
+    """The README row for C_LM_ROUND_INF stops saying it is deprecated, so it
+    presents a deprecated constant as current."""
+    _edit(README, README_ROUND_INF_ROW,
+          "| `round_inf` | `C_LM_ROUND_INF` | alias of `C_LM_ROUND_AWAY` |")
+
+
+def h2_deprecated_constant_changes_value() -> None:
+    """C_LM_ROUND_INF takes the value of C_LM_ROUND_POS_INF, a different mode,
+    which is the value change the deprecation promises not to make."""
+    _edit(SRC_PKG,
+          "  constant C_LM_ROUND_INF     : integer := C_LM_ROUND_AWAY;",
+          "  constant C_LM_ROUND_INF     : integer := C_LM_ROUND_POS_INF;")
+
+
 def m15_source_loses_copyright_header() -> None:
     """A source file loses its copyright line."""
     _edit(SRC_FORMAT,
@@ -556,21 +587,63 @@ GATE_MUTATIONS = [
              "hygiene", m15_source_loses_copyright_header,
              [(SRC_FORMAT, "missing LogiMentor copyright header")],
              Judge(require=(rf"^\s*- {re.escape(SRC_FORMAT)}: missing LogiMentor copyright header$",))),
+    # The hygiene check names the file and line of a Markdown line that names
+    # a deprecated constant without saying so. The judge requires that line
+    # for the README row whole, and forbids any other hygiene failure.
+    Mutation("H1", "the README row for C_LM_ROUND_INF stops saying it is deprecated",
+             "hygiene", h1_readme_row_drops_deprecated,
+             [(f"{README}:{README_ROUND_INF_LINE}", "does not say it is deprecated")],
+             Judge(require=(rf"^\s*- {re.escape(README)}:{README_ROUND_INF_LINE}: names "
+                            r"C_LM_ROUND_INF but does not say it is deprecated$",),
+                   forbid=(rf"^\s*- (?!{re.escape(README)}:{README_ROUND_INF_LINE}: )",))),
+    # The package bench pins each deprecated constant to the mode it aliases.
+    # The judge requires that check's assertion for C_LM_ROUND_INF, with both
+    # values, and forbids a failure in any other testbench.
+    Mutation("H2", "C_LM_ROUND_INF changes value",
+             "ghdl-regression", h2_deprecated_constant_changes_value,
+             [("tb_lm_math_fi_pkg: simulation failed", "- ")],
+             Judge(require=(r"tb_lm_math_fi_test_pkg\.vhd:\d+:\d+:@[^:]+:\(assertion failure\): "
+                            r"C_LM_ROUND_INF aliases C_LM_ROUND_AWAY expected=8 actual=5$",),
+                   forbid=(r"^\s*- (?!tb_lm_math_fi_pkg: )",))),
 ]
 
 
 def gates_in_use() -> list[str]:
-    """The gates at least one mutation targets, in GATES order."""
+    """The gates at least one mutation targets, vector mutations included, in
+    GATES order."""
     used = {mutation.gate for mutation in GATE_MUTATIONS}
+    used |= {mutation.gate for mutation in VECTOR_MUTATIONS}
     return [gate for gate in GATES if gate in used]
 
 
 # ---------------------------------------------------------------------------
 # Vector-file mutations, handed straight to the bench
 # ---------------------------------------------------------------------------
-# Run through the whole gate these would be caught by the provenance step before
-# the bench ever saw them, so they go straight to the bench - which is the thing
-# whose coverage protection they test.
+# These belong to the generic-domain gate: tb_quantize_vectors is one of its
+# units. Run through the whole gate they would be caught by the provenance step
+# before the bench ever saw them, so they go straight to the bench - which is
+# the thing whose coverage protection they test - in the build the gate's
+# baseline left behind. That baseline must pass first, and so must the bench on
+# the committed vector file, before any of them runs.
+
+# The gate whose vector bench the vector mutations run.
+VECTOR_BENCH_GATE = "generic-domain"
+
+
+@dataclass(frozen=True)
+class VectorMutation:
+    """A vector file the bench must reject, and how it must say so."""
+    tag: str
+    note: str
+    gate: str
+    transform: Callable[[str], str]
+    judge: Judge
+
+    def __post_init__(self):
+        if self.gate != VECTOR_BENCH_GATE:
+            raise SystemExit(f"{self.tag} names gate {self.gate!r}, but the vector bench "
+                             f"belongs to {VECTOR_BENCH_GATE!r}")
+
 
 def _split(text):
     head = [l for l in text.splitlines() if l.startswith("#")]
@@ -741,39 +814,41 @@ def v_out_of_domain_values(text: str) -> str:
 
 
 VECTOR_MUTATIONS = [
-    ("V1", "vector file truncated to a single data row", v_truncate,
-     Judge(require=("the vector file has been truncated or padded",))),
-    ("V2", "every degenerate-format vector dropped, total padded back",
-     v_drop_degenerate,
-     Judge(require=("do not carry the number of rows the manifest declares",))),
-    ("V3", "the manifest directives are removed", v_strip_manifest,
-     Judge(require=("missing its manifest",))),
-    ("V4", "review round 2: regenerated enumerating only the zero input",
-     v_zero_input_only,
-     Judge(require=("do not enumerate their whole input space",))),
-    ("V5", "review round 2: zero input padded back to the original row counts",
-     v_zero_input_padded,
-     Judge(require=("do not enumerate their whole input space",))),
+    VectorMutation("V1", "vector file truncated to a single data row",
+                   "generic-domain", v_truncate,
+                   Judge(require=("the vector file has been truncated or padded",))),
+    VectorMutation("V2", "every degenerate-format vector dropped, total padded back",
+                   "generic-domain", v_drop_degenerate,
+                   Judge(require=("do not carry the number of rows the manifest declares",))),
+    VectorMutation("V3", "the manifest directives are removed",
+                   "generic-domain", v_strip_manifest,
+                   Judge(require=("missing its manifest",))),
+    VectorMutation("V4", "review round 2: regenerated enumerating only the zero input",
+                   "generic-domain", v_zero_input_only,
+                   Judge(require=("do not enumerate their whole input space",))),
+    VectorMutation("V5", "review round 2: zero input padded back to the original row counts",
+                   "generic-domain", v_zero_input_padded,
+                   Judge(require=("do not enumerate their whole input space",))),
     # V6 and V7 fail the same product check as M11. What tells them apart is
     # the attribution: each must name the dimension it emptied, and nothing
     # else - not the other dimension, and not the combinations note.
-    ("V6", "review round 3: regenerated with only one rounding mode",
-     v_one_rounding_mode,
-     Judge(require=("do not carry every combination", ABSENT_ROUNDING),
-           forbid=(ABSENT_SIGNEDNESS, ABSENT_OVERFLOW, COMBINATIONS_NOTE))),
-    ("V7", "review round 3: regenerated with only one overflow mode",
-     v_one_overflow_mode,
-     Judge(require=("do not carry every combination", ABSENT_OVERFLOW),
-           forbid=(ABSENT_SIGNEDNESS, ABSENT_ROUNDING, COMBINATIONS_NOTE))),
-    ("V8", "review round 4: distinct-value count met with out-of-domain values",
-     v_out_of_domain_values,
-     Judge(require=("is outside the domain of a",))),
-    ("V9", "review round 5: two adjacent rows of one geometry exchanged",
-     v_swap_two_rows,
-     Judge(require=("does not follow its predecessor",))),
-    ("V10", "review round 5: a row repeated in place of its successor, counts intact",
-     v_repeat_a_row,
-     Judge(require=("does not follow its predecessor",))),
+    VectorMutation("V6", "review round 3: regenerated with only one rounding mode",
+                   "generic-domain", v_one_rounding_mode,
+                   Judge(require=("do not carry every combination", ABSENT_ROUNDING),
+                         forbid=(ABSENT_SIGNEDNESS, ABSENT_OVERFLOW, COMBINATIONS_NOTE))),
+    VectorMutation("V7", "review round 3: regenerated with only one overflow mode",
+                   "generic-domain", v_one_overflow_mode,
+                   Judge(require=("do not carry every combination", ABSENT_OVERFLOW),
+                         forbid=(ABSENT_SIGNEDNESS, ABSENT_ROUNDING, COMBINATIONS_NOTE))),
+    VectorMutation("V8", "review round 4: distinct-value count met with out-of-domain values",
+                   "generic-domain", v_out_of_domain_values,
+                   Judge(require=("is outside the domain of a",))),
+    VectorMutation("V9", "review round 5: two adjacent rows of one geometry exchanged",
+                   "generic-domain", v_swap_two_rows,
+                   Judge(require=("does not follow its predecessor",))),
+    VectorMutation("V10", "review round 5: a row repeated in place of its successor, counts intact",
+                   "generic-domain", v_repeat_a_row,
+                   Judge(require=("does not follow its predecessor",))),
 ]
 
 # The mutations that fail the same check and are told apart only by what the
@@ -1204,7 +1279,32 @@ def take_baselines(ghdl: str, node: str) -> dict[str, Baseline] | None:
                f", all {len(baselines[gate].units)} units reported" if baselines[gate].units
                else "")
         print(f"  ok: {GATES[gate]} passes{ran} ({time.monotonic() - gate_started:.0f}s)")
+        if gate == VECTOR_BENCH_GATE and VECTOR_MUTATIONS:
+            problem = vector_bench_baseline(ghdl)
+            if problem is not None:
+                print(f"error: the vector bench in the build of {GATES[gate]} does not "
+                      f"pass on the committed vector file: {problem}", file=sys.stderr)
+                return None
+            print("  ok: its vector bench, tb_quantize_vectors, passes on the committed "
+                  "vector file")
     return baselines
+
+
+def vector_bench_baseline(ghdl: str) -> str | None:
+    """Why tb_quantize_vectors, run directly as the vector mutations run it,
+    does not pass on the committed vector file; None when it does. The
+    generic-domain gate has just copied that file into its build."""
+    committed = WORKDIR / Path(VECTORS).name
+    if not committed.is_file():
+        return f"{committed.name} is not in the gate's build"
+    rc, out = run_vector_bench(ghdl, committed)
+    problem = infrastructure_problem(out)
+    if problem is not None:
+        return f"it did not run cleanly ({problem})"
+    if rc != 0 or "TEST PASSED" not in out:
+        tail = " | ".join(l.strip() for l in out.splitlines()[-4:])
+        return f"exit code {rc}, and it did not report TEST PASSED: {tail}"
+    return None
 
 
 def run_all(args, snapshot: Snapshot) -> int:
@@ -1216,6 +1316,23 @@ def run_all(args, snapshot: Snapshot) -> int:
     if baselines is None:
         return 1
     baseline_time = time.monotonic() - started
+
+    # The vector mutations run first, while the bench is still the one the
+    # generic-domain baseline built from the unmodified tree and checked.
+    original = (ROOT / VECTORS).read_text(encoding="utf-8")
+    for v in VECTOR_MUTATIONS:
+        print("=" * 78)
+        print(f"{v.tag}: {v.note}")
+        print(f"  runs tb_quantize_vectors directly, in the build of {GATES[v.gate]}")
+        print("=" * 78)
+        mutated = WORKDIR / f"mutated_{v.tag}.txt"
+        with snapshot.restored(created=(mutated,)):
+            mutated.write_text(v.transform(original), encoding="utf-8", newline="\n")
+            rc, out = run_vector_bench(args.ghdl, mutated)
+        verdict, detail = judge_bench(rc, out, v.judge)
+        results.append((v.tag, verdict, detail))
+        captured[v.tag] = (out, v.judge)
+        print(f"  {verdict:6s} {detail[:600]}")
 
     for m in GATE_MUTATIONS:
         print("=" * 78)
@@ -1229,20 +1346,6 @@ def run_all(args, snapshot: Snapshot) -> int:
                                      baselines[m.gate], m.phase)
         results.append((m.tag, verdict, detail))
         captured[m.tag] = (out, m.judge)
-        print(f"  {verdict:6s} {detail[:600]}")
-
-    original = (ROOT / VECTORS).read_text(encoding="utf-8")
-    for tag, note, transform, judge in VECTOR_MUTATIONS:
-        print("=" * 78)
-        print(f"{tag}: {note}")
-        print("=" * 78)
-        mutated = WORKDIR / f"mutated_{tag}.txt"
-        with snapshot.restored(created=(mutated,)):
-            mutated.write_text(transform(original), encoding="utf-8", newline="\n")
-            rc, out = run_vector_bench(args.ghdl, mutated)
-        verdict, detail = judge_bench(rc, out, judge)
-        results.append((tag, verdict, detail))
-        captured[tag] = (out, judge)
         print(f"  {verdict:6s} {detail[:600]}")
 
     cross_ok = cross_judge(captured)
@@ -1281,8 +1384,10 @@ def main() -> int:
                 print(f"        and the output must {m.judge.describe()}")
             if m.phase is not None:
                 print(f"        a unit may stop at {m.phase}, which is its expected outcome")
-        for tag, note, _fn, judge in VECTOR_MUTATIONS:
-            print(f"  {tag}  {note}\n        tb_quantize_vectors must {judge.describe()}")
+        for v in VECTOR_MUTATIONS:
+            print(f"  {v.tag}  {v.note}\n        runs tb_quantize_vectors directly, in the "
+                  f"build of {GATES[v.gate]}\n        tb_quantize_vectors must "
+                  f"{v.judge.describe()}")
         print(f"  cross-judged against each other: {', '.join(CROSS_JUDGED)}")
         return 0
 

@@ -27,12 +27,29 @@
   declaration it edits, and M15 the exact path of the file it edits. Files a
   mutation touches are restored from a byte snapshot and checked by SHA-256,
   not through git. `scripts/run_ghdl_tests.py` prints one result line per
-  testbench. The cross-judge matrix applies only each judge's required and
-  forbidden patterns, so that every cell is decided by attribution rather than
-  by gate structure.
+  testbench. The vector-file mutations name the generic-domain gate and run
+  its vector bench directly, after that gate's baseline and after the bench
+  has passed on the committed vector file. The cross-judge matrix applies only
+  each judge's required and forbidden patterns, so that every cell is decided
+  by attribution rather than by gate structure.
 - CI runs Node.js 24 LTS, in place of Node.js 20, which is end-of-life, in
   every job that sets up Node.js, and uses `actions/checkout` and
   `actions/setup-node` v7, which themselves run on Node.js 24.
+
+### Deprecated
+
+- `C_LM_ROUND_NEAREST` and `C_LM_ROUND_INF` are deprecated in favour of
+  `C_LM_ROUND_EVEN` and `C_LM_ROUND_AWAY`, the modes they alias. Their values
+  are unchanged and every entity still accepts them. The calculator and
+  reference-model option `round_inf` is not deprecated.
+  `scripts/check_repo_hygiene.py` requires every Markdown line, and every
+  comment in `src/`, that names either constant to say on that line that it
+  is deprecated, and `tb_lm_math_fi_pkg` pins both values. The names match
+  in any case, as whole identifiers, and in `src/` both `--` comments and
+  block comments count.
+  `scripts/check_gate_mutations.py` proves both checks: H1 drops the mark
+  from a README row, and H2 changes the value of the deprecated constant
+  that row names.
 
 ## [0.1.0] - 2026-10-07
 

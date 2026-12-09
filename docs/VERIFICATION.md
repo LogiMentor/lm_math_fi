@@ -83,7 +83,10 @@ Each mutation names the gate it runs: the generic-domain gate, the GHDL
 regression, the Python model tests, the JavaScript golden-vector replay or the
 repository hygiene check. Every gate a mutation targets must pass on the
 unmodified tree before any mutation runs, and only the targeted gate's output
-is judged. A gate that stopped before running its checks, for example because
+is judged. The vector-file mutations name the generic-domain gate as well:
+they run its vector bench, `tb_quantize_vectors`, directly in the build that
+gate's baseline left, once the bench has passed on the committed vector file. A
+gate that stopped before running its checks, for example because
 a dependency is missing, is reported as an infrastructure failure, never as a
 detection. Running the script therefore needs every gate's toolchain: GHDL,
 the packages in `requirements-dev.txt`, and Node.js.
@@ -112,6 +115,28 @@ the same test with the same assertion. Hand-editing a committed golden vector is
 deliberate tampering, outside the scope stated above. It is caught by the
 provenance check, `python scripts/gen_js_golden_vectors.py --check`, which
 regenerates the vectors and compares them byte for byte, not by M14's judge.
+
+**Limits of the deprecated-name rule.** The hygiene check requires every
+Markdown line, and every comment line in `src/`, that names
+`C_LM_ROUND_NEAREST` or `C_LM_ROUND_INF` to say "deprecated". The word
+anywhere on the line satisfies it, even in a negated use such as "not
+deprecated". In Markdown every line is text, so a name inside a link target,
+or inside a VHDL string literal quoted in a code block, is checked like prose
+and may be rejected. In `src/` a string literal is code and is not checked.
+Both limits are accepted: the rule guards against accidental omission, not
+against a deliberately misleading line, and its false positives fail closed.
+
+To find comments in `src/`, the rule uses a simplified VHDL lexer, not a full
+one. Two constructs are known to mislead it:
+
+- a qualified character literal that contains a double quote, such as
+  `character'('"')`, which the lexer reads as the start of a string literal
+  and which can therefore hide a comment later on the same line;
+- an extended identifier (`\...\`), whose characters the lexer reads as
+  ordinary text, so that one can create or hide a comment.
+
+Both are accepted as out of scope: neither appears in this repository, and
+neither is a plausible accidental omission.
 
 Two mechanisms enforce the domains, and they have different reach.
 

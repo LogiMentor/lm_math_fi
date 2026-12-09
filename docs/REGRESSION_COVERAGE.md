@@ -3,13 +3,13 @@
 
 # Regression Coverage
 
-The VHDL regression contains 6 self-checking testbenches and 95 named checks.
+The VHDL regression contains 6 self-checking testbenches and 99 named checks.
 Each testbench reports `TEST PASSED` on success and fails with `severity
 failure` on mismatch.
 
 | Module | Testbench | Named checks | Main coverage |
 |---|---|---:|---|
-| `lm_math_fi_pkg` | `tb_lm_math_fi_pkg` | 36 | conversions, sign/zero extension, add/sub helpers, alignment, rounding modes, saturation, wrap |
+| `lm_math_fi_pkg` | `tb_lm_math_fi_pkg` | 40 | conversions, sign/zero extension, add/sub helpers, alignment, rounding modes, values of the deprecated rounding aliases, saturation, wrap |
 | `lm_math_fi_delay` | `tb_lm_math_fi_delay` | 9 | zero delay, one-cycle delay, multi-cycle delay, clock-enable hold/resume |
 | `lm_math_fi_format` | `tb_lm_math_fi_format` | 14 | truncation, signed/unsigned nearest-even rounding, signed saturation, signed wrap, output pipeline, clock enable |
 | `lm_math_fi_add_sub` | `tb_lm_math_fi_add_sub` | 12 | unsigned add/sub, signed add/sub, signed fractional rounding, runtime select, output pipeline, input and output clock enable |

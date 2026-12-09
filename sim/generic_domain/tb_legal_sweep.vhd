@@ -21,10 +21,12 @@
 --   g_direction (add_sub)   : C_LM_ADD (0) .. C_LM_ADDSUB (2)
 --   g_add_sub (mult_add)    : C_LM_ADD (0) .. C_LM_SUB (1)
 --
--- The four alias constants C_LM_TRUNC, C_LM_ROUND, C_LM_ROUND_NEAREST and
--- C_LM_ROUND_INF each share a value with one of the nine rounding modes, so
--- they cannot be reached by a loop over the range. They get their own explicit
--- instances below.
+-- The four alias constants C_LM_TRUNC, C_LM_ROUND and the deprecated
+-- C_LM_ROUND_NEAREST and C_LM_ROUND_INF each share a value with one of the
+-- nine rounding modes, so they cannot be reached by a loop over the range.
+-- They get their own explicit instances below. The deprecated two, replaced by
+-- C_LM_ROUND_EVEN and C_LM_ROUND_AWAY, keep theirs for as long as the
+-- constants exist, because a design may still use them.
 --
 -- Width generics are positive, so 1 is the lower bound of their domain. The
 -- minimum-width block at the end covers it.
