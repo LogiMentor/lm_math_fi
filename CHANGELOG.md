@@ -17,6 +17,13 @@
   latency instead of restating it. No latency changes.
   `lm_math_fi_delay` now uses `lm_math_fi_pkg`, which every file list
   already compiles first.
+- `sim/generic_domain/tb_latency.vhd`, a positive unit of the generic-domain
+  gate. It measures every entity's latency at pipeline depths 0 to 3, and
+  `lm_math_fi_add_sub` on both input settings and both output branches, and
+  compares each measurement with the entity's latency function and with a
+  documented table held in the bench as literals. The gate also checks in
+  source that each architecture declares `C_LATENCY` from its function and
+  uses its depth generic nowhere else.
 
 ### Changed
 
