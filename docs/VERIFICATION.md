@@ -116,6 +116,16 @@ deliberate tampering, outside the scope stated above. It is caught by the
 provenance check, `python scripts/gen_js_golden_vectors.py --check`, which
 regenerates the vectors and compares them byte for byte, not by M14's judge.
 
+**Limits of the deprecated-name rule.** The hygiene check requires every
+Markdown line, and every comment line in `src/`, that names
+`C_LM_ROUND_NEAREST` or `C_LM_ROUND_INF` to say "deprecated". The word
+anywhere on the line satisfies it, even in a negated use such as "not
+deprecated". In Markdown every line is text, so a name inside a link target,
+or inside a VHDL string literal quoted in a code block, is checked like prose
+and may be rejected. In `src/` a string literal is code and is not checked.
+Both limits are accepted: the rule guards against accidental omission, not
+against a deliberately misleading line, and its false positives fail closed.
+
 Two mechanisms enforce the domains, and they have different reach.
 
 Width and pipeline-depth domains are contiguous numeric bounds, so they live in
