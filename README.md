@@ -248,7 +248,7 @@ tools are available.
 
 ## Verification Status
 
-The current regression contains 6 VHDL self-checking testbenches with 95 named
+The current regression contains 6 VHDL self-checking testbenches with 99 named
 checks, plus 10 Python reference-model tests. Coverage includes signed and
 unsigned arithmetic, binary-point conversion, overflow wrap/saturation,
 rounding modes, zero-delay behavior, pipeline latency, and clock-enable holds.

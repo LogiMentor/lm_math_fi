@@ -94,7 +94,7 @@ begin
                                C_LM_TRUNC_BITS, C_LM_WRAP),
                 f_slv_u(15, 5), "unsigned to signed widening keeps magnitude");
 
-    report "TEST PASSED: tb_lm_math_fi_pkg (36 checks)" severity note;
+    report "TEST PASSED: tb_lm_math_fi_pkg (40 checks)" severity note;
     wait;
   end process proc_main;
 end architecture a_tb;

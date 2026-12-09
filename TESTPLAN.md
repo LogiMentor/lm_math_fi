@@ -28,7 +28,7 @@ of its jobs. Running the list locally and running CI test the same things.
 
 | Testbench | Checks | Cases |
 |---|---:|---|
-| `tb_lm_math_fi_pkg` | 36 | helper conversion, extension, alignment, resize, all rounding modes, wrap, saturation |
+| `tb_lm_math_fi_pkg` | 40 | helper conversion, extension, alignment, resize, all rounding modes, values of the deprecated rounding aliases, wrap, saturation |
 | `tb_lm_math_fi_delay` | 9 | `g_delay` 0/1/3, pipeline fill, clock-enable hold/resume |
 | `tb_lm_math_fi_format` | 14 | truncation, signed/unsigned nearest-even rounding, positive/negative saturation, wrap, output pipeline |
 | `tb_lm_math_fi_add_sub` | 12 | unsigned add/sub, signed add/sub, signed fractional rounding, dynamic select, input/output clock-enable behavior |
