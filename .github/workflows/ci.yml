@@ -16,7 +16,7 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -29,7 +29,7 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install GHDL
         run: |
@@ -63,7 +63,7 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install GHDL
         run: |
@@ -71,7 +71,18 @@ jobs:
           sudo apt-get install -y ghdl
           ghdl --version
 
-      - name: Require the generic-domain gate to fail when it should
+      # The mutations target every gate, so every gate's toolchain is needed:
+      # the Python model tests need fxpmath and the golden replay needs Node.js.
+      - name: Install Python model dependencies
+        run: python3 -m pip install -r requirements-dev.txt
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          # Node.js 24 LTS. Every job that sets up Node.js uses the same version.
+          node-version: "24"
+
+      - name: Require every gate to fail when it should
         run: python3 scripts/check_gate_mutations.py
 
   js-model-port:
@@ -80,12 +91,13 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          # Node.js 24 LTS. Every job that sets up Node.js uses the same version.
+          node-version: "24"
 
       - name: Reproduce the Python/fxpmath model bit-for-bit in JavaScript
         run: node --test js/test/golden.test.mjs

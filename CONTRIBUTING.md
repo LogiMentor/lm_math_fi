@@ -30,9 +30,14 @@ to fail once per case and must not be added to `scripts/run_ghdl_tests.py` or
 `sim/questasim/run_all.do`.
 
 If you change a gate, run `python scripts/check_gate_mutations.py`. It breaks the
-repository in known ways and requires the gate to notice. It edits tracked files
-while it runs, so it refuses to start unless your tree is clean, and it is not
-part of the per-push gate; pull-request CI runs it.
+repository in known ways and requires the gate each mutation names to notice. It
+covers every gate above, so it needs GHDL, the packages in
+`requirements-dev.txt` and Node.js. It edits tracked files while it runs, so it
+refuses to start unless your tree is clean, puts every file back from a byte
+snapshot rather than through git, and is not part of the per-push gate;
+pull-request CI runs it. A new check is not merged until a committed
+mutation turns it red; `python scripts/check_gate_mutations.py --list` names the
+mutations and the gate each one runs.
 
 Install the local hooks with:
 

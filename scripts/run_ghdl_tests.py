@@ -161,6 +161,9 @@ def main() -> int:
         print(f"Running {tb}")
         print("=" * 72)
         ok, reason = run_testbench(args.ghdl, tb, args.stop_time)
+        # One line per testbench, whatever the outcome, so that a testbench
+        # that never reported is visible as such.
+        print(f"  {'ok  ' if ok else 'FAIL'} {tb}: {reason}")
         if not ok:
             failed.append((tb, reason))
 

@@ -3,6 +3,37 @@
 
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- `scripts/check_gate_mutations.py` now reaches every gate, not only the
+  generic-domain gate. Each mutation names the gate it runs: the generic-domain
+  gate, the GHDL regression, the Python model tests, the JavaScript
+  golden-vector replay or the repository hygiene check. Every targeted gate must
+  pass on the unmodified tree first, and a gate that stopped before running its
+  checks is reported as an infrastructure failure rather than as a detection.
+  One mutation per newly reachable gate proves it: a delay line that ignores
+  clock enable, a Python model that floors where it should truncate toward
+  zero, a JavaScript port that rounds every nearest-even tie up, and a source
+  file without its copyright line. The pull-request CI job that runs the script
+  now installs the Python model dependencies and Node.js.
+- `scripts/check_gate_mutations.py` holds every gate run to what the unmodified
+  tree runs. The Python and JavaScript gates must run at least one test and,
+  under a mutation, as many as on the unmodified tree, skipped tests excluded.
+  Both GHDL gates must hear from every unit their runner lists, and a unit that
+  stops at analysis or elaboration is an infrastructure failure unless the
+  mutation declares that phase. M4 now requires GHDL's diagnostic against the
+  declaration it edits, and M15 the exact path of the file it edits. Files a
+  mutation touches are restored from a byte snapshot and checked by SHA-256,
+  not through git. `scripts/run_ghdl_tests.py` prints one result line per
+  testbench. The cross-judge matrix applies only each judge's required and
+  forbidden patterns, so that every cell is decided by attribution rather than
+  by gate structure.
+- CI runs Node.js 24 LTS, in place of Node.js 20, which is end-of-life, in
+  every job that sets up Node.js, and uses `actions/checkout` and
+  `actions/setup-node` v7, which themselves run on Node.js 24.
+
 ## [0.1.0] - 2026-10-07
 
 First tagged release. An earlier revision of this file labelled the initial

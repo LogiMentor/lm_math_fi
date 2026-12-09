@@ -2,20 +2,42 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 LogiMentor
 
-"""Check that the generic-domain gate actually fails when it should.
+"""Check that the repository's gates actually fail when they should.
 
 A gate that cannot fail is not a gate. This script breaks the repository in a
-known way, runs the gate, and requires it to fail FOR THE STATED REASON - then
-puts everything back.
+known way, runs the gate that mutation targets, and requires it to fail FOR THE
+STATED REASON - then puts everything back.
+
+Every mutation names the gate it runs, one of GATES below: the generic-domain
+gate, the GHDL regression, the Python model tests, the JavaScript golden-vector
+replay or the repository hygiene check. Only that gate is run for it, and its
+output is the only output judged. Each gate is first run once on the unmodified
+tree and must pass there, so a mutation is never credited with a failure the
+tree already had.
 
 A mutation counts as caught only when the check it targets is the one that
 failed, identified by name, and the diagnostic that check produced says what the
 mutation declares it should say. A gate that fell over before reaching that check
 is reported as an infrastructure failure, never as a detection: a Python
-traceback or a missing build is not evidence that a gate works.
+traceback, a missing dependency or a missing build is not evidence that a gate
+works.
+
+A gate that ran less than it should is an infrastructure failure too, at the
+baseline and under every mutation:
+  * the Python and JavaScript gates must run at least one test, and under a
+    mutation exactly as many as they run on the unmodified tree; a skipped test
+    does not count as one that ran. The JavaScript
+    test file must never be reported as a test itself, which is what Node.js
+    does when the file throws while loading or registers no test;
+  * every unit the GHDL gates run, as their runners list them, must report.
+    Every unit must also analyse and elaborate, unless the mutation declares
+    that phase as its expected outcome.
 
   python scripts/check_gate_mutations.py          run them all
   python scripts/check_gate_mutations.py --list   name them without running
+
+The Python model gate needs the packages in requirements-dev.txt, and the
+JavaScript gate needs Node.js on PATH (or --node).
 
 SCOPE. The gates catch accidental regression. They do not claim to resist
 deliberate tampering, and no mutation here edits a testbench so that it
@@ -24,46 +46,88 @@ misreports. See the verification strategy note in docs/VERIFICATION.md.
 A judge can be too loose as well as too strict: if two mutations fail the same
 check, a judge that only looks for that check's failure would accept either
 mutation's output for the other. So the mutations that share a failing check
-are cross-judged after the run - every judge is fed every one of those
-mutations' outputs, and must accept its own and reject the rest. That matrix is
-printed, and a judge satisfied by another mutation's output fails the harness.
+are cross-judged after the run - every judge's required and forbidden
+patterns are applied to every one of those mutations' outputs, and must accept
+its own output and reject the rest. Only the patterns are applied: the gate's
+structure and completeness checks are left out, so that a cell is decided by
+attribution and by nothing else. That matrix is printed, with the patterns that
+reject each cell, and a judge whose patterns accept another mutation's output
+fails the harness.
 
 This is deliberately not run on every push: it edits tracked files while it runs.
 CI runs it on pull requests. It refuses to start unless the working tree is
-clean, and restores every file it touched even if a mutation fails or raises.
+clean. Before anything is edited it snapshots the bytes of every file a mutation
+may touch; after each mutation, even one that fails or raises, it writes those
+bytes back, removes the files the mutation created, and compares every file's
+SHA-256 with the snapshot. Git is not used to restore anything, so an index lock
+or a line-ending setting cannot change what is put back. A file that does not
+match stops the harness.
 """
 
 from __future__ import annotations
 
 import argparse
+import ast
+import hashlib
 import re
-import shutil
 import subprocess
 import sys
 import time
-from dataclasses import dataclass
+from contextlib import contextmanager
+from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Callable
 
 
 ROOT = Path(__file__).resolve().parents[1]
-GATE = ROOT / "scripts" / "run_ghdl_generic_domain_tests.py"
 GENERATOR = ROOT / "scripts" / "gen_format_vectors.py"
-BUILD = ROOT / "build" / "gate_mutations"
 WORKDIR = ROOT / "build" / "ghdl_generic_domain"
 
 RUNNER = "scripts/run_ghdl_generic_domain_tests.py"
+REGRESSION = "scripts/run_ghdl_tests.py"
 GEN = "scripts/gen_format_vectors.py"
 TB_DELAY = "sim/generic_domain/tb_neg_delay.vhd"
 TB_FORMAT = "sim/generic_domain/tb_neg_format.vhd"
 SRC_DELAY = "src/lm_math_fi_delay.vhd"
+SRC_FORMAT = "src/lm_math_fi_format.vhd"
 SRC_ADD_SUB = "src/lm_math_fi_add_sub.vhd"
 SRC_MULT_ADD = "src/lm_math_fi_mult_add.vhd"
 SRC_MULT = "src/lm_math_fi_mult.vhd"
 VECTORS = "sim/generic_domain/f_lm_quantize_vectors.txt"
 ENTITY_TB = "sim/generic_domain/tb_degenerate_formats.vhd"
+MODEL = "model/lm_math_fi_model/__init__.py"
+JS_PORT = "js/lm_math_fi.mjs"
+JS_TEST = "js/test/golden.test.mjs"
 
-TOUCHED = [RUNNER, GEN, TB_DELAY, TB_FORMAT, SRC_DELAY, SRC_ADD_SUB,
-           SRC_MULT, SRC_MULT_ADD, VECTORS, ENTITY_TB]
+# Every file a mutation may edit. Their bytes are snapshotted before the first
+# mutation and written back after each one, and _edit() refuses a file that is
+# not listed, so a new mutation cannot leave a tracked file modified behind it.
+TOUCHED = [RUNNER, GEN, TB_DELAY, TB_FORMAT, SRC_DELAY, SRC_FORMAT, SRC_ADD_SUB,
+           SRC_MULT, SRC_MULT_ADD, VECTORS, ENTITY_TB, MODEL, JS_PORT]
+
+# The gates a mutation can target, in the order their baselines run. Each is
+# the command CI runs for that gate, with one exception: the JavaScript replay
+# is run with the TAP reporter, so that its output has the same shape on every
+# Node.js version rather than whatever the default reporter prints.
+GATES = {
+    "generic-domain": "the generic-domain gate (scripts/run_ghdl_generic_domain_tests.py)",
+    "ghdl-regression": "the GHDL regression (scripts/run_ghdl_tests.py)",
+    "python-model": "the Python model tests (scripts/run_python_model_tests.py)",
+    "js-golden": "the JavaScript golden-vector replay (js/test/golden.test.mjs)",
+    "hygiene": "the repository hygiene check (scripts/check_repo_hygiene.py --no-history)",
+}
+
+
+def gate_command(gate: str, ghdl: str, node: str) -> list[str]:
+    commands = {
+        "generic-domain": [sys.executable, RUNNER, "--ghdl", ghdl],
+        "ghdl-regression": [sys.executable, REGRESSION, "--ghdl", ghdl],
+        "python-model": [sys.executable, "scripts/run_python_model_tests.py"],
+        "js-golden": [node, "--test", "--test-reporter=tap", JS_TEST],
+        "hygiene": [sys.executable, "scripts/check_repo_hygiene.py", "--no-history"],
+    }
+    return commands[gate]
+
 
 # Text that means the harness itself, or the environment, went wrong - never a
 # detection.
@@ -71,6 +135,13 @@ INFRASTRUCTURE_SIGNS = [
     "Traceback (most recent call last)",
     "was not found on PATH",
     "SyntaxError",
+    "missing Python dependency",
+    "ERR_MODULE_NOT_FOUND",
+    "Cannot find module",
+    # unittest reports a test module it could not import as one failing test,
+    # with a traceback and "Ran 1 test", so neither of the Python gate's other
+    # signs would catch it.
+    "Failed to import test module",
 ]
 
 
@@ -102,7 +173,38 @@ ABSENT_ROUNDING = r"rounding mode -?\d+ absent"
 ABSENT_OVERFLOW = r"overflow mode -?\d+ absent"
 
 
+def source_path_re(rel: str) -> str:
+    """ROOT/rel as a simulator prints it: absolute, with either separator. The
+    runners hand GHDL absolute paths, so a diagnostic attributed to this file
+    names it in full, and a file elsewhere that ends the same way does not
+    match."""
+    parts = (ROOT.as_posix().rstrip("/") + "/" + rel).split("/")
+    return r"[\\/]".join(re.escape(part) for part in parts)
+
+
+def declaration_line(rel: str, text: str) -> int:
+    """The line of rel holding text, which must occur on exactly one line."""
+    lines = (ROOT / rel).read_text(encoding="utf-8").splitlines()
+    hits = [number for number, line in enumerate(lines, 1) if text in line]
+    if len(hits) != 1:
+        raise SystemExit(f"expected exactly one line of {rel} to contain {text!r}, "
+                         f"found {len(hits)}; a judge anchored on it has to be updated")
+    return hits[0]
+
+
+# The declaration M4 turns into an out-of-range constant, as GHDL attributes it.
+# GHDL 5 rejects it while elaborating ("<file>:<line>:<col>:error: value out of
+# range"); GHDL 6 elaborates and then fails as the design starts ("...:error:
+# bound check failure at <file>:<line>"). Either names this file and this line.
+M4_SITE = (source_path_re("src/lm_math_fi_mult_add.vhd") + ":"
+           + str(declaration_line("src/lm_math_fi_mult_add.vhd",
+                                  "constant C_MULT_INT_W   : integer")))
+
+
 def _edit(rel: str, old: str, new: str, *, count: int = 1) -> None:
+    if rel not in TOUCHED:
+        raise SystemExit(f"mutation edits {rel}, which is not in TOUCHED; add it there "
+                         "so that the snapshot covers it and puts it back")
     path = ROOT / rel
     text = path.read_text(encoding="utf-8")
     found = text.count(old)
@@ -284,66 +386,183 @@ def m11_reduced_generator_regenerated() -> None:
                            + (gen.stdout or "") + (gen.stderr or ""))
 
 
+# ---------------------------------------------------------------------------
+# One mutation per gate other than the generic-domain gate. Each breaks the
+# code that gate exists to protect, not the gate's own expectations: these
+# prove that the harness reaches the gate and attributes its failure to the
+# right check.
+# ---------------------------------------------------------------------------
+
+def m12_delay_line_ignores_clock_enable() -> None:
+    """The multi-stage delay line shifts on every clock edge whatever ce_i says.
+
+    Nothing in the generic-domain gate checks a delay line's values with ce_i
+    low, so only the directed testbench under sim/tb can see this. The one-stage
+    branch is left alone, so the first check to fail is the multi-stage one."""
+    _edit(SRC_DELAY,
+          "        if ce_i = '1' then\n"
+          "          s_delay_line(0) <= din_i;",
+          "        if true then  -- mutation: clock enable ignored\n"
+          "          s_delay_line(0) <= din_i;")
+
+
+def m13_model_trunc_zero_floors() -> None:
+    """The Python model maps trunc_zero to floor instead of toward zero, so a
+    negative value with dropped bits rounds down instead of up."""
+    _edit(MODEL,
+          '    "trunc_zero": "trunc",',
+          '    "trunc_zero": "floor",')
+
+
+def m14_js_round_even_ties_up() -> None:
+    """The JavaScript port resolves every nearest-even tie upwards, so a tie
+    whose lower neighbour is even comes out one LSB high."""
+    _edit(JS_PORT,
+          "      return f % 2 === 0 ? f : f + 1;",
+          "      return f + 1;  // mutation: ties always round up")
+
+
+def m15_source_loses_copyright_header() -> None:
+    """A source file loses its copyright line."""
+    _edit(SRC_FORMAT,
+          "-- Copyright 2026 LogiMentor\n",
+          "")
+
+
+PHASES = ("analysis", "elaboration")
+
+
+@dataclass(frozen=True)
+class Mutation:
+    """One way of breaking the repository, and how its gate must react.
+
+    `expectations` lists the (check, reason) pairs that count as catching it.
+    More than one is allowed only where the CHECK that notices legitimately
+    differs between simulators; every pair names a check this gate runs and a
+    reason this repository writes, never a phrase the simulator chose.
+
+    `phase` is None for a mutation every unit of a GHDL gate must still analyse
+    and elaborate under. A mutation that is meant to stop a unit at analysis or
+    elaboration names that phase; a unit stopping at any other phase is then
+    still an infrastructure failure."""
+    tag: str
+    note: str
+    gate: str
+    mutate: Callable[[], None]
+    expectations: list[tuple[str, str]]
+    judge: Judge = Judge(require=())
+    phase: str | None = None
+
+    def __post_init__(self):
+        if self.gate not in GATES:
+            raise SystemExit(f"{self.tag} targets unknown gate {self.gate!r}; expected "
+                             "one of " + ", ".join(GATES))
+        if self.phase is not None and self.phase not in PHASES:
+            raise SystemExit(f"{self.tag} declares unknown phase {self.phase!r}; expected "
+                             "one of " + ", ".join(PHASES))
+
+
 GATE_MUTATIONS = [
-    # Each entry lists the (check, reason) pairs that count as catching it. More
-    # than one is allowed only where the CHECK that notices legitimately differs
-    # between simulators; every pair names a check this gate runs and a reason
-    # this repository writes, never a phrase the simulator chose.
-    ("M1", "runner expects assertion text the library never emits",
-     m1_wrong_expected_text,
-     [("tb_neg_mult_add[g_add_sub=2]", "message no longer contains")]),
-    ("M2", "a negative testbench default is itself illegal",
-     m2_illegal_default,
-     [("tb_neg_format defaults", "at least one default is illegal")]),
-    ("M3", "an entity generic is widened back to natural",
-     m3_widened_entity_generic,
-     [("src/lm_math_fi_delay.vhd", "is declared 'natural', expected 'positive'")]),
-    # A constant whose subtype its value violates is noticed at a different
-    # point by different simulators - while analysing the source, while
-    # elaborating a design that uses it, or once that design runs. All three
-    # checks below are the gate's own, worded by the runner; which one notices
-    # is the simulator's business and not something this repository can pin.
-    ("M4", "the two mult_add bit-count constants go back to natural",
-     m4_mult_add_constants,
-     [("tb_legal_sweep", "simulation failed"),
-      ("tb_legal_sweep", "elaboration failed"),
-      ("source analysis failed", "lm_math_fi_mult_add.vhd")]),
-    ("M5", "review round 1: boundary widened, unrelated failure at 1 ns",
-     m5_unrelated_failure_named_after_the_generic,
-     [("tb_neg_delay[g_data_w=0]", "wrong phase")]),
-    ("M6", "one committed expectation is edited by hand",
-     m6_hand_edited_expectation,
-     [(GEN, "does not match the generator")]),
-    ("M7", "an entity stops validating and its sub-entity's assertion fires instead",
-     m7_assertion_moves_to_a_sub_entity,
-     [("tb_neg_add_sub[g_round_mode=42]", "not from the assertion this case targets")]),
-    ("M8", "saturation corrupted in one reference only",
-     m8_corrupt_one_reference,
-     [(GEN, "references disagree")]),
-    ("M9", "review round 3: an earlier assertion carries a later one's diagnostic",
-     m9_duplicate_diagnostic_earlier_in_the_file,
-     [("tb_neg_mult[g_din_b_type=0]", "are keyed on 'g_din_b_type'")]),
-    ("M10", "review round 4: a pinned declaration loses its negative case",
-     m10_remove_a_subtype_case,
-     [("interface declaration", "no subtype case on tb_neg_format exercises it")]),
+    Mutation("M1", "runner expects assertion text the library never emits",
+             "generic-domain", m1_wrong_expected_text,
+             [("tb_neg_mult_add[g_add_sub=2]", "message no longer contains")]),
+    Mutation("M2", "a negative testbench default is itself illegal",
+             "generic-domain", m2_illegal_default,
+             [("tb_neg_format defaults", "at least one default is illegal")]),
+    Mutation("M3", "an entity generic is widened back to natural",
+             "generic-domain", m3_widened_entity_generic,
+             [("src/lm_math_fi_delay.vhd", "is declared 'natural', expected 'positive'")]),
+    # A constant whose subtype its value violates is noticed while elaborating
+    # the design that uses it, either by the elaboration step or, once the
+    # design starts, by the run. Both checks are the gate's own, worded by the
+    # runner; which of the two notices is the simulator's business. What is
+    # pinned is the diagnostic: GHDL's report against the very declaration
+    # this mutation edits. A source file that no longer analyses is not M4,
+    # and is an infrastructure failure because M4 does not declare analysis.
+    Mutation("M4", "the two mult_add bit-count constants go back to natural",
+             "generic-domain", m4_mult_add_constants,
+             [("tb_legal_sweep", "simulation failed"),
+              ("tb_legal_sweep", "elaboration failed")],
+             Judge(require=(rf"(?:^{M4_SITE}:\d+:error: value out of range$"
+                            rf"|:error: bound check failure at {M4_SITE}$)",)),
+             phase="elaboration"),
+    Mutation("M5", "review round 1: boundary widened, unrelated failure at 1 ns",
+             "generic-domain", m5_unrelated_failure_named_after_the_generic,
+             [("tb_neg_delay[g_data_w=0]", "wrong phase")]),
+    Mutation("M6", "one committed expectation is edited by hand",
+             "generic-domain", m6_hand_edited_expectation,
+             [(GEN, "does not match the generator")]),
+    Mutation("M7", "an entity stops validating and its sub-entity's assertion fires instead",
+             "generic-domain", m7_assertion_moves_to_a_sub_entity,
+             [("tb_neg_add_sub[g_round_mode=42]", "not from the assertion this case targets")]),
+    Mutation("M8", "saturation corrupted in one reference only",
+             "generic-domain", m8_corrupt_one_reference,
+             [(GEN, "references disagree")]),
+    Mutation("M9", "review round 3: an earlier assertion carries a later one's diagnostic",
+             "generic-domain", m9_duplicate_diagnostic_earlier_in_the_file,
+             [("tb_neg_mult[g_din_b_type=0]", "are keyed on 'g_din_b_type'")]),
+    Mutation("M10", "review round 4: a pinned declaration loses its negative case",
+             "generic-domain", m10_remove_a_subtype_case,
+             [("interface declaration", "no subtype case on tb_neg_format exercises it")]),
     # The committed files are regenerated from the reduced generator, so the
     # provenance step passes and the bench is the only thing left to notice.
     # Every dimension is still complete, so the bench must attribute the
     # shortfall to the combinations and must not name any value as absent:
     # this is the mutation that proves the product catches what the marginals
     # could not.
-    ("M11", "review round 5: generator emits WRAP only for even inputs, files regenerated",
-     m11_reduced_generator_regenerated,
-     [("tb_quantize_vectors", "do not carry every combination")],
-     Judge(require=(COMBINATIONS_NOTE,),
-           forbid=(ABSENT_SIGNEDNESS, ABSENT_ROUNDING, ABSENT_OVERFLOW))),
+    Mutation("M11", "review round 5: generator emits WRAP only for even inputs, files regenerated",
+             "generic-domain", m11_reduced_generator_regenerated,
+             [("tb_quantize_vectors", "do not carry every combination")],
+             Judge(require=(COMBINATIONS_NOTE,),
+                   forbid=(ABSENT_SIGNEDNESS, ABSENT_ROUNDING, ABSENT_OVERFLOW))),
+    # The runner names the failing testbench in its summary as
+    # "- <testbench>: <reason>", matched whole so that GHDL's own
+    # "<testbench>...:error: simulation failed" line does not count. The judge
+    # then requires the assertion failure p_check_slv (in the shared test
+    # package) raises with this testbench's own label for the check that must
+    # fail, so a different check failing in the same testbench is not
+    # accepted. The same mutation also fails tb_lm_math_fi_format, whose output
+    # pipeline is a lm_math_fi_delay; that is expected and not judged.
+    Mutation("M12", "the multi-stage delay line ignores clock enable",
+             "ghdl-regression", m12_delay_line_ignores_clock_enable,
+             [("tb_lm_math_fi_delay: simulation failed", "- ")],
+             Judge(require=(r"tb_lm_math_fi_test_pkg\.vhd:\d+:\d+:@[^:]+:\(assertion failure\): "
+                            r"clock enable holds delay line expected=0x1 actual=0x2$",))),
+    # unittest names the failing test on its FAIL: line. The judge requires
+    # that line for this test in full, the assertion that test makes about the
+    # result, and that no other test failed or errored.
+    Mutation("M13", "the Python model maps trunc_zero to floor",
+             "python-model", m13_model_trunc_zero_floors,
+             [("test_truncate_toward_zero", "FAIL:")],
+             Judge(require=(r"^FAIL: test_truncate_toward_zero \(test_lm_math_fi_model\.FiModelTest"
+                            r"\.test_truncate_toward_zero\)$",
+                            r"^AssertionError: '11011' != '11100'$",
+                            r"^FAILED \(failures=1\)$"),
+                   forbid=(r"^ERROR: ",))),
+    # TAP names the failing test on its "not ok" line, matched with the test's
+    # full name. The judge requires the replay to report vector #354 by id - a
+    # tie at +0.5 that nearest-even must round to the even 0 - and the
+    # provenance test must still pass.
+    Mutation("M14", "the JavaScript port rounds every nearest-even tie up",
+             "js-golden", m14_js_round_even_ties_up,
+             [("golden vectors reproduce the Python/fxpmath model bit-for-bit", "not ok 2 - ")],
+             Judge(require=(r"^\s*#354 \(quantize, round nearest_even signed=True\): "
+                            r"bits 000001 != 000000;",),
+                   forbid=(r"not ok \d+ - golden vectors provenance",))),
+    # The hygiene check lists a failing file by its repository-relative path,
+    # as "- <path>: <reason>". The judge matches that line whole, so a file
+    # elsewhere whose path merely ends in the same name does not count.
+    Mutation("M15", "a source file loses its copyright header",
+             "hygiene", m15_source_loses_copyright_header,
+             [(SRC_FORMAT, "missing LogiMentor copyright header")],
+             Judge(require=(rf"^\s*- {re.escape(SRC_FORMAT)}: missing LogiMentor copyright header$",))),
 ]
 
 
-def _gate_entry(entry):
-    """(tag, note, mutate, expectations, judge); the judge is optional."""
-    tag, note, mutate, expectations, *rest = entry
-    return tag, note, mutate, expectations, (rest[0] if rest else Judge(require=()))
+def gates_in_use() -> list[str]:
+    """The gates at least one mutation targets, in GATES order."""
+    used = {mutation.gate for mutation in GATE_MUTATIONS}
+    return [gate for gate in GATES if gate in used]
 
 
 # ---------------------------------------------------------------------------
@@ -563,6 +782,8 @@ CROSS_JUDGED = ["V6", "V7", "M11"]
 
 
 # ---------------------------------------------------------------------------
+# Putting the tree back
+# ---------------------------------------------------------------------------
 
 def tree_is_clean() -> bool:
     out = subprocess.run(["git", "status", "--porcelain"], cwd=ROOT,
@@ -570,14 +791,86 @@ def tree_is_clean() -> bool:
     return out == ""
 
 
-def restore() -> None:
-    subprocess.run(["git", "checkout", "--"] + TOUCHED, cwd=ROOT,
-                   capture_output=True, text=True)
+class RestoreError(RuntimeError):
+    """A file could not be put back exactly as it was before the mutation."""
 
 
-def run_gate() -> tuple[int, str]:
-    r = subprocess.run([sys.executable, str(GATE)], cwd=ROOT,
-                       capture_output=True, text=True)
+def _shown(path: Path) -> str:
+    try:
+        return path.relative_to(ROOT).as_posix()
+    except ValueError:
+        return str(path)
+
+
+class Snapshot:
+    """The bytes of every file a mutation may touch, taken before the first one.
+
+    restored() writes them back after its block, however the block ends,
+    removes the files the block said it would create, and compares every
+    file's SHA-256 with the snapshot. Nothing goes through git, so neither an
+    index lock nor a line-ending conversion setting can change what is put
+    back. Any difference raises RestoreError, which stops the harness."""
+
+    def __init__(self, rels: list[str]):
+        self.data = {rel: (ROOT / rel).read_bytes() for rel in rels}
+        self.digests = {rel: hashlib.sha256(data).hexdigest()
+                        for rel, data in self.data.items()}
+
+    @contextmanager
+    def restored(self, created: tuple[Path, ...] = ()):
+        try:
+            yield
+        finally:
+            self.restore(created)
+
+    def restore(self, created: tuple[Path, ...] = ()) -> None:
+        problems = []
+        for path in created:
+            try:
+                path.unlink(missing_ok=True)
+            except OSError as exc:
+                problems.append(f"{_shown(path)}: could not be removed ({exc})")
+        for rel, data in self.data.items():
+            path = ROOT / rel
+            try:
+                if path.is_file() and path.read_bytes() == data:
+                    continue
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(data)
+            except OSError as exc:
+                problems.append(f"{rel}: could not be written back ({exc})")
+        problems += self.mismatches()
+        problems += [f"{_shown(path)}: created by the mutation and still present"
+                     for path in created if path.exists()]
+        if problems:
+            raise RestoreError("\n".join(problems))
+
+    def mismatches(self) -> list[str]:
+        found = []
+        for rel, digest in self.digests.items():
+            try:
+                now = hashlib.sha256((ROOT / rel).read_bytes()).hexdigest()
+            except OSError as exc:
+                found.append(f"{rel}: unreadable after restoring ({exc})")
+                continue
+            if now != digest:
+                found.append(f"{rel}: SHA-256 {now} after restoring, {digest} in the snapshot")
+        return found
+
+
+# ---------------------------------------------------------------------------
+# Running a gate, and what it must show to have run completely
+# ---------------------------------------------------------------------------
+
+def run_gate(gate: str, ghdl: str, node: str) -> tuple[int, str]:
+    try:
+        r = subprocess.run(gate_command(gate, ghdl, node), cwd=ROOT,
+                           capture_output=True, text=True, encoding="utf-8",
+                           errors="replace")
+    except FileNotFoundError as exc:
+        # The gate's own executable is missing; say so in the words the
+        # infrastructure check recognises rather than crash the harness.
+        return 127, f"error: '{exc.filename}' was not found on PATH"
     return r.returncode, (r.stdout or "") + (r.stderr or "")
 
 
@@ -592,11 +885,180 @@ def run_vector_bench(ghdl: str, vector_path: Path) -> tuple[int, str]:
     return r.returncode, (r.stdout or "") + (r.stderr or "")
 
 
-def infrastructure_problem(output: str) -> str | None:
-    for sign in INFRASTRUCTURE_SIGNS:
-        if sign in output:
-            return sign
+def runner_list(rel: str, name: str) -> list[str]:
+    """The literal list a runner assigns to `name`, read from its source.
+
+    The runner is the one place a gate's units are listed. Reading the list
+    from it, rather than repeating it here, means a unit added there is
+    required here too. The source is parsed, not imported, so nothing in it
+    runs; and it is read from the unmodified tree, before any mutation, so a
+    mutation that drops a unit from the runner cannot drop it from what is
+    required."""
+    tree = ast.parse((ROOT / rel).read_text(encoding="utf-8"), filename=rel)
+    for node in tree.body:
+        if (isinstance(node, ast.Assign)
+                and any(isinstance(t, ast.Name) and t.id == name for t in node.targets)):
+            value = ast.literal_eval(node.value)
+            if isinstance(value, list) and value and all(isinstance(v, str) for v in value):
+                return value
+    raise SystemExit(f"{rel} no longer assigns {name} a non-empty literal list of names; "
+                     "update unit_reports() to read that gate's units from where they are")
+
+
+def unit_reports(gate: str) -> dict[str, str]:
+    """Each unit a GHDL gate runs, mapped to the pattern of the line reporting it.
+
+    The generic-domain gate reports each positive testbench as
+    "ok|FAIL <unit>: ..." and the default-legality run of each negative
+    testbench as "ok|FAIL <unit> defaults: ..."; the regression reports each
+    testbench as "ok|FAIL <unit>: ...". The other gates have no units."""
+    def line(unit: str, suffix: str = "") -> str:
+        return rf"^  (?:ok  |FAIL) {re.escape(unit)}{suffix}: "
+    if gate == "generic-domain":
+        units = {u: line(u) for u in runner_list(RUNNER, "POSITIVE_UNITS")}
+        units.update({u: line(u, " defaults") for u in runner_list(RUNNER, "NEGATIVE_UNITS")})
+        return units
+    if gate == "ghdl-regression":
+        return {u: line(u) for u in runner_list(REGRESSION, "TB_LIST")}
+    return {}
+
+
+# The lines by which a GHDL gate says that a unit stopped at analysis or
+# elaboration: (phase, pattern, whether the gate stops there, so that no unit
+# after it reports).
+PHASE_FAILURES = {
+    "generic-domain": [
+        ("analysis", r"^Generic-domain gate failed: (?:source analysis failed|support "
+                     r"package analysis failed|gate testbench analysis failed|missing "
+                     r"gate testbench)", True),
+        ("elaboration", r"^Generic-domain gate failed: elaboration failed: ", True),
+    ],
+    "ghdl-regression": [
+        ("analysis", r"^GHDL regression failed: source analysis failed: ", True),
+        ("analysis", r"^  FAIL \S+: (?:test package|testbench) analysis failed$", False),
+        ("elaboration", r"^  FAIL \S+: testbench elaboration failed$", False),
+    ],
+}
+
+# How the test gates say how many tests they counted, and how many of those
+# did not run. Both runners count a skipped test among their tests, so a
+# mutation that skipped a test would otherwise leave the count unchanged.
+# Node.js also counts a todo test, whose failure does not fail the run, and a
+# cancelled one.
+TEST_TOTALS = {
+    "python-model": r"^Ran (\d+) tests? in ",
+    "js-golden": r"^# tests (\d+)$",
+}
+TESTS_NOT_RUN = {
+    "python-model": (r"^(?:OK|FAILED) \(.*\bskipped=(\d+)",),
+    "js-golden": (r"^# skipped (\d+)$", r"^# todo (\d+)$", r"^# cancelled (\d+)$"),
+}
+
+
+@dataclass(frozen=True)
+class Baseline:
+    """What a gate did on the unmodified tree, for every mutated run of it to
+    be held to: how many tests it ran, and the units that must report."""
+    tests: int | None = None
+    units: dict[str, str] = field(default_factory=dict)
+
+
+def tests_counted(gate: str, output: str) -> list[int]:
+    """The number of tests the gate ran, as a list with one entry per line on
+    which it reported its total: empty if it never did, and longer than one if
+    it did more than once, which leaves the number undefined."""
+    pattern = TEST_TOTALS.get(gate)
+    if pattern is None:
+        return []
+    totals = [int(n) for n in re.findall(pattern, output, re.MULTILINE)]
+    if len(totals) != 1:
+        return totals
+    not_run = sum(int(n) for not_run_pattern in TESTS_NOT_RUN.get(gate, ())
+                  for n in re.findall(not_run_pattern, output, re.MULTILINE))
+    return [totals[0] - not_run]
+
+
+def test_file_as_a_test(output: str) -> str | None:
+    """The TAP line on which Node.js reports the test file itself as a test.
+
+    Node.js does that only when the file failed while loading - a throw at the
+    top level, before any test was registered - or registered no test at all,
+    and it counts that entry as one test. A file that registers its tests never
+    appears under its own name."""
+    for match in re.finditer(r"^(?:not )?ok \d+ - (.+)$", output, re.MULTILINE):
+        name = match.group(1).replace("\\\\", "/").replace("\\", "/")
+        if name == JS_TEST or name.endswith("/" + JS_TEST):
+            return match.group(0)
     return None
+
+
+def ran_less_than_it_should(gate: str, output: str, baseline: Baseline | None,
+                            phase: str | None = None) -> str | None:
+    """Why this run of the gate is not a complete run of it, or None.
+
+    `baseline` is None while the baseline itself is being taken; the units are
+    then read from the runner, and there is no count to compare with yet."""
+    if gate in TEST_TOTALS:
+        counts = tests_counted(gate, output)
+        if len(counts) != 1:
+            return ("there is no line saying how many tests ran, so the tests never ran"
+                    if not counts else
+                    f"{len(counts)} lines say how many tests ran, where there must be one")
+        if counts[0] == 0:
+            return "it ran no tests"
+        if gate == "js-golden":
+            entry = test_file_as_a_test(output)
+            if entry is not None:
+                return ("Node.js reported the test file itself as a test, on the line "
+                        f"\"{entry.strip()}\", so it threw while loading or registered "
+                        "no test")
+        if baseline is not None and counts[0] != baseline.tests:
+            return (f"it ran {counts[0]} test{'' if counts[0] == 1 else 's'}, where it "
+                    f"runs {baseline.tests} on the unmodified tree")
+    stopped = False
+    for stage, pattern, stops in PHASE_FAILURES.get(gate, []):
+        hit = re.search(pattern + ".*$", output, re.MULTILINE)
+        if hit is None:
+            continue
+        if stage != phase:
+            return (f"{hit.group(0).strip()!r}: a unit did not get through {stage}, "
+                    + ("which this mutation does not declare as its expected outcome"
+                       if baseline is not None else "on the unmodified tree"))
+        stopped = stopped or stops
+    if not stopped:
+        units = baseline.units if baseline is not None else unit_reports(gate)
+        missing = [unit for unit, pattern in units.items()
+                   if re.search(pattern, output, re.MULTILINE) is None]
+        if missing:
+            return (f"{len(missing)} of the {len(units)} units this gate runs never "
+                    "reported: " + ", ".join(missing))
+    return None
+
+
+# How each gate starts the line that names a failing check: the GHDL runners
+# and the hygiene check list failures as "- ..." or "FAIL ...", unittest writes
+# "FAIL: test_name" or "ERROR: test_name", and TAP writes "not ok N - name".
+FAILURE_LINE_STARTS = ("FAIL", "- ", "ERROR:", "not ok")
+
+
+# Signs that are part of an ordinary failure report for one gate, and so are not
+# evidence that the gate fell over: unittest prints a traceback for every
+# failing assertion.
+EXPECTED_IN_GATE_OUTPUT = {
+    "python-model": {"Traceback (most recent call last)"},
+}
+
+
+def infrastructure_problem(output: str, gate: str | None = None,
+                           baseline: Baseline | None = None,
+                           phase: str | None = None) -> str | None:
+    tolerated = EXPECTED_IN_GATE_OUTPUT.get(gate, set())
+    for sign in INFRASTRUCTURE_SIGNS:
+        if sign in output and sign not in tolerated:
+            return repr(sign)
+    if gate is None:
+        return None
+    return ran_less_than_it_should(gate, output, baseline, phase)
 
 
 def notes_problem(out: str, judge: Judge) -> str | None:
@@ -614,12 +1076,13 @@ def notes_problem(out: str, judge: Judge) -> str | None:
     return None
 
 
-def judge_gate(rc: int, out: str, expectations: list[tuple[str, str]],
-               judge: Judge = Judge(require=())):
-    """Caught, not caught, or the harness itself fell over."""
-    sign = infrastructure_problem(out)
-    if sign is not None:
-        return "INFRA", f"the gate did not run cleanly ({sign!r})"
+def judge_gate(rc: int, out: str, gate: str, expectations: list[tuple[str, str]],
+               judge: Judge = Judge(require=()), baseline: Baseline | None = None,
+               phase: str | None = None):
+    """Caught, not caught, or the gate did not run completely."""
+    problem = infrastructure_problem(out, gate, baseline, phase)
+    if problem is not None:
+        return "INFRA", f"the gate did not run completely: {problem}"
     if rc == 0:
         return "MISSED", "the gate passed; the mutation went undetected"
     # The failing line has to be one of the checks this mutation targets, and
@@ -634,13 +1097,13 @@ def judge_gate(rc: int, out: str, expectations: list[tuple[str, str]],
                 return "CAUGHT", line.strip()
     for expect_test, expect_reason in expectations:
         for line in out.splitlines():
-            if expect_test in line and line.strip().startswith(("FAIL", "-")):
+            if expect_test in line and line.strip().startswith(FAILURE_LINE_STARTS):
                 return "WRONG", (f"{expect_test} failed, but not with "
                                  f"{expect_reason!r}: {line.strip()[:300]}")
     # Nothing matched. Show what the gate did say, so a mismatch is diagnosable
     # from a CI log without another round trip.
     said = [l.strip() for l in out.splitlines()
-            if l.strip().startswith(("FAIL", "- ")) or "error:" in l][:6]
+            if l.strip().startswith(FAILURE_LINE_STARTS) or "error:" in l][:6]
     wanted = " or ".join(f"{t} / {r!r}" for t, r in expectations)
     if said:
         return "WRONG", ("none of the expected checks failed: wanted " + wanted
@@ -650,9 +1113,9 @@ def judge_gate(rc: int, out: str, expectations: list[tuple[str, str]],
 
 
 def judge_bench(rc: int, out: str, judge: Judge):
-    sign = infrastructure_problem(out)
-    if sign is not None:
-        return "INFRA", f"the bench did not run cleanly ({sign!r})"
+    problem = infrastructure_problem(out)
+    if problem is not None:
+        return "INFRA", f"the bench did not run cleanly ({problem})"
     if rc == 0:
         return "MISSED", "the bench passed; the mutation went undetected"
     problem = notes_problem(out, judge)
@@ -662,104 +1125,124 @@ def judge_bench(rc: int, out: str, judge: Judge):
     return "CAUGHT", first.strip()[:170]
 
 
-def cross_judge(captured: dict) -> bool:
-    """Feed every cross-judged mutation's output to every cross-judged judge.
+def pattern_reasons(out: str, judge: Judge) -> list[str]:
+    """Every reason the judge's patterns reject the output: each required
+    pattern that no line matches, and each forbidden pattern that some line
+    does. Empty when the patterns accept it."""
+    lines = out.splitlines()
+    reasons = [f"never says {pattern!r}" for pattern in judge.require
+               if not any(re.search(pattern, line) for line in lines)]
+    reasons += [f"says {pattern!r}" for pattern in judge.forbid
+                if any(re.search(pattern, line) for line in lines)]
+    return reasons
 
-    `captured` maps a tag to (rc, output, judge_fn). The diagonal must be
-    CAUGHT; every other cell must not be, or the judge is loose enough to be
-    satisfied by a different mutation. Prints the matrix and returns whether
-    it is as it must be."""
+
+def cross_judge(captured: dict[str, tuple[str, Judge]]) -> bool:
+    """Apply every cross-judged judge's patterns to every cross-judged output.
+
+    `captured` maps a tag to (output, judge). Only the judge's required and
+    forbidden patterns are applied - not the gate's structure, not its
+    completeness, not the check its failure is expected on - because the cells
+    off the diagonal are outputs of a different gate or bench, and a judge
+    must reject them for what they say, not for what they lack as a run. The
+    diagonal must be accepted, and every other cell rejected on at least one
+    named pattern. Prints the matrix and the reasons, and returns whether it
+    is as it must be."""
     tags = [t for t in CROSS_JUDGED if t in captured]
     print("=" * 78)
-    print("Cross-judge: each output against each judge (diagonal CAUGHT, rest not)")
+    print("Cross-judge: each judge's patterns against each output")
+    print("(diagonal accepted, every other cell rejected on a named pattern)")
     print("=" * 78)
     print(f"  {'output \\ judge':16s}" + "".join(f"{t:12s}" for t in tags))
     ok = True
+    shown = []
     for out_tag in tags:
-        rc, out, _own = captured[out_tag]
+        out, _own = captured[out_tag]
         cells = []
         for judge_tag in tags:
-            verdict, _detail = captured[judge_tag][2](rc, out)
-            as_it_must = (verdict == "CAUGHT") == (out_tag == judge_tag)
+            reasons = pattern_reasons(out, captured[judge_tag][1])
+            accepted = not reasons
+            as_it_must = accepted == (out_tag == judge_tag)
             ok = ok and as_it_must
-            cells.append(f"{verdict:12s}" if as_it_must else f"{verdict + '!':12s}")
+            cell = "accepts" if accepted else "rejects"
+            cells.append(f"{cell:12s}" if as_it_must else f"{cell + '!':12s}")
+            if out_tag != judge_tag or not as_it_must:
+                shown.append((out_tag, judge_tag, reasons))
         print(f"  {out_tag:16s}" + "".join(cells))
-    print("  ok: no judge accepts another mutation's output" if ok else
-          "  FAIL: a cell marked '!' is not what it must be - a judge is too loose"
-          " or a mutation is no longer told apart")
+    for out_tag, judge_tag, reasons in shown:
+        why = "; ".join(reasons) if reasons else "no pattern rejects it"
+        print(f"    {out_tag} output, {judge_tag} judge: {why}")
+    print("  ok: every judge rejects every other mutation's output on a named pattern"
+          if ok else
+          "  FAIL: a cell marked '!' is not what it must be - a judge's patterns are"
+          " too loose, or a mutation is no longer told apart")
     return ok
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--list", action="store_true", help="Name the mutations and exit.")
-    parser.add_argument("--ghdl", default="ghdl", help="GHDL executable")
-    args = parser.parse_args()
+def take_baselines(ghdl: str, node: str) -> dict[str, Baseline] | None:
+    """Run every gate a mutation targets on the unmodified tree. Each must pass
+    and run completely; what it ran becomes what every mutated run of it must
+    run too. None if any gate falls short."""
+    print("=" * 78)
+    print("Baseline: every gate a mutation targets must pass before anything is broken")
+    print("=" * 78)
+    baselines = {}
+    for gate in gates_in_use():
+        gate_started = time.monotonic()
+        rc, out = run_gate(gate, ghdl, node)
+        problem = infrastructure_problem(out, gate)
+        if rc != 0 or problem is not None:
+            why = (f"it did not run completely: {problem}" if problem is not None
+                   else "it fails on an unmodified tree; fix that first")
+            print(f"error: {GATES[gate]} does not pass: {why}", file=sys.stderr)
+            print(out[-2000:], file=sys.stderr)
+            return None
+        counts = tests_counted(gate, out)
+        baselines[gate] = Baseline(tests=counts[0] if counts else None,
+                                   units=unit_reports(gate))
+        ran = (f", {counts[0]} tests" if counts else
+               f", all {len(baselines[gate].units)} units reported" if baselines[gate].units
+               else "")
+        print(f"  ok: {GATES[gate]} passes{ran} ({time.monotonic() - gate_started:.0f}s)")
+    return baselines
 
-    if args.list:
-        for entry in GATE_MUTATIONS:
-            tag, note, _fn, expectations, judge = _gate_entry(entry)
-            pairs = "; or ".join(f"{t} must report {r!r}" for t, r in expectations)
-            print(f"  {tag}  {note}\n        {pairs}")
-            if judge.require:
-                print(f"        and the output must {judge.describe()}")
-        for tag, note, _fn, judge in VECTOR_MUTATIONS:
-            print(f"  {tag}  {note}\n        tb_quantize_vectors must {judge.describe()}")
-        print(f"  cross-judged against each other: {', '.join(CROSS_JUDGED)}")
-        return 0
 
-    if not tree_is_clean():
-        print("error: the working tree has uncommitted changes. This script edits "
-              "tracked files and restores them with 'git checkout --', which would "
-              "discard your work. Commit or stash first.", file=sys.stderr)
-        return 2
-
+def run_all(args, snapshot: Snapshot) -> int:
     started = time.monotonic()
     results = []
     captured: dict = {}
 
-    print("=" * 78)
-    print("Baseline: the gate must pass before anything is broken")
-    print("=" * 78)
-    rc, out = run_gate()
-    if rc != 0:
-        print("error: the gate does not pass on an unmodified tree; fix that first",
-              file=sys.stderr)
-        print(out[-2000:], file=sys.stderr)
+    baselines = take_baselines(args.ghdl, args.node)
+    if baselines is None:
         return 1
-    baseline = time.monotonic() - started
-    print(f"  ok: gate passes ({baseline:.0f}s)")
+    baseline_time = time.monotonic() - started
 
-    for entry in GATE_MUTATIONS:
-        tag, note, mutate, expectations, judge = _gate_entry(entry)
+    for m in GATE_MUTATIONS:
         print("=" * 78)
-        print(f"{tag}: {note}")
+        print(f"{m.tag}: {m.note}")
+        print(f"  runs {GATES[m.gate]}")
         print("=" * 78)
-        try:
-            mutate()
-            rc, out = run_gate()
-        finally:
-            restore()
-        verdict, detail = judge_gate(rc, out, expectations, judge)
-        results.append((tag, verdict, detail))
-        captured[tag] = (rc, out, lambda rc, out, e=expectations, j=judge:
-                         judge_gate(rc, out, e, j))
+        with snapshot.restored():
+            m.mutate()
+            rc, out = run_gate(m.gate, args.ghdl, args.node)
+        verdict, detail = judge_gate(rc, out, m.gate, m.expectations, m.judge,
+                                     baselines[m.gate], m.phase)
+        results.append((m.tag, verdict, detail))
+        captured[m.tag] = (out, m.judge)
         print(f"  {verdict:6s} {detail[:600]}")
 
-    BUILD.mkdir(parents=True, exist_ok=True)
     original = (ROOT / VECTORS).read_text(encoding="utf-8")
     for tag, note, transform, judge in VECTOR_MUTATIONS:
         print("=" * 78)
         print(f"{tag}: {note}")
         print("=" * 78)
         mutated = WORKDIR / f"mutated_{tag}.txt"
-        mutated.write_text(transform(original), encoding="utf-8", newline="\n")
-        rc, out = run_vector_bench(args.ghdl, mutated)
-        shutil.copyfile(mutated, BUILD / mutated.name)
-        mutated.unlink(missing_ok=True)
+        with snapshot.restored(created=(mutated,)):
+            mutated.write_text(transform(original), encoding="utf-8", newline="\n")
+            rc, out = run_vector_bench(args.ghdl, mutated)
         verdict, detail = judge_bench(rc, out, judge)
         results.append((tag, verdict, detail))
-        captured[tag] = (rc, out, lambda rc, out, j=judge: judge_bench(rc, out, j))
+        captured[tag] = (out, judge)
         print(f"  {verdict:6s} {detail[:600]}")
 
     cross_ok = cross_judge(captured)
@@ -774,12 +1257,49 @@ def main() -> int:
     print(f"{len(caught)} of {len(results)} mutations caught, "
           f"{len(infra)} infrastructure failures, cross-judge "
           f"{'ok' if cross_ok else 'FAILED'}, in {elapsed:.0f}s "
-          f"(baseline gate run {baseline:.0f}s of that)")
+          f"(baseline gate runs {baseline_time:.0f}s of that)")
     if not tree_is_clean():
-        print("error: the working tree is not clean after restoring; check "
+        print("error: the working tree is not clean after the run; check "
               "'git status'", file=sys.stderr)
         return 1
     return 0 if len(caught) == len(results) and cross_ok else 1
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--list", action="store_true", help="Name the mutations and exit.")
+    parser.add_argument("--ghdl", default="ghdl", help="GHDL executable")
+    parser.add_argument("--node", default="node", help="Node.js executable")
+    args = parser.parse_args()
+
+    if args.list:
+        for m in GATE_MUTATIONS:
+            pairs = "; or ".join(f"{t} must report {r!r}" for t, r in m.expectations)
+            print(f"  {m.tag}  {m.note}\n        runs {GATES[m.gate]}\n        {pairs}")
+            if m.judge.require:
+                print(f"        and the output must {m.judge.describe()}")
+            if m.phase is not None:
+                print(f"        a unit may stop at {m.phase}, which is its expected outcome")
+        for tag, note, _fn, judge in VECTOR_MUTATIONS:
+            print(f"  {tag}  {note}\n        tb_quantize_vectors must {judge.describe()}")
+        print(f"  cross-judged against each other: {', '.join(CROSS_JUDGED)}")
+        return 0
+
+    if not tree_is_clean():
+        print("error: the working tree has uncommitted changes. The baselines must "
+              "run on the committed tree, and every file a mutation touches is put "
+              "back to the bytes it had when the harness started. Commit or stash "
+              "first.", file=sys.stderr)
+        return 2
+
+    snapshot = Snapshot(TOUCHED)
+    try:
+        return run_all(args, snapshot)
+    except RestoreError as exc:
+        print("error: the harness stops here, because a file could not be put back "
+              "exactly as it was:\n" + str(exc), file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

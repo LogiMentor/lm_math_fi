@@ -79,6 +79,40 @@ notice each one, naming both the check that must fail and what it must say. It
 edits tracked files while it runs, so it is not part of the per-push CI; CI runs
 it on pull requests.
 
+Each mutation names the gate it runs: the generic-domain gate, the GHDL
+regression, the Python model tests, the JavaScript golden-vector replay or the
+repository hygiene check. Every gate a mutation targets must pass on the
+unmodified tree before any mutation runs, and only the targeted gate's output
+is judged. A gate that stopped before running its checks, for example because
+a dependency is missing, is reported as an infrastructure failure, never as a
+detection. Running the script therefore needs every gate's toolchain: GHDL,
+the packages in `requirements-dev.txt`, and Node.js.
+
+A gate that ran less than it should is an infrastructure failure as well. The
+Python and JavaScript gates must run at least one test, and under a mutation
+exactly as many as on the unmodified tree. A skipped test does not count as one
+that ran, and neither does the test file itself, which Node.js reports as a test
+when the file throws while loading or registers no test. Both GHDL gates must
+hear from every unit their runner lists, and every unit must analyse and
+elaborate unless the mutation declares that phase as its expected outcome.
+
+The script does not restore files through git. Before the first mutation it
+snapshots the bytes of every file a mutation may touch. After each mutation,
+however it ends, it writes those bytes back, removes the files the mutation
+created, and compares each file's SHA-256 with the snapshot. A file that does
+not match stops the run.
+
+**Limits of mutation judges.** A judge discriminates by what the gate prints, so
+two distinct causes that produce the same diagnostic are not told apart. M12's
+judge accepts a change to the testbench's instance of the delay line as readily
+as a change to the delay line itself, when both make the same check fail with
+the same values. M13's judge accepts a Python model that maps `trunc_zero` to
+`nearest_neginf` as readily as one that maps it to `floor`, because both fail
+the same test with the same assertion. Hand-editing a committed golden vector is
+deliberate tampering, outside the scope stated above. It is caught by the
+provenance check, `python scripts/gen_js_golden_vectors.py --check`, which
+regenerates the vectors and compares them byte for byte, not by M14's judge.
+
 Two mechanisms enforce the domains, and they have different reach.
 
 Width and pipeline-depth domains are contiguous numeric bounds, so they live in
