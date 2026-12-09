@@ -100,12 +100,15 @@ ENTITY_TB = "sim/generic_domain/tb_degenerate_formats.vhd"
 MODEL = "model/lm_math_fi_model/__init__.py"
 JS_PORT = "js/lm_math_fi.mjs"
 JS_TEST = "js/test/golden.test.mjs"
+SRC_PKG = "src/lm_math_fi_pkg.vhd"
+README = "README.md"
 
 # Every file a mutation may edit. Their bytes are snapshotted before the first
 # mutation and written back after each one, and _edit() refuses a file that is
 # not listed, so a new mutation cannot leave a tracked file modified behind it.
 TOUCHED = [RUNNER, GEN, TB_DELAY, TB_FORMAT, SRC_DELAY, SRC_FORMAT, SRC_ADD_SUB,
-           SRC_MULT, SRC_MULT_ADD, VECTORS, ENTITY_TB, MODEL, JS_PORT]
+           SRC_MULT, SRC_MULT_ADD, VECTORS, ENTITY_TB, MODEL, JS_PORT, SRC_PKG,
+           README]
 
 # The gates a mutation can target, in the order their baselines run. Each is
 # the command CI runs for that gate, with one exception: the JavaScript replay
@@ -424,6 +427,32 @@ def m14_js_round_even_ties_up() -> None:
           "      return f + 1;  // mutation: ties always round up")
 
 
+# ---------------------------------------------------------------------------
+# The deprecation of C_LM_ROUND_NEAREST and C_LM_ROUND_INF. Two promises are
+# checked: every document that names them says they are deprecated, and the
+# deprecation changes no value.
+# ---------------------------------------------------------------------------
+
+# The README row that pairs the calculator option round_inf with C_LM_ROUND_INF.
+README_ROUND_INF_ROW = "| `round_inf` | `C_LM_ROUND_INF` | deprecated alias of `C_LM_ROUND_AWAY` |"
+README_ROUND_INF_LINE = declaration_line(README, README_ROUND_INF_ROW)
+
+
+def h1_readme_row_drops_deprecated() -> None:
+    """The README row for C_LM_ROUND_INF stops saying it is deprecated, so it
+    presents a deprecated constant as current."""
+    _edit(README, README_ROUND_INF_ROW,
+          "| `round_inf` | `C_LM_ROUND_INF` | alias of `C_LM_ROUND_AWAY` |")
+
+
+def h2_deprecated_constant_changes_value() -> None:
+    """C_LM_ROUND_INF takes the value of C_LM_ROUND_POS_INF, a different mode,
+    which is the value change the deprecation promises not to make."""
+    _edit(SRC_PKG,
+          "  constant C_LM_ROUND_INF     : integer := C_LM_ROUND_AWAY;",
+          "  constant C_LM_ROUND_INF     : integer := C_LM_ROUND_POS_INF;")
+
+
 def m15_source_loses_copyright_header() -> None:
     """A source file loses its copyright line."""
     _edit(SRC_FORMAT,
@@ -558,6 +587,24 @@ GATE_MUTATIONS = [
              "hygiene", m15_source_loses_copyright_header,
              [(SRC_FORMAT, "missing LogiMentor copyright header")],
              Judge(require=(rf"^\s*- {re.escape(SRC_FORMAT)}: missing LogiMentor copyright header$",))),
+    # The hygiene check names the file and line of a Markdown line that names
+    # a deprecated constant without saying so. The judge requires that line
+    # for the README row whole, and forbids any other hygiene failure.
+    Mutation("H1", "the README row for C_LM_ROUND_INF stops saying it is deprecated",
+             "hygiene", h1_readme_row_drops_deprecated,
+             [(f"{README}:{README_ROUND_INF_LINE}", "does not say it is deprecated")],
+             Judge(require=(rf"^\s*- {re.escape(README)}:{README_ROUND_INF_LINE}: names "
+                            r"C_LM_ROUND_INF but does not say it is deprecated$",),
+                   forbid=(rf"^\s*- (?!{re.escape(README)}:{README_ROUND_INF_LINE}: )",))),
+    # The package bench pins each deprecated constant to the mode it aliases.
+    # The judge requires that check's assertion for C_LM_ROUND_INF, with both
+    # values, and forbids a failure in any other testbench.
+    Mutation("H2", "C_LM_ROUND_INF changes value",
+             "ghdl-regression", h2_deprecated_constant_changes_value,
+             [("tb_lm_math_fi_pkg: simulation failed", "- ")],
+             Judge(require=(r"tb_lm_math_fi_test_pkg\.vhd:\d+:\d+:@[^:]+:\(assertion failure\): "
+                            r"C_LM_ROUND_INF aliases C_LM_ROUND_AWAY expected=8 actual=5$",),
+                   forbid=(r"^\s*- (?!tb_lm_math_fi_pkg: )",))),
 ]
 
 

@@ -44,7 +44,10 @@
   reference-model option `round_inf` is not deprecated.
   `scripts/check_repo_hygiene.py` requires every Markdown line, and every
   comment in `src/`, that names either constant to say on that line that it
-  is deprecated.
+  is deprecated, and `tb_lm_math_fi_pkg` pins both values.
+  `scripts/check_gate_mutations.py` proves both checks: H1 drops the mark
+  from a README row, and H2 changes the value of the deprecated constant
+  that row names.
 
 ## [0.1.0] - 2026-10-07
 
