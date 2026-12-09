@@ -75,9 +75,11 @@ so a subtype case cannot pass if an entity's own declaration were widened.
 
 The runner also checks in source that each architecture declares `C_LATENCY`
 from its own latency function, called with its own generics, uses it, and uses
-the generic that sets its output depth nowhere else. A measurement cannot see
-an architecture that bypasses its function while computing the same value; this
-check can.
+the generic that sets its output depth nowhere else except as a formal in a
+generic map or port map; comments and literals are not read as code. A
+measurement cannot see an architecture that bypasses its function while
+computing the same value; this check can. It does not prove that the pipeline
+is built from `C_LATENCY`; the measurement does.
 
 ## Python Reference Tests
 
