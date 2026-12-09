@@ -12,6 +12,13 @@ import subprocess
 import sys
 from pathlib import Path
 
+# The shared VHDL lexer lives next to this script. No bytecode cache is
+# written, because a __pycache__ directory under scripts/ is generated output
+# outside build/, which this very check rejects.
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from vhdl_lexer import vhdl_comment_lines  # noqa: E402
+
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -400,50 +407,6 @@ def check_spdx_headers(paths: list[Path]) -> list[str]:
         if COPYRIGHT_PATTERN.search(first_lines) is None:
             errors.append(f"{rel(path)}: missing LogiMentor copyright header")
     return errors
-
-
-def vhdl_comment_lines(text: str) -> list[str]:
-    """The comment text of each line of a VHDL file, in order: what follows a
-    "--" and what lies inside a VHDL-2008 block comment, which may span lines.
-    String and character literals are skipped, so that a "--" or "/*" inside
-    one starts nothing."""
-    comments: list[str] = []
-    in_block = False
-    for line in text.splitlines():
-        parts: list[str] = []
-        i = 0
-        while i < len(line):
-            if in_block:
-                end = line.find("*/", i)
-                if end < 0:
-                    parts.append(line[i:])
-                    break
-                parts.append(line[i:end])
-                in_block = False
-                i = end + 2
-            elif line.startswith("--", i):
-                parts.append(line[i:])
-                break
-            elif line.startswith("/*", i):
-                in_block = True
-                i += 2
-            elif line[i] == '"':
-                # A string literal; "" inside it is an escaped quote.
-                i += 1
-                while i < len(line):
-                    if line[i] == '"':
-                        if line.startswith('""', i):
-                            i += 2
-                            continue
-                        break
-                    i += 1
-                i += 1
-            elif line[i] == "'" and i + 2 < len(line) and line[i + 2] == "'":
-                i += 3  # a character literal such as '-' or '"'
-            else:
-                i += 1
-        comments.append(" ".join(parts))
-    return comments
 
 
 def check_deprecated_names(paths: list[Path]) -> list[str]:
