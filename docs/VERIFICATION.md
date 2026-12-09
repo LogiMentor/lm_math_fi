@@ -153,6 +153,11 @@ function's, `tb_latency`'s measurement catches it, not the source check. If the
 latency happens to be the same, nothing fails, and the entity behaves as its
 function says.
 
+The check also requires the latency function to be called with positional
+arguments, as every architecture in this repository does. A call with named
+association, such as `f_lm_fi_format_latency(g_pipe_stages => g_pipe_stages)`,
+is valid VHDL but is rejected; the check fails closed.
+
 Two mechanisms enforce the domains, and they have different reach.
 
 Width and pipeline-depth domains are contiguous numeric bounds, so they live in
