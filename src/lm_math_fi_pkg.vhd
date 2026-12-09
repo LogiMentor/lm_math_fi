@@ -28,6 +28,9 @@ package lm_math_fi_pkg is
 
   constant C_LM_TRUNC         : integer := C_LM_TRUNC_BITS;
   constant C_LM_ROUND         : integer := C_LM_ROUND_EVEN;
+  -- C_LM_ROUND_NEAREST and C_LM_ROUND_INF are deprecated: use C_LM_ROUND_EVEN
+  -- and C_LM_ROUND_AWAY. They keep their values, so a design that uses them
+  -- still builds and behaves as before.
   constant C_LM_ROUND_NEAREST : integer := C_LM_ROUND_EVEN;
   constant C_LM_ROUND_INF     : integer := C_LM_ROUND_AWAY;
 
@@ -341,9 +344,9 @@ package body lm_math_fi_pkg is
 
   function f_lm_valid_round_mode(value : integer) return boolean is
   begin
-    -- C_LM_TRUNC, C_LM_ROUND, C_LM_ROUND_NEAREST and C_LM_ROUND_INF are aliases
-    -- that share a value with one of the nine below, so they are accepted here
-    -- without needing their own test.
+    -- An alias shares a value with one of the nine below, so it is accepted
+    -- here without needing its own test: C_LM_TRUNC, C_LM_ROUND, and the
+    -- deprecated C_LM_ROUND_NEAREST and C_LM_ROUND_INF.
     return value = C_LM_TRUNC_BITS
         or value = C_LM_ROUND_EVEN
         or value = C_LM_CEIL

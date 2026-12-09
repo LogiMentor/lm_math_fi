@@ -34,6 +34,13 @@
   every job that sets up Node.js, and uses `actions/checkout` and
   `actions/setup-node` v7, which themselves run on Node.js 24.
 
+### Deprecated
+
+- `C_LM_ROUND_NEAREST` and `C_LM_ROUND_INF` are deprecated in favour of
+  `C_LM_ROUND_EVEN` and `C_LM_ROUND_AWAY`, the modes they alias. Their values
+  are unchanged and every entity still accepts them. The calculator and
+  reference-model option `round_inf` is not deprecated.
+
 ## [0.1.0] - 2026-10-07
 
 First tagged release. An earlier revision of this file labelled the initial

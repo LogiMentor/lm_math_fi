@@ -53,12 +53,12 @@ row with.
 | `ceil` | `C_LM_CEIL` | |
 | `round_even`, `nearest_even` | `C_LM_ROUND_EVEN` | |
 | `round` | `C_LM_ROUND` | alias of `C_LM_ROUND_EVEN` |
-| none | `C_LM_ROUND_NEAREST` | alias of `C_LM_ROUND_EVEN`; no calculator option |
+| none | `C_LM_ROUND_NEAREST` | deprecated alias of `C_LM_ROUND_EVEN`; no calculator option |
 | `round_pos_inf`, `nearest_posinf` | `C_LM_ROUND_POS_INF` | |
 | `round_neg_inf`, `nearest_neginf` | `C_LM_ROUND_NEG_INF` | |
 | `round_zero`, `nearest_zero` | `C_LM_ROUND_ZERO` | |
 | `round_away`, `nearest_away` | `C_LM_ROUND_AWAY` | |
-| `round_inf` | `C_LM_ROUND_INF` | alias of `C_LM_ROUND_AWAY` |
+| `round_inf` | `C_LM_ROUND_INF` | deprecated alias of `C_LM_ROUND_AWAY`; the calculator option `round_inf` is not deprecated |
 | `wrap` (Overflow) | `C_LM_WRAP` | |
 | `saturate` (Overflow) | `C_LM_SATURATE` | |
 
@@ -186,8 +186,10 @@ observe the documented latency or add project-specific valid/reset wrapping.
 | `C_LM_WRAP` | wrap overflow |
 | `C_LM_SATURATE` | saturate overflow |
 
-`C_LM_TRUNC`, `C_LM_ROUND`, `C_LM_ROUND_NEAREST`, and `C_LM_ROUND_INF` remain
-available as short aliases.
+`C_LM_TRUNC` and `C_LM_ROUND` remain available as short aliases.
+`C_LM_ROUND_NEAREST` and `C_LM_ROUND_INF` are deprecated; use `C_LM_ROUND_EVEN`
+and `C_LM_ROUND_AWAY` instead. Their values do not change, so existing designs
+keep building and behave as before.
 
 ## Quick Start
 

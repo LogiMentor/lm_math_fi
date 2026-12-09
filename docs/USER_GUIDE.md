@@ -32,6 +32,10 @@ generics:
 For signed formats, the vector is two's-complement. For unsigned formats, the
 vector is an unsigned integer scaled by `2**(-binpnt)`.
 
+`C_LM_ROUND_NEAREST` and `C_LM_ROUND_INF` are deprecated aliases of
+`C_LM_ROUND_EVEN` and `C_LM_ROUND_AWAY`. Their values do not change; use the
+names they alias in new designs.
+
 ### The Binary Point
 
 `*_binpnt` is the number of fractional bits. A stored word `R` of `*_w` bits with
