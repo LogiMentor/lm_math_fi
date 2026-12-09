@@ -51,6 +51,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -945,9 +946,13 @@ def main() -> int:
     print("=" * 72)
     print("Positive gate: legal values must be accepted")
     print("=" * 72)
+    # A passing unit's wall-clock run time, elaboration excluded, is printed
+    # after its result, so that the cost of a unit can be read from any log.
     for unit in POSITIVE_UNITS:
+        started = time.monotonic()
         ok, reason = check_positive_unit(args.ghdl, unit, args.stop_time)
-        print(f"  {'ok  ' if ok else 'FAIL'} {unit}: {reason}")
+        took = f" [run {time.monotonic() - started:.1f}s]" if ok else ""
+        print(f"  {'ok  ' if ok else 'FAIL'} {unit}: {reason}{took}")
         if not ok:
             failures.append((unit, reason))
 
