@@ -54,8 +54,11 @@ the width, bit weights disjoint either way, one bit of overlap, and width 1 - an
 the result is checked, not only that it elaborates; `f_lm_quantize` is replayed
 against committed vectors that pin its arithmetic for every combination of input
 value, source and destination signedness, rounding mode and overflow mode across
-fifteen format geometries; and every negative testbench is run once with no
-override, proving its defaults are all legal.
+fifteen format geometries; every entity's latency is measured at pipeline
+depths 0 to 3 and compared with its latency function and with the documented
+latency table, and each architecture is checked in source to take its
+`C_LATENCY` from that function; and every negative testbench is run once with
+no override, proving its defaults are all legal.
 
 A binary point may equal or exceed its width; see the binary-point section of
 docs/USER_GUIDE.md. Nothing constrains a binary point against a width, so the
@@ -126,17 +129,34 @@ and may be rejected. In `src/` a string literal is code and is not checked.
 Both limits are accepted: the rule guards against accidental omission, not
 against a deliberately misleading line, and its false positives fail closed.
 
-To find comments in `src/`, the rule uses a simplified VHDL lexer, not a full
-one. Two constructs are known to mislead it:
+To read `src/`, the rule uses a simplified VHDL lexer, `scripts/vhdl_lexer.py`,
+not a full one; the latency source check below reads code through the same
+lexer. Two constructs are known to mislead it:
 
 - a qualified character literal that contains a double quote, such as
   `character'('"')`, which the lexer reads as the start of a string literal
-  and which can therefore hide a comment later on the same line;
+  and which can therefore hide a comment, or code, later on the same line;
 - an extended identifier (`\...\`), whose characters the lexer reads as
   ordinary text, so that one can create or hide a comment.
 
 Both are accepted as out of scope: neither appears in this repository, and
 neither is a plausible accidental omission.
+
+**Limits of the latency source check.** The generic-domain runner checks in
+source that each architecture declares `C_LATENCY` from its own latency
+function, called with its own generics, uses it, and uses its depth generic
+nowhere else except as a formal in a generic map or port map. That verifies
+where `C_LATENCY` comes from, not that the pipeline is built from it. An
+architecture that declares `C_LATENCY` correctly but builds its pipeline from
+something else passes the source check; if its latency then differs from the
+function's, `tb_latency`'s measurement catches it, not the source check. If the
+latency happens to be the same, nothing fails, and the entity behaves as its
+function says.
+
+The check also requires the latency function to be called with positional
+arguments, as every architecture in this repository does. A call with named
+association, such as `f_lm_fi_format_latency(g_pipe_stages => g_pipe_stages)`,
+is valid VHDL but is rejected; the check fails closed.
 
 Two mechanisms enforce the domains, and they have different reach.
 

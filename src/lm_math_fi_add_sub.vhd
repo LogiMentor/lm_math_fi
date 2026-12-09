@@ -59,6 +59,12 @@ architecture a_rtl of lm_math_fi_add_sub is
   constant C_RES_BINPNT : natural := f_lm_max(g_din1_binpnt, g_din2_binpnt);
   constant C_RES_W      : natural := f_lm_max(g_din1_w - g_din1_binpnt, g_din2_w - g_din2_binpnt) + C_RES_BINPNT + 1;
 
+  -- The output stages are what is left of C_LATENCY after the optional input
+  -- register, so the entity's latency, on both output branches, is what
+  -- f_lm_fi_add_sub_latency reports.
+  constant C_LATENCY       : natural := f_lm_fi_add_sub_latency(g_pipeline_input, g_pipeline_output);
+  constant C_OUTPUT_STAGES : natural := C_LATENCY - g_pipeline_input;
+
   signal s_din1_p       : std_logic_vector(din1_i'range);
   signal s_din2_p       : std_logic_vector(din2_i'range);
   signal s_in_add       : std_logic;
@@ -147,7 +153,7 @@ begin
         g_din_w          => C_RES_W,
         g_din_binpnt     => C_RES_BINPNT,
         g_dout_w         => g_dout_w,
-        g_pipe_stages    => g_pipeline_output,
+        g_pipe_stages    => C_OUTPUT_STAGES,
         g_dout_binpnt    => g_dout_binpnt,
         g_round_mode     => g_round_mode,
         g_overflow       => C_LM_WRAP,
@@ -164,7 +170,7 @@ begin
   gen_format_pipe : if g_dout_w >= C_RES_W generate
     inst_out_format : entity lm_math_fi_lib.lm_math_fi_delay
       generic map(
-        g_delay  => g_pipeline_output,
+        g_delay  => C_OUTPUT_STAGES,
         g_data_w => C_RES_W
       )
       port map(

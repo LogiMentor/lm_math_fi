@@ -108,6 +108,11 @@ begin
 
   proc_main : process
   begin
+    -- The latency each instance's timing below is written for.
+    p_check_latency(f_lm_fi_add_sub_latency(0, 0), 0, "instances without pipeline registers");
+    p_check_latency(f_lm_fi_add_sub_latency(1, 1), 2, "inst_s_addsub_pipe");
+    p_check_latency(f_lm_fi_add_sub_latency(0, 1), 1, "inst_output_ce");
+
     s_add_a <= f_slv_u(3, 4);
     s_add_b <= f_slv_u(5, 4);
     s_sub_a <= f_slv_u(1, 4);
@@ -165,7 +170,7 @@ begin
     p_wait_cycles(clk_tb, 3);
     p_check_slv(s_pipe_o, f_slv_s(-7, 5), "input clock enable holds registered operands");
 
-    report "TEST PASSED: tb_lm_math_fi_add_sub (12 checks)" severity note;
+    report "TEST PASSED: tb_lm_math_fi_add_sub (15 checks)" severity note;
     s_done <= true;
     wait;
   end process proc_main;

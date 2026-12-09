@@ -433,6 +433,12 @@ def m14_js_round_even_ties_up() -> None:
 # deprecation changes no value.
 # ---------------------------------------------------------------------------
 
+# The start of a tb_latency disagreement, as GHDL prints it.
+LATENCY_WARNING = r"tb_latency\.vhd:\d+:\d+:@[^:]+:\(report warning\): tb_latency: "
+# A failure of any check in the generic-domain gate other than tb_latency, as
+# the runner lists it at the end. E1 and E3 target tb_latency alone.
+OTHER_THAN_TB_LATENCY = r"^\s*- (?!tb_latency: )"
+
 # The README row that pairs the calculator option round_inf with C_LM_ROUND_INF.
 README_ROUND_INF_ROW = "| `round_inf` | `C_LM_ROUND_INF` | deprecated alias of `C_LM_ROUND_AWAY` |"
 README_ROUND_INF_LINE = declaration_line(README, README_ROUND_INF_ROW)
@@ -451,6 +457,43 @@ def h2_deprecated_constant_changes_value() -> None:
     _edit(SRC_PKG,
           "  constant C_LM_ROUND_INF     : integer := C_LM_ROUND_AWAY;",
           "  constant C_LM_ROUND_INF     : integer := C_LM_ROUND_POS_INF;")
+
+
+# ---------------------------------------------------------------------------
+# The latency functions. The generic-domain gate holds each architecture to
+# its function twice: tb_latency measures the latency and compares it with the
+# function and with a documented table, and the runner checks in source that
+# the architecture takes its depth from the function.
+# ---------------------------------------------------------------------------
+
+def e1_mult_gains_a_register() -> None:
+    """mult's product register feeds one extra register before its pipeline, so
+    the entity is one cycle slower than f_lm_fi_mult_latency says."""
+    _edit(SRC_MULT,
+          "  s_pipe_reg(0) <= s_dout_reg;",
+          "  s_pipe_reg(0) <= s_dout_reg when rising_edge(clk_i) and ce_i = '1';"
+          "  -- mutation: one extra register")
+
+
+def e2_mult_bypasses_its_function() -> None:
+    """mult computes its latency from g_pipe_stages directly. The value is the
+    same, so nothing measurable changes; only the source check can notice."""
+    _edit(SRC_MULT,
+          "  constant C_LATENCY     : natural := f_lm_fi_mult_latency(g_pipe_stages);",
+          "  constant C_LATENCY     : natural := g_pipe_stages + 1;")
+
+
+def e3_mult_function_off_by_one() -> None:
+    """f_lm_fi_mult_latency counts one register too many, and the architecture,
+    sized from it, follows. Measurement and function agree; only the
+    documented table disagrees."""
+    _edit(SRC_PKG,
+          "  function f_lm_fi_mult_latency(g_pipe_stages : natural) return natural is\n"
+          "  begin\n"
+          "    return g_pipe_stages + 1;",
+          "  function f_lm_fi_mult_latency(g_pipe_stages : natural) return natural is\n"
+          "  begin\n"
+          "    return g_pipe_stages + 2;")
 
 
 def m15_source_loses_copyright_header() -> None:
@@ -605,6 +648,38 @@ GATE_MUTATIONS = [
              Judge(require=(r"tb_lm_math_fi_test_pkg\.vhd:\d+:\d+:@[^:]+:\(assertion failure\): "
                             r"C_LM_ROUND_INF aliases C_LM_ROUND_AWAY expected=8 actual=5$",),
                    forbid=(r"^\s*- (?!tb_lm_math_fi_pkg: )",))),
+    # tb_latency reports every measurement that disagrees, with a report of
+    # severity warning, then fails its summary. E1 makes mult slower than its function:
+    # the judge requires the measurement against the function at depth 2, and
+    # forbids a disagreement on any other entity and a failure of any other
+    # check in the gate.
+    Mutation("E1", "mult gains a register its latency function does not count",
+             "generic-domain", e1_mult_gains_a_register,
+             [("tb_latency", "simulation failed")],
+             Judge(require=(LATENCY_WARNING + r"lm_math_fi_mult g_pipe_stages=2: "
+                            r"measured 4, f_lm_fi_mult_latency 3$",),
+                   forbid=(LATENCY_WARNING + r"lm_math_fi_(?!mult g_pipe_stages=)",
+                           OTHER_THAN_TB_LATENCY))),
+    # Same latency, computed without the function: only the source check fails.
+    Mutation("E2", "mult computes its latency without its function",
+             "generic-domain", e2_mult_bypasses_its_function,
+             [("latency function",
+               "does not declare C_LATENCY from f_lm_fi_mult_latency(g_pipe_stages)")],
+             Judge(require=(r"^\s*- latency function: src/lm_math_fi_mult\.vhd: the architecture "
+                            r"does not declare C_LATENCY from f_lm_fi_mult_latency\(g_pipe_stages\)$",),
+                   forbid=(r"^\s*- (?!latency function: src/lm_math_fi_mult\.vhd: )",))),
+    # The function and the architecture agree on the wrong latency. The judge
+    # requires the measurement against the documented table at depth 2, and
+    # forbids any disagreement with a function, which is E1's diagnostic, and a
+    # failure of any other check in the gate.
+    Mutation("E3", "mult's latency function is off by one and the architecture follows it",
+             "generic-domain", e3_mult_function_off_by_one,
+             [("tb_latency", "simulation failed")],
+             Judge(require=(LATENCY_WARNING + r"lm_math_fi_mult g_pipe_stages=2: "
+                            r"measured 4, documented table 3$",),
+                   forbid=(LATENCY_WARNING + r".*: measured [^,]+, f_lm_fi_",
+                           LATENCY_WARNING + r"lm_math_fi_(?!mult g_pipe_stages=)",
+                           OTHER_THAN_TB_LATENCY))),
 ]
 
 
@@ -853,7 +928,7 @@ VECTOR_MUTATIONS = [
 
 # The mutations that fail the same check and are told apart only by what the
 # check says about them. Each one's judge is fed every one of these outputs.
-CROSS_JUDGED = ["V6", "V7", "M11"]
+CROSS_JUDGED = ["V6", "V7", "M11", "E1", "E3"]
 
 
 # ---------------------------------------------------------------------------

@@ -18,6 +18,10 @@ Positive half - a legal value must never be rejected:
     width 1 - and the RESULT is checked, not only that it elaborates;
   * f_lm_quantize is replayed against committed vectors, so a domain check that
     wrongly narrowed the arithmetic fails here;
+  * every entity's latency is measured at pipeline depths 0 to 3 and compared
+    with its latency function and with the documented table (tb_latency), and
+    each architecture is checked in source to take C_LATENCY from that function
+    and to use its depth generic nowhere else;
   * each negative testbench is run once with no override, proving that all of
     its defaults are legal. Without that, a negative case could pass because its
     default was already illegal rather than because the override was.
@@ -50,6 +54,13 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
+# The shared VHDL lexer lives next to this script. No bytecode cache is
+# written, because a __pycache__ directory under scripts/ is generated output
+# outside build/, which the repository hygiene check rejects.
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from vhdl_lexer import vhdl_code_lines  # noqa: E402
+
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "build" / "ghdl_generic_domain"
@@ -74,7 +85,7 @@ SUPPORT_FILES = [
 ]
 
 # Units elaborated once and then run many times with different -g overrides.
-POSITIVE_UNITS = ["tb_legal_sweep", "tb_quantize_vectors", "tb_degenerate_formats"]
+POSITIVE_UNITS = ["tb_legal_sweep", "tb_quantize_vectors", "tb_degenerate_formats", "tb_latency"]
 
 # Per-unit simulation window, for the units that need more than the default.
 # tb_degenerate_formats walks its checks two clock edges apart and needs more
@@ -101,7 +112,7 @@ COMPLETION_MARKER = "GENERIC DOMAIN TB COMPLETED"
 # Emitted by every negative testbench at the first simulation delta. Its absence
 # is what proves a case was rejected before simulation started.
 STARTED_MARKER = "GENERIC DOMAIN TB STARTED"
-# Emitted by both positive testbenches on success.
+# Emitted by every positive testbench on success.
 PASS_MARKER = "TEST PASSED"
 
 KIND_ASSERTION = "assertion"
@@ -209,6 +220,20 @@ INTERFACE_DECLARATIONS = [
     ("src/lm_math_fi_mult_add.vhd", "g_din_c_w", "positive"),
     ("src/lm_math_fi_mult_add.vhd", "g_dout_w", "positive"),
     ("src/lm_math_fi_mult_add.vhd", "g_pipe_stages", "natural"),
+]
+
+# Each entity's latency function, with the generics it takes, and the generic
+# that sets the entity's output pipeline depth. tb_latency measures the
+# latency; this table lets check_latency_functions() prove from the source that
+# each architecture takes C_LATENCY from the function, which a measurement
+# cannot show when the two happen to agree.
+LATENCY_FUNCTIONS = [
+    ("src/lm_math_fi_delay.vhd", "f_lm_fi_delay_latency", ("g_delay",), "g_delay"),
+    ("src/lm_math_fi_format.vhd", "f_lm_fi_format_latency", ("g_pipe_stages",), "g_pipe_stages"),
+    ("src/lm_math_fi_add_sub.vhd", "f_lm_fi_add_sub_latency",
+     ("g_pipeline_input", "g_pipeline_output"), "g_pipeline_output"),
+    ("src/lm_math_fi_mult.vhd", "f_lm_fi_mult_latency", ("g_pipe_stages",), "g_pipe_stages"),
+    ("src/lm_math_fi_mult_add.vhd", "f_lm_fi_mult_add_latency", ("g_pipe_stages",), "g_pipe_stages"),
 ]
 
 
@@ -527,6 +552,84 @@ def check_every_declaration_is_exercised() -> list[str]:
     return errors
 
 
+def map_formal_spans(code: str) -> list[tuple[int, int]]:
+    """The span of every formal in a generic map or port map of `code`: the text
+    of a named association before its "=>"."""
+    spans: list[tuple[int, int]] = []
+    for opening in re.finditer(r"\b(?:generic|port)\s+map\s*\(", code, re.I):
+        i = start = opening.end()
+        depth = 1
+        arrow = -1
+        while i < len(code) and depth > 0:
+            char = code[i]
+            if char == "(":
+                depth += 1
+            elif char == ")":
+                depth -= 1
+            elif depth == 1 and code.startswith("=>", i) and arrow < 0:
+                arrow = i
+            if depth == 0 or (depth == 1 and char == ","):
+                if arrow >= 0:
+                    spans.append((start, arrow))
+                start = i + 1
+                arrow = -1
+            i += 1
+    return spans
+
+
+def check_latency_functions() -> list[str]:
+    """Every architecture must take its latency from its latency function.
+
+    The architecture must declare C_LATENCY from its function, called with the
+    entity's own generics, and use C_LATENCY. Outside that call it must not use
+    the generic that sets its output depth, except as a formal in a generic map
+    or port map. Comments and literals are not code, so a name in either does
+    not count. This proves where C_LATENCY comes from, not that the pipeline is
+    built from it; tb_latency's measurement is what proves the latter.
+    """
+    errors: list[str] = []
+    for rel, function, args, depth_generic in LATENCY_FUNCTIONS:
+        try:
+            text = (ROOT / rel).read_text(encoding="utf-8")
+        except OSError as exc:
+            errors.append(f"{rel}: cannot read ({exc})")
+            continue
+        code = "\n".join(vhdl_code_lines(text))
+        start = re.search(r"^\s*architecture\b", code, re.M | re.I)
+        if start is None:
+            errors.append(f"{rel}: no architecture found")
+            continue
+        body = code[start.start():]
+        call = f"{function}({', '.join(args)})"
+        declaration = re.compile(
+            r"\bconstant\s+C_LATENCY\s*:\s*natural\s*:=\s*"
+            + re.escape(function) + r"\s*\(\s*"
+            + r"\s*,\s*".join(re.escape(arg) for arg in args)
+            + r"\s*\)\s*;",
+            re.I,
+        )
+        found = declaration.findall(body)
+        if len(found) != 1:
+            errors.append(
+                f"{rel}: the architecture does not declare C_LATENCY from {call}"
+            )
+            continue
+        rest = declaration.sub("", body)
+        if not re.search(r"\bC_LATENCY\b", rest, re.I):
+            errors.append(f"{rel}: C_LATENCY is declared from {call} but never used")
+        formals = map_formal_spans(rest)
+        stray = [
+            m for m in re.finditer(rf"\b{re.escape(depth_generic)}\b", rest, re.I)
+            if not any(lo <= m.start() < hi for lo, hi in formals)
+        ]
+        if stray:
+            errors.append(
+                f"{rel}: the architecture uses {depth_generic} outside {call}, "
+                "so part of its pipeline may not follow the function"
+            )
+    return errors
+
+
 def analyze(ghdl: str) -> tuple[bool, str]:
     BUILD.mkdir(parents=True, exist_ok=True)
     for src in SRC_FILES:
@@ -757,8 +860,8 @@ def main() -> int:
         "--stop-time",
         default="1us",
         help=(
-            "Default simulation window. tb_legal_sweep and tb_degenerate_formats "
-            "stop their own clocks when they finish; the six negative benches do "
+            "Default simulation window. tb_legal_sweep, tb_degenerate_formats and "
+            "tb_latency stop their own clocks when they finish; the six negative benches do "
             "not, and five of them run a free-running clock, so this window is "
             "what ends those runs. Units needing more are listed in "
             "UNIT_STOP_TIME rather than raising this for everything."
@@ -805,6 +908,17 @@ def main() -> int:
     if not decl_errors:
         print(f"  ok: {len(INTERFACE_DECLARATIONS)} range-constrained generics declared as "
               f"expected, each exercised by a negative case")
+
+    print("=" * 72)
+    print("Latency functions")
+    print("=" * 72)
+    latency_errors = check_latency_functions()
+    for error in latency_errors:
+        failures.append(("latency function", error))
+        print(f"  FAIL {error}")
+    if not latency_errors:
+        print(f"  ok: {len(LATENCY_FUNCTIONS)} architectures take C_LATENCY from their "
+              f"latency functions and use no depth generic outside them")
 
     ok, reason = analyze(args.ghdl)
     if not ok:
@@ -858,7 +972,8 @@ def main() -> int:
         f"Generic-domain gate passed: {len(POSITIVE_UNITS)} positive testbenches, "
         f"{len(NEGATIVE_UNITS)} default-legality checks, "
         f"{len(CASES)} negative cases ({n_assert} by assertion, {n_subtype} by subtype), "
-        f"{len(INTERFACE_DECLARATIONS)} interface declarations."
+        f"{len(INTERFACE_DECLARATIONS)} interface declarations, "
+        f"{len(LATENCY_FUNCTIONS)} latency functions."
     )
     return 0
 

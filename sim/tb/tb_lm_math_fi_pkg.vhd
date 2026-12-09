@@ -16,6 +16,20 @@ architecture a_tb of tb_lm_math_fi_pkg is
 begin
   proc_main : process
   begin
+    -- Every latency function, pinned with literals: the documented latency of
+    -- each entity for a few generic values.
+    p_check_latency(f_lm_fi_delay_latency(0), 0, "f_lm_fi_delay_latency(0)");
+    p_check_latency(f_lm_fi_delay_latency(3), 3, "f_lm_fi_delay_latency(3)");
+    p_check_latency(f_lm_fi_format_latency(0), 0, "f_lm_fi_format_latency(0)");
+    p_check_latency(f_lm_fi_format_latency(2), 2, "f_lm_fi_format_latency(2)");
+    p_check_latency(f_lm_fi_add_sub_latency(0, 0), 0, "f_lm_fi_add_sub_latency(0, 0)");
+    p_check_latency(f_lm_fi_add_sub_latency(1, 0), 1, "f_lm_fi_add_sub_latency(1, 0)");
+    p_check_latency(f_lm_fi_add_sub_latency(1, 2), 3, "f_lm_fi_add_sub_latency(1, 2)");
+    p_check_latency(f_lm_fi_mult_latency(0), 1, "f_lm_fi_mult_latency(0)");
+    p_check_latency(f_lm_fi_mult_latency(3), 4, "f_lm_fi_mult_latency(3)");
+    p_check_latency(f_lm_fi_mult_add_latency(0), 1, "f_lm_fi_mult_add_latency(0)");
+    p_check_latency(f_lm_fi_mult_add_latency(3), 4, "f_lm_fi_mult_add_latency(3)");
+
     -- The deprecated rounding constants keep the values of the modes they
     -- alias; deprecation changes no value.
     p_check_int(C_LM_ROUND_NEAREST, C_LM_ROUND_EVEN, "C_LM_ROUND_NEAREST aliases C_LM_ROUND_EVEN");
@@ -94,7 +108,7 @@ begin
                                C_LM_TRUNC_BITS, C_LM_WRAP),
                 f_slv_u(15, 5), "unsigned to signed widening keeps magnitude");
 
-    report "TEST PASSED: tb_lm_math_fi_pkg (40 checks)" severity note;
+    report "TEST PASSED: tb_lm_math_fi_pkg (51 checks)" severity note;
     wait;
   end process proc_main;
 end architecture a_tb;

@@ -5,6 +5,40 @@
 
 ## [Unreleased]
 
+### Added
+
+- Latency functions in `lm_math_fi_pkg`, one per entity:
+  `f_lm_fi_delay_latency(g_delay)`, `f_lm_fi_format_latency(g_pipe_stages)`,
+  `f_lm_fi_add_sub_latency(g_pipeline_input, g_pipeline_output)`,
+  `f_lm_fi_mult_latency(g_pipe_stages)` and
+  `f_lm_fi_mult_add_latency(g_pipe_stages)`. Each returns the entity's
+  latency in clock cycles for the given generics, and each architecture
+  sizes its pipeline from its own function, so a design can read the
+  latency instead of restating it. No latency changes.
+  `lm_math_fi_delay` now uses `lm_math_fi_pkg`, which every file list
+  already compiles first.
+- `sim/generic_domain/tb_latency.vhd`, a positive unit of the generic-domain
+  gate. It measures every entity's latency at pipeline depths 0 to 3, and
+  `lm_math_fi_add_sub` on both input settings and both output branches, and
+  compares each measurement with the entity's latency function and with a
+  documented table held in the bench as literals. The gate also checks in
+  source that each architecture declares `C_LATENCY` from its function and
+  uses its depth generic nowhere else, except as a formal in a generic map
+  or port map. It reads code through `scripts/vhdl_lexer.py`, the VHDL lexer
+  the hygiene rule for deprecated names also uses, so comments and string
+  and character literals do not count.
+- `p_check_latency` in the test package. `tb_lm_math_fi_pkg` pins every
+  latency function with literals, and each entity testbench checks the
+  latency its own timing is written for. The regression now runs 122
+  checks.
+- Mutations E1-E3 in `scripts/check_gate_mutations.py` prove the latency
+  checks. E1 adds a register to `lm_math_fi_mult` that its function does not
+  count, and the measurement must disagree with the function. E2 computes
+  mult's latency without its function, which changes nothing measurable, and
+  the source check must name the file. E3 makes `f_lm_fi_mult_latency` count
+  one register too many, with the architecture following it, and only the
+  documented table may disagree. E1 and E3 are cross-judged.
+
 ### Changed
 
 - `scripts/check_gate_mutations.py` now reaches every gate, not only the

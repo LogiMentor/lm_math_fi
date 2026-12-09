@@ -5,6 +5,7 @@ library ieee;
 use ieee.std_logic_1164.all;
 
 library lm_math_fi_lib;
+use lm_math_fi_lib.lm_math_fi_pkg.all;
 use lm_math_fi_lib.tb_lm_math_fi_test_pkg.all;
 
 entity tb_lm_math_fi_delay is
@@ -45,6 +46,11 @@ begin
 
   proc_main : process
   begin
+    -- The latency each instance's timing below is written for.
+    p_check_latency(f_lm_fi_delay_latency(0), 0, "inst_delay_0");
+    p_check_latency(f_lm_fi_delay_latency(1), 1, "inst_delay_1");
+    p_check_latency(f_lm_fi_delay_latency(3), 3, "inst_delay_3");
+
     s_din <= x"1";
     wait for 1 ns;
     p_check_slv(s_dout_0, x"1", "zero-delay path follows input");
@@ -76,7 +82,7 @@ begin
     p_wait_cycles(clk_tb, 1);
     p_check_slv(s_dout_3, x"3", "delay line emits next valid sample after resume");
 
-    report "TEST PASSED: tb_lm_math_fi_delay (9 checks)" severity note;
+    report "TEST PASSED: tb_lm_math_fi_delay (12 checks)" severity note;
     s_done <= true;
     wait;
   end process proc_main;

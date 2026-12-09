@@ -52,6 +52,18 @@ package lm_math_fi_pkg is
 
   function f_lm_max(l, r : integer) return integer;
 
+  -- Latency of each entity in clock cycles: the number of rising edges, with
+  -- ce_i high, from an input change to the matching output. Each architecture
+  -- sizes its pipeline from its own function, so the value a design reads here
+  -- is the value the hardware has. Every argument is the entity's generic of
+  -- the same name.
+  -- The f_lm_fi_ prefix is a namespace and exceeds the G40 length guideline deliberately.
+  function f_lm_fi_delay_latency(g_delay : natural) return natural;
+  function f_lm_fi_format_latency(g_pipe_stages : natural) return natural;
+  function f_lm_fi_add_sub_latency(g_pipeline_input, g_pipeline_output : natural) return natural;
+  function f_lm_fi_mult_latency(g_pipe_stages : natural) return natural;
+  function f_lm_fi_mult_add_latency(g_pipe_stages : natural) return natural;
+
   function f_lm_slv_to_uns(inp : std_logic_vector) return unsigned;
   function f_lm_uns_to_slv(inp : unsigned) return std_logic_vector;
   function f_lm_slv_to_sig(inp : std_logic_vector) return signed;
@@ -395,6 +407,37 @@ package body lm_math_fi_pkg is
       return l;
     end if;
     return r;
+  end function;
+
+  -- A delay line of g_delay registers.
+  function f_lm_fi_delay_latency(g_delay : natural) return natural is
+  begin
+    return g_delay;
+  end function;
+
+  -- Combinational quantization followed by g_pipe_stages output registers.
+  function f_lm_fi_format_latency(g_pipe_stages : natural) return natural is
+  begin
+    return g_pipe_stages;
+  end function;
+
+  -- The optional input register, then g_pipeline_output output registers. Both
+  -- output branches, with and without the format block, have the same latency.
+  function f_lm_fi_add_sub_latency(g_pipeline_input, g_pipeline_output : natural) return natural is
+  begin
+    return g_pipeline_input + g_pipeline_output;
+  end function;
+
+  -- The product register, then g_pipe_stages pipeline registers.
+  function f_lm_fi_mult_latency(g_pipe_stages : natural) return natural is
+  begin
+    return g_pipe_stages + 1;
+  end function;
+
+  -- The product and addend register, then g_pipe_stages pipeline registers.
+  function f_lm_fi_mult_add_latency(g_pipe_stages : natural) return natural is
+  begin
+    return g_pipe_stages + 1;
   end function;
 
   function f_lm_slv_to_uns(inp : std_logic_vector) return unsigned is

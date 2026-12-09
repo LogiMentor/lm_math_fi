@@ -45,6 +45,12 @@ architecture a_rtl of lm_math_fi_mult_add is
   constant C_MULT_WIDTH   : natural := g_din_a_w + g_din_b_w;
   constant C_SUM_BINPNT   : natural := f_lm_max(C_MULT_BINPNT, g_din_c_binpnt);
 
+  -- One product and addend register, then C_PIPE_STAGES pipeline registers: the
+  -- pipeline is sized from C_LATENCY, so the entity's latency is what
+  -- f_lm_fi_mult_add_latency reports.
+  constant C_LATENCY     : natural := f_lm_fi_mult_add_latency(g_pipe_stages);
+  constant C_PIPE_STAGES : natural := C_LATENCY - 1;
+
   -- Bits above the binary point. These are integer, not natural, on purpose: a
   -- binary point may legally equal or exceed its width, which makes the value
   -- purely fractional and the integer-bit count zero or negative. C_SUM_W below
@@ -70,7 +76,7 @@ architecture a_rtl of lm_math_fi_mult_add is
   -- imposed here for a configuration nobody writes; the limit is recorded.
   constant C_SUM_W        : natural := f_lm_max(C_MULT_INT_W, C_ADDEND_INT_W) + C_SUM_BINPNT + 1;
 
-  type t_pipe is array (0 to g_pipe_stages) of std_logic_vector(C_SUM_W - 1 downto 0);
+  type t_pipe is array (0 to C_PIPE_STAGES) of std_logic_vector(C_SUM_W - 1 downto 0);
 
   signal s_prod           : std_logic_vector(C_MULT_WIDTH - 1 downto 0);
   signal s_din3           : std_logic_vector(g_din_c_w - 1 downto 0);
@@ -184,7 +190,7 @@ begin
   end generate gen_sub;
 
   s_pipe_reg(0) <= s_sum;
-  gen_pipe_regs : for i in 1 to g_pipe_stages generate
+  gen_pipe_regs : for i in 1 to C_PIPE_STAGES generate
     proc_pipe : process(clk_i)
     begin
       if rising_edge(clk_i) then
@@ -196,7 +202,7 @@ begin
   end generate gen_pipe_regs;
 
 
-  dout_o <= f_lm_quantize(s_pipe_reg(g_pipe_stages),
+  dout_o <= f_lm_quantize(s_pipe_reg(C_PIPE_STAGES),
                            g_dout_w, g_dout_binpnt, g_representation,
                            C_SUM_W, C_SUM_BINPNT, g_representation,
                            g_round_mode, g_overflow);
