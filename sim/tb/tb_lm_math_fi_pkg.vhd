@@ -16,6 +16,13 @@ architecture a_tb of tb_lm_math_fi_pkg is
 begin
   proc_main : process
   begin
+    -- The deprecated rounding constants keep the values of the modes they
+    -- alias; deprecation changes no value.
+    p_check_int(C_LM_ROUND_NEAREST, C_LM_ROUND_EVEN, "C_LM_ROUND_NEAREST aliases C_LM_ROUND_EVEN");
+    p_check_int(C_LM_ROUND_NEAREST, 1, "C_LM_ROUND_NEAREST value");
+    p_check_int(C_LM_ROUND_INF, C_LM_ROUND_AWAY, "C_LM_ROUND_INF aliases C_LM_ROUND_AWAY");
+    p_check_int(C_LM_ROUND_INF, 8, "C_LM_ROUND_INF value");
+
     p_check_int(f_lm_max(-3, 7), 7, "f_lm_max positive side");
     p_check_int(f_lm_max(-3, -9), -3, "f_lm_max negative side");
 
