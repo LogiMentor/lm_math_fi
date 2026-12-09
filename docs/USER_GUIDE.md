@@ -105,6 +105,12 @@ pipeline from its own function, so the value a design reads is the latency the
 hardware has. Use the function to align valid signals or other side paths
 rather than restating the latency.
 
+The functions compute in VHDL's `natural` range, so a depth near
+`natural'high` overflows: `f_lm_fi_mult_latency(natural'high)` has no
+representable result, which VHDL treats as an error. GHDL, for example, stops
+elaboration with a bound check failure. Pipeline depths are expected to be
+small.
+
 ## Module Notes
 
 `lm_math_fi_delay` implements a delay line for `std_logic_vector` data.
