@@ -28,6 +28,13 @@
   latency function with literals, and each entity testbench checks the
   latency its own timing is written for. The regression now runs 122
   checks.
+- Mutations E1-E3 in `scripts/check_gate_mutations.py` prove the latency
+  checks. E1 adds a register to `lm_math_fi_mult` that its function does not
+  count, and the measurement must disagree with the function. E2 computes
+  mult's latency without its function, which changes nothing measurable, and
+  the source check must name the file. E3 makes `f_lm_fi_mult_latency` count
+  one register too many, with the architecture following it, and only the
+  documented table may disagree. E1 and E3 are cross-judged.
 
 ### Changed
 
