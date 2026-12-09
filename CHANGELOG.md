@@ -40,6 +40,9 @@
   `C_LM_ROUND_EVEN` and `C_LM_ROUND_AWAY`, the modes they alias. Their values
   are unchanged and every entity still accepts them. The calculator and
   reference-model option `round_inf` is not deprecated.
+  `scripts/check_repo_hygiene.py` requires every Markdown line, and every
+  comment in `src/`, that names either constant to say on that line that it
+  is deprecated.
 
 ## [0.1.0] - 2026-10-07
 

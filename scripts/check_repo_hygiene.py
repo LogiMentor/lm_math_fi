@@ -84,6 +84,16 @@ VHDL_SUFFIXES = {".vhd", ".vhdl"}
 SCRIPT_SUFFIXES = {".py", ".do", ".yml", ".yaml"}
 COPYRIGHT_PATTERN = re.compile(r"Copyright\s+20[0-9]{2}\s+LogiMentor")
 
+# Deprecated public names. Every Markdown line, and every comment in src/, that
+# names one must say on the same line that it is deprecated, so that no document
+# presents a deprecated name as current. History is not checked: older
+# revisions predate the deprecation.
+DEPRECATED_NAMES = ("C_LM_ROUND_NEAREST", "C_LM_ROUND_INF")
+DEPRECATED_NAME_PATTERN = re.compile(
+    WORD_EDGE + "(" + "|".join(re.escape(name) for name in DEPRECATED_NAMES) + ")" + WORD_TAIL
+)
+DEPRECATED_WORD_PATTERN = re.compile(WORD_EDGE + "deprecated" + WORD_TAIL, re.IGNORECASE)
+
 OUTPUT_DIR_NAMES = {
     "__pycache__",
     ".xil",
@@ -390,6 +400,35 @@ def check_spdx_headers(paths: list[Path]) -> list[str]:
     return errors
 
 
+def check_deprecated_names(paths: list[Path]) -> list[str]:
+    errors: list[str] = []
+    for path in paths:
+        relative = display_path(path)
+        suffix = path.suffix.lower()
+        markdown = suffix == ".md"
+        source = suffix in VHDL_SUFFIXES and relative.startswith("src/")
+        if not (markdown or source):
+            continue
+        text = read_text(path)
+        if text is None:
+            continue
+        for number, line in enumerate(text.splitlines(), 1):
+            if source:
+                # Only the comment: a declaration or a use of the name in code
+                # is not a statement about it.
+                start = line.find("--")
+                if start < 0:
+                    continue
+                line = line[start:]
+            names = sorted(set(DEPRECATED_NAME_PATTERN.findall(line)))
+            if names and DEPRECATED_WORD_PATTERN.search(line) is None:
+                errors.append(
+                    f"{relative}:{number}: names {' and '.join(names)} but does not say "
+                    + ("it is" if len(names) == 1 else "they are") + " deprecated"
+                )
+    return errors
+
+
 def check_license_file() -> list[str]:
     license_file = ROOT / "LICENSE"
     if not license_file.exists():
@@ -442,6 +481,7 @@ def main() -> int:
     errors.extend(check_forbidden_terms(paths))
     errors.extend(check_message_files(message_files))
     errors.extend(check_spdx_headers(paths))
+    errors.extend(check_deprecated_names(paths))
     if not args.no_history:
         errors.extend(check_ref_names(args.all_refs))
         errors.extend(check_git_history(args.all_refs))
