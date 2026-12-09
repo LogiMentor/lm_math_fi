@@ -435,6 +435,9 @@ def m14_js_round_even_ties_up() -> None:
 
 # The start of a tb_latency disagreement, as GHDL prints it.
 LATENCY_WARNING = r"tb_latency\.vhd:\d+:\d+:@[^:]+:\(report warning\): tb_latency: "
+# A failure of any check in the generic-domain gate other than tb_latency, as
+# the runner lists it at the end. E1 and E3 target tb_latency alone.
+OTHER_THAN_TB_LATENCY = r"^\s*- (?!tb_latency: )"
 
 # The README row that pairs the calculator option round_inf with C_LM_ROUND_INF.
 README_ROUND_INF_ROW = "| `round_inf` | `C_LM_ROUND_INF` | deprecated alias of `C_LM_ROUND_AWAY` |"
@@ -648,13 +651,15 @@ GATE_MUTATIONS = [
     # tb_latency reports every measurement that disagrees, with a report of
     # severity warning, then fails its summary. E1 makes mult slower than its function:
     # the judge requires the measurement against the function at depth 2, and
-    # forbids a disagreement on any other entity.
+    # forbids a disagreement on any other entity and a failure of any other
+    # check in the gate.
     Mutation("E1", "mult gains a register its latency function does not count",
              "generic-domain", e1_mult_gains_a_register,
              [("tb_latency", "simulation failed")],
              Judge(require=(LATENCY_WARNING + r"lm_math_fi_mult g_pipe_stages=2: "
                             r"measured 4, f_lm_fi_mult_latency 3$",),
-                   forbid=(LATENCY_WARNING + r"lm_math_fi_(?!mult g_pipe_stages=)",))),
+                   forbid=(LATENCY_WARNING + r"lm_math_fi_(?!mult g_pipe_stages=)",
+                           OTHER_THAN_TB_LATENCY))),
     # Same latency, computed without the function: only the source check fails.
     Mutation("E2", "mult computes its latency without its function",
              "generic-domain", e2_mult_bypasses_its_function,
@@ -665,14 +670,16 @@ GATE_MUTATIONS = [
                    forbid=(r"^\s*- (?!latency function: src/lm_math_fi_mult\.vhd: )",))),
     # The function and the architecture agree on the wrong latency. The judge
     # requires the measurement against the documented table at depth 2, and
-    # forbids any disagreement with a function, which is E1's diagnostic.
+    # forbids any disagreement with a function, which is E1's diagnostic, and a
+    # failure of any other check in the gate.
     Mutation("E3", "mult's latency function is off by one and the architecture follows it",
              "generic-domain", e3_mult_function_off_by_one,
              [("tb_latency", "simulation failed")],
              Judge(require=(LATENCY_WARNING + r"lm_math_fi_mult g_pipe_stages=2: "
                             r"measured 4, documented table 3$",),
                    forbid=(LATENCY_WARNING + r".*: measured [^,]+, f_lm_fi_",
-                           LATENCY_WARNING + r"lm_math_fi_(?!mult g_pipe_stages=)"))),
+                           LATENCY_WARNING + r"lm_math_fi_(?!mult g_pipe_stages=)",
+                           OTHER_THAN_TB_LATENCY))),
 ]
 
 
