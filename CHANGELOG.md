@@ -46,15 +46,18 @@
   to 64 bits, on six geometries, and states four requirements: every edge of a
   catalogue it computes from each geometry in every combination of
   signedness, rounding mode and overflow mode; 32 samples per combination that
-  it regenerates with plain xorshift64 from the seed the file declares; named
+  it draws from one plain xorshift64 stream, seeded from a constant of the
+  bench and never re-seeded, so that the file cannot choose its samples; named
   classes of geometry, among them a 64-bit side and more than 32 dropped
   fraction bits; and a canonical row order with an exact row count.
 - Mutations D1-D4 prove it. D1 makes `f_any_one` scan no higher than bit 31,
   which only the wide bench can see. D2 drops one edge for one rounding mode
-  and D3 draws the samples from a seed other than the declared one, each with
-  the files regenerated so that the provenance check passes. D4 edits one wide
-  expectation by hand. M6 now requires the provenance check to name the
-  narrow vector file, and M6 and D1-D4 are cross-judged.
+  and D3 draws the samples from a seed other than the bench's while the file
+  header still states the bench's, each with the files regenerated so that
+  the provenance check passes. D4 edits one wide expectation by hand. M6 now
+  requires the provenance check to name the narrow vector file, M6 and D4
+  reject a run in which any other check also fails, and M6 and D1-D4 are
+  cross-judged.
 
 ### Changed
 

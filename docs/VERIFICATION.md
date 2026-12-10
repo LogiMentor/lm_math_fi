@@ -56,10 +56,13 @@ against committed vectors that pin its arithmetic for every combination of input
 value, source and destination signedness, rounding mode and overflow mode across
 fifteen format geometries; `f_lm_quantize` is replayed again at widths up to
 64 bits, on six geometries, against vectors whose inputs the bench computes
-itself - named edge patterns derived from each geometry, and samples it
-regenerates with plain xorshift64 from the seed the file declares - in every
-combination of source and destination signedness, rounding mode and overflow
-mode; every entity's latency is measured at pipeline
+itself - named edge patterns derived from each geometry, and samples it draws
+from one plain xorshift64 stream - in every combination of source and
+destination signedness, rounding mode and overflow mode. The seed and the
+sampling policy are stated in that bench, not taken from the file: the seed is
+a constant of the bench, the stream runs through the whole file once and is
+never re-seeded, and a file may restate the seed for its readers at most once,
+with the bench's value; every entity's latency is measured at pipeline
 depths 0 to 3 and compared with its latency function and with the documented
 latency table, and each architecture is checked in source to take its
 `C_LATENCY` from that function; and every negative testbench is run once with
