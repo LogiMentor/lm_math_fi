@@ -16,9 +16,10 @@
 --       the catalogue below that applies to the geometry must be present, with
 --       the bit pattern this bench computes for it from the geometry alone.
 --   W2  SEEDED SAMPLES. For every geometry and combination, C_SAMPLES samples
---       must be present, sample k carrying the value this bench regenerates
---       from the seed the file declares. The file therefore cannot substitute
---       easy values for the samples.
+--       must be present, sample k carrying the value this bench draws for it
+--       from its own seeded stream (SAMPLES below). The seed and the sampling
+--       policy are this bench's; the file supplies neither, so it cannot
+--       substitute easy values for the samples.
 --   W3  CLASSES. The declared geometries must between them cover every class
 --       named below.
 --   W4  ORDER AND COUNT. Within a geometry the rows must be strictly
@@ -53,10 +54,15 @@
 --                      past_unsigned_min  -(2**d)               if d <= old_w-1
 --
 --   SAMPLES. Plain xorshift64 (x ^= x << 13; x ^= x >> 7; x ^= x << 17, all
---   modulo 2**64). The stream of geometry g (its index in declaration order)
---   and combination c (its index in the canonical order of the domains) starts
---   at seed XOR ((g + 1) << 32) XOR (c + 1), runs C_WARMUP steps, and sample k
---   is the state after k + 1 further steps, reduced to the source width.
+--   modulo 2**64), one stream for the whole file, seeded from C_SEED, a
+--   constant of this bench, and never re-seeded. It runs C_WARMUP steps; each
+--   further step then gives the next sample, through the geometries in
+--   declaration order, the combinations of each in canonical order, and the
+--   samples of each combination in order. Sample k of combination c (its
+--   index in the canonical order of the domains) of geometry g (its index in
+--   declaration order) is therefore stream output
+--   (g x combinations + c) x C_SAMPLES + k, reduced to the source width. The
+--   state is asserted never to be zero, which xorshift64 would never leave.
 --
 --   CLASSES. A source wider than 53 bits; a destination wider than 32 bits; a
 --   fractional reduction of a source wider than 53 bits, whose raw value can
@@ -71,7 +77,14 @@
 --   with itself:
 --     #! 0 <total>                                   expected number of rows
 --     #! 1 <old_w> <old_bp> <new_w> <new_bp> <count> expected rows per geometry
---     #! 2 <seed>                                    sample seed, 16 hex digits
+--     #! 2 <seed>                                    optional, the sample seed
+--   A file may state the seed, for its readers, at most once, and it must be
+--   C_SEED; a second statement, or another value, fails naming both values.
+--
+--   Every field is a whitespace-separated token. Integer fields are decimal;
+--   value, expected and the seed are exactly 16 hex digits. A token with more
+--   or fewer digits, two fields joined into one token, or text after the last
+--   field fails, naming the line.
 --
 -- The runner copies the vector file next to the work library before running.
 
@@ -97,6 +110,10 @@ architecture a_tb of tb_quantize_wide_vectors is
   constant C_EDGES   : integer := 18;
 
   subtype t_word is unsigned(C_MAX_W - 1 downto 0);
+
+  -- W2: the seed of the one sample stream. The file may restate it, never
+  -- change it.
+  constant C_SEED : t_word := x"9E3779B97F4A7C15";
   type t_edge_values is array (0 to C_EDGES - 1) of t_word;
   type t_edge_flags is array (0 to C_EDGES - 1) of boolean;
 
@@ -217,29 +234,37 @@ architecture a_tb of tb_quantize_wide_vectors is
     return v;
   end function;
 
-  -- W2: plain xorshift64.
+  -- W2: plain xorshift64, which must never be handed a zero state.
   function f_xorshift64(s : t_word) return t_word is
     variable v : t_word := s;
   begin
+    assert s /= 0
+      report "tb_quantize_wide_vectors: the xorshift64 state is zero, which the"
+           & " stream would never leave"
+      severity failure;
     v := v xor shift_left(v, 13);
     v := v xor shift_right(v, 7);
     v := v xor shift_left(v, 17);
     return v;
   end function;
 
-  function f_stream_start(seed : t_word; geometry, combination : integer) return t_word is
+  function f_advance(s : t_word; steps : natural) return t_word is
+    variable v : t_word := s;
   begin
-    return seed xor shift_left(to_unsigned(geometry + 1, C_MAX_W), 32)
-                xor to_unsigned(combination + 1, C_MAX_W);
-  end function;
-
-  function f_sample(seed : t_word; geometry, combination, k, width : integer) return t_word is
-    variable v : t_word := f_stream_start(seed, geometry, combination);
-  begin
-    for i in 1 to C_WARMUP + k + 1 loop
+    for i in 1 to steps loop
       v := f_xorshift64(v);
     end loop;
-    return v and f_mask(width);
+    return v;
+  end function;
+
+  function f_hex_digit(c : character) return integer is
+  begin
+    case c is
+      when '0' to '9' => return character'pos(c) - character'pos('0');
+      when 'A' to 'F' => return character'pos(c) - character'pos('A') + 10;
+      when 'a' to 'f' => return character'pos(c) - character'pos('a') + 10;
+      when others     => return -1;
+    end case;
   end function;
 
   -- W3: the classes the declared geometries must cover.
@@ -369,6 +394,9 @@ begin
       bad         : t_tuple;
       bad_prev    : t_tuple;
       wrong_edges : integer;        -- edge rows whose input is not the edge
+      stream_start : t_word;        -- the stream just before this geometry's first sample
+      stream_pos   : integer;       -- the sample stream_state was drawn for, -1 before any
+      stream_state : t_word;
       wrong_samples : integer;      -- sample rows whose input is not the sample
     end record;
     type t_geometry_array is array (0 to C_MAX_GEOM - 1) of t_geometry;
@@ -435,9 +463,12 @@ begin
     variable v_geom_count : integer := 0;
     variable v_declared   : integer := -1;
     variable v_directive  : integer;
-    variable v_seed_slv   : std_logic_vector(C_MAX_W - 1 downto 0);
-    variable v_seed       : t_word := (others => '0');
-    variable v_have_seed  : boolean := false;
+    variable v_stated     : t_word;
+    variable v_first_seed : t_word := (others => '0');
+    variable v_seed_count : integer := 0;
+    variable v_next_start : t_word := f_advance(C_SEED, C_WARMUP);
+    variable v_pos        : integer;
+    variable v_line_no    : integer := 0;
     variable v_covered    : t_class_set := (others => false);
     variable v_classes    : t_class_set;
 
@@ -448,6 +479,7 @@ begin
     variable v_value_slv    : std_logic_vector(C_MAX_W - 1 downto 0);
     variable v_expected_slv : std_logic_vector(C_MAX_W - 1 downto 0);
     variable v_value        : t_word;
+    variable v_expected     : t_word;
     variable v_want         : t_word;
     variable v_tuple        : t_tuple;
     variable v_combination  : integer;
@@ -462,24 +494,116 @@ begin
     variable v_failed   : integer;
     variable v_product  : integer;
 
-    procedure read_field(variable l : inout line; variable v : out integer;
-                         constant what : string) is
-      variable v_got : boolean;
+    -- Fields are read as whitespace-separated tokens, so that a token is
+    -- checked whole: hread would take the first 16 digits of a longer token
+    -- and leave the rest for the next field.
+    constant C_TOKEN_MAX  : integer := 40;
+    constant C_HEX_DIGITS : integer := C_MAX_W / 4;
+
+    procedure next_token(variable l : inout line; variable tok : out string;
+                         variable len : out natural) is
+      variable c : character;
+      variable n : natural := 0;
     begin
-      read(l, v, v_got);
-      assert v_got
-        report "tb_quantize_wide_vectors: malformed line, could not read " & what
-        severity failure;
+      tok := (tok'range => ' ');
+      while l /= null and l'length > 0 loop
+        exit when l(l'left) /= ' ' and l(l'left) /= HT;
+        read(l, c);
+      end loop;
+      while l /= null and l'length > 0 loop
+        exit when l(l'left) = ' ' or l(l'left) = HT;
+        read(l, c);
+        n := n + 1;
+        if n <= tok'length then
+          tok(tok'left + n - 1) := c;
+        end if;
+      end loop;
+      len := n;
     end procedure;
 
-    procedure read_hex(variable l : inout line; variable v : out std_logic_vector;
-                       constant what : string) is
-      variable v_got : boolean;
+    function f_token_image(tok : string; len : natural) return string is
     begin
-      hread(l, v, v_got);
-      assert v_got
-        report "tb_quantize_wide_vectors: malformed line, could not read " & what
-             & " as 16 hex digits"
+      if len = 0 then
+        return "missing";
+      elsif len > tok'length then
+        return "'" & tok & "...' (" & integer'image(len) & " characters)";
+      end if;
+      return "'" & tok(tok'left to tok'left + len - 1) & "' (" & integer'image(len)
+           & " characters)";
+    end function;
+
+    impure function f_where return string is
+    begin
+      return "tb_quantize_wide_vectors: line " & integer'image(v_line_no) & ": ";
+    end function;
+
+    procedure read_field(variable l : inout line; variable v : out integer;
+                         constant what : string) is
+      variable tok   : string(1 to C_TOKEN_MAX);
+      variable len   : natural;
+      variable first : integer := 1;
+      variable acc   : integer := 0;
+      variable ok    : boolean;
+    begin
+      next_token(l, tok, len);
+      ok := len > 0 and len <= 9;
+      if ok and tok(1) = '-' then
+        first := 2;
+        ok := len >= 2;
+      end if;
+      if ok then
+        for i in first to len loop
+          if tok(i) < '0' or tok(i) > '9' then
+            ok := false;
+            exit;
+          end if;
+          acc := acc * 10 + character'pos(tok(i)) - character'pos('0');
+        end loop;
+      end if;
+      assert ok
+        report f_where & what & " is " & f_token_image(tok, len)
+             & "; it must be a decimal integer of at most 9 characters, separated"
+             & " from the next field"
+        severity failure;
+      if first = 2 then
+        acc := -acc;
+      end if;
+      v := acc;
+    end procedure;
+
+    procedure read_hex(variable l : inout line; variable v : out t_word;
+                       constant what : string) is
+      variable tok : string(1 to C_TOKEN_MAX);
+      variable len : natural;
+      variable acc : t_word := (others => '0');
+      variable ok  : boolean;
+    begin
+      next_token(l, tok, len);
+      ok := len = C_HEX_DIGITS;
+      if ok then
+        for i in 1 to C_HEX_DIGITS loop
+          if f_hex_digit(tok(i)) < 0 then
+            ok := false;
+            exit;
+          end if;
+          acc := shift_left(acc, 4) or to_unsigned(f_hex_digit(tok(i)), C_MAX_W);
+        end loop;
+      end if;
+      assert ok
+        report f_where & what & " is " & f_token_image(tok, len) & "; it must be"
+             & " exactly " & integer'image(C_HEX_DIGITS) & " hex digits, separated"
+             & " from the next field"
+        severity failure;
+      v := acc;
+    end procedure;
+
+    procedure expect_end(variable l : inout line; constant field : string) is
+      variable tok : string(1 to C_TOKEN_MAX);
+      variable len : natural;
+    begin
+      next_token(l, tok, len);
+      assert len = 0
+        report f_where & "unexpected text " & f_token_image(tok, len) & " after " & field
         severity failure;
     end procedure;
   begin
@@ -503,6 +627,7 @@ begin
 
     while not endfile(f_vec) loop
       readline(f_vec, v_line);
+      v_line_no := v_line_no + 1;
       if v_line'length = 0 then
         next;
       end if;
@@ -516,6 +641,7 @@ begin
         read_field(v_line, v_directive, "manifest directive");
         if v_directive = 0 then
           read_field(v_line, v_declared, "manifest total");
+          expect_end(v_line, "the manifest total");
         elsif v_directive = 1 then
           assert v_geom_count < C_MAX_GEOM
             report "tb_quantize_wide_vectors: more geometries declared than this "
@@ -527,6 +653,7 @@ begin
           read_field(v_line, v_geoms(v_g).new_w,    "geometry new_width");
           read_field(v_line, v_geoms(v_g).new_bp,   "geometry new_binpnt");
           read_field(v_line, v_geoms(v_g).declared, "geometry count");
+          expect_end(v_line, "the geometry count");
           assert v_geoms(v_g).old_w > 0 and v_geoms(v_g).old_w <= C_MAX_W
              and v_geoms(v_g).new_w > 0 and v_geoms(v_g).new_w <= C_MAX_W
             report "tb_quantize_wide_vectors: geometry " & f_geometry_image(v_geoms(v_g))
@@ -538,6 +665,12 @@ begin
           v_geoms(v_g).wrong_edges   := 0;
           v_geoms(v_g).wrong_samples := 0;
           v_geoms(v_g).edge_rows     := (others => 0);
+          -- W2: the one stream reaches this geometry after every sample of
+          -- the geometries declared before it.
+          v_geoms(v_g).stream_start  := v_next_start;
+          v_geoms(v_g).stream_state  := v_next_start;
+          v_geoms(v_g).stream_pos    := -1;
+          v_next_start := f_advance(v_next_start, C_COMBINATIONS * C_SAMPLES);
           v_geoms(v_g).applies := f_edge_applies(v_geoms(v_g).old_w, v_geoms(v_g).old_bp,
                                                  v_geoms(v_g).new_w, v_geoms(v_g).new_bp);
           v_geoms(v_g).values  := f_edge_values(v_geoms(v_g).old_w, v_geoms(v_g).old_bp,
@@ -551,13 +684,21 @@ begin
           end loop;
           v_geom_count := v_geom_count + 1;
         elsif v_directive = 2 then
-          read_hex(v_line, v_seed_slv, "the sample seed");
-          v_seed := unsigned(v_seed_slv);
-          v_have_seed := true;
-          assert v_seed /= 0
-            report "tb_quantize_wide_vectors: the declared sample seed is zero, which"
-                 & " xorshift64 never leaves, so every sample would be zero"
+          read_hex(v_line, v_stated, "the stated sample seed");
+          expect_end(v_line, "the stated sample seed");
+          assert v_seed_count = 0
+            report f_where & "the vector file states the sample seed a second time, as 0x"
+                 & to_hstring(v_stated) & ", after 0x" & to_hstring(v_first_seed)
+                 & "; the seed is this bench's constant 0x" & to_hstring(C_SEED)
+                 & ", and a file may state it at most once"
             severity failure;
+          assert v_stated = C_SEED
+            report f_where & "the vector file states the sample seed 0x"
+                 & to_hstring(v_stated) & ", but this bench samples from its own seed 0x"
+                 & to_hstring(C_SEED)
+            severity failure;
+          v_first_seed := v_stated;
+          v_seed_count := v_seed_count + 1;
         else
           report "tb_quantize_wide_vectors: unknown manifest directive "
                & integer'image(v_directive)
@@ -566,9 +707,9 @@ begin
         next;
       end if;
 
-      assert v_declared >= 0 and v_geom_count > 0 and v_have_seed
-        report "tb_quantize_wide_vectors: the vector file carries vectors before its"
-             & " manifest and seed are complete, so its coverage cannot be trusted"
+      assert v_declared >= 0 and v_geom_count > 0
+        report f_where & "the vector file carries vectors before its manifest, so its"
+             & " coverage cannot be trusted"
         severity failure;
 
       read_field(v_line, v_old_w,     "old_width");
@@ -581,8 +722,11 @@ begin
       read_field(v_line, v_overflow,  "overflow");
       read_field(v_line, v_kind,      "kind");
       read_field(v_line, v_index,     "index");
-      read_hex(v_line, v_value_slv,    "value");
-      read_hex(v_line, v_expected_slv, "expected");
+      read_hex(v_line, v_value,    "value");
+      read_hex(v_line, v_expected, "expected");
+      expect_end(v_line, "the expected value");
+      v_value_slv    := std_logic_vector(v_value);
+      v_expected_slv := std_logic_vector(v_expected);
 
       v_g := -1;
       for g in 0 to v_geom_count - 1 loop
@@ -652,7 +796,18 @@ begin
           end if;
         end if;
       else
-        v_want := f_sample(v_seed, v_g, v_combination, v_index, v_old_w);
+        -- Forward along the stream from the last sample drawn for this
+        -- geometry; from its start again only if the rows went backwards,
+        -- which W4 reports.
+        v_pos := v_combination * C_SAMPLES + v_index;
+        if v_pos < v_geoms(v_g).stream_pos then
+          v_geoms(v_g).stream_state := v_geoms(v_g).stream_start;
+          v_geoms(v_g).stream_pos   := -1;
+        end if;
+        v_geoms(v_g).stream_state := f_advance(v_geoms(v_g).stream_state,
+                                               v_pos - v_geoms(v_g).stream_pos);
+        v_geoms(v_g).stream_pos   := v_pos;
+        v_want := v_geoms(v_g).stream_state and f_mask(v_old_w);
         if v_value /= v_want then
           v_geoms(v_g).wrong_samples := v_geoms(v_g).wrong_samples + 1;
           if v_geoms(v_g).wrong_samples = 1 then
@@ -697,9 +852,9 @@ begin
     file_close(f_vec);
 
     -- Manifest consistency ---------------------------------------------------
-    assert v_declared >= 0 and v_geom_count > 0 and v_have_seed
-      report "tb_quantize_wide_vectors: the vector file lacks its total, its geometries"
-           & " or its seed, so its coverage cannot be trusted"
+    assert v_declared >= 0 and v_geom_count > 0
+      report "tb_quantize_wide_vectors: the vector file lacks its total or its"
+           & " geometries, so its coverage cannot be trusted"
       severity failure;
     assert v_checked = v_declared
       report "tb_quantize_wide_vectors: consumed " & integer'image(v_checked)
