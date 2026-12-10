@@ -512,6 +512,9 @@ WIDE_SAMPLE_NOTE = r"tb_quantize_wide_vectors: (W2 fails|.*seeded sequence)"
 WIDE_CLASS_NOTE = r"tb_quantize_wide_vectors: (W3 fails|no declared geometry covers)"
 WIDE_ORDER_NOTE = (r"tb_quantize_wide_vectors: (W4 fails|.*does not follow its predecessor"
                    r"|.* rows, but \()")
+# Every diagnostic the wide bench attributes to a line of the file: a seed the
+# file states a second time or differently, or a malformed field.
+WIDE_LINE_DIAGNOSTIC = r"tb_quantize_wide_vectors: line \d+: "
 
 
 def provenance_fails(rel: str) -> str:
@@ -519,6 +522,14 @@ def provenance_fails(rel: str) -> str:
     rel different from what the generator produces."""
     return (rf"^\s*- {re.escape(GEN)}: error: {re.escape(rel)} does not match "
             r"the generator;")
+
+
+def other_generator_errors(rel: str) -> str:
+    """Any error the generator's --check reports other than rel not matching.
+    The gate lists the first on its "- scripts/gen_format_vectors.py:" line
+    and any further ones on lines of their own, so both forms are matched."""
+    return (rf"(?:^\s*|- {re.escape(GEN)}: |FAIL )error: "
+            rf"(?!{re.escape(rel)} does not match the generator;)")
 
 
 def _regenerate(what: str) -> None:
@@ -551,13 +562,13 @@ def d2_one_edge_dropped_for_one_rounding_mode() -> None:
 
 
 def d3_samples_from_another_seed() -> None:
-    """The generator draws its samples from a seed other than the one the file
-    declares, then regenerates. Every count is unchanged and every expected
-    value is right for the input it is paired with; only the inputs are not
-    the seeded sequence."""
+    """The generator draws its sample stream from a seed other than the bench's,
+    while the file header still states the bench's seed, then regenerates.
+    Every count is unchanged and every expected value is right for the input
+    it is paired with; only the inputs are not the bench's stream."""
     _edit(GEN,
-          "wide_samples(WIDE_SEED, g, combination, ow)",
-          "wide_samples(WIDE_SEED ^ 1, g, combination, ow)")
+          "    stream = wide_stream(WIDE_SEED)\n",
+          "    stream = wide_stream(WIDE_SEED ^ 1)\n")
     _regenerate("reseeded")
 
 
@@ -642,12 +653,18 @@ GATE_MUTATIONS = [
              "generic-domain", m5_unrelated_failure_named_after_the_generic,
              [("tb_neg_delay[g_data_w=0]", "wrong phase")]),
     # The provenance step names the file that differs. M6 and D4 both fail it,
-    # so each judge requires its own file and forbids the other's.
+    # so each judge requires its own file and forbids the other's. M6's judge
+    # also requires the narrow bench's MISMATCH on the edited row, and
+    # forbids any other provenance error and a failure in any other unit.
     Mutation("M6", "one committed expectation is edited by hand",
              "generic-domain", m6_hand_edited_expectation,
              [(GEN, "does not match the generator")],
-             Judge(require=(provenance_fails(VECTORS),),
-                   forbid=(provenance_fails(WIDE_VECTORS),))),
+             Judge(require=(provenance_fails(VECTORS),
+                            r"tb_quantize_vectors: MISMATCH \(6,2\)->\(4,1\) old_arith=1 "
+                            r"new_arith=1 rounding=0 overflow=1 value=0 expected=0001 "
+                            r"actual=0000$"),
+                   forbid=(provenance_fails(WIDE_VECTORS), other_generator_errors(VECTORS),
+                           r"^\s*- (?!scripts/gen_format_vectors\.py: |tb_quantize_vectors: )"))),
     Mutation("M7", "an entity stops validating and its sub-entity's assertion fires instead",
              "generic-domain", m7_assertion_moves_to_a_sub_entity,
              [("tb_neg_add_sub[g_round_mode=42]", "not from the assertion this case targets")]),
@@ -776,7 +793,7 @@ GATE_MUTATIONS = [
                             r"edge 'tie_keep_even_pos' value=0x0000028000000000 "
                             r"expected=0x00003 actual=0x00002$",),
                    forbid=(WIDE_EDGE_NOTE, WIDE_SAMPLE_NOTE, WIDE_CLASS_NOTE,
-                           WIDE_ORDER_NOTE, OTHER_THAN_WIDE_BENCH))),
+                           WIDE_ORDER_NOTE, WIDE_LINE_DIAGNOSTIC, OTHER_THAN_WIDE_BENCH))),
     # Regenerated, so provenance passes. The judge requires W1 to name the edge
     # in the geometry that drops the most bits, absent in exactly the 8
     # combinations that round to nearest even, and the W1 summary over the five
@@ -790,23 +807,28 @@ GATE_MUTATIONS = [
                             r"tb_quantize_wide_vectors: W1 fails: 5 edge shortfalls;"),
                    forbid=(r"edge '(?!tie_keep_even_pos')[a-z_]+' absent",
                            r"edge rows do not carry", WIDE_SAMPLE_NOTE, WIDE_CLASS_NOTE,
-                           WIDE_MISMATCH, OTHER_THAN_WIDE_BENCH))),
-    # Regenerated, so provenance passes and every count is right. The judge
-    # requires W2's note for the 64-bit geometry with the value the bench
-    # regenerates from the declared seed, and W2's summary over all six
-    # geometries; it forbids an edge note, a MISMATCH, and any other failure.
+                           WIDE_MISMATCH, WIDE_LINE_DIAGNOSTIC, OTHER_THAN_WIDE_BENCH))),
+    # Regenerated, so provenance passes and every count is right, and the
+    # header still states the bench's seed, so no seed diagnostic fires. The
+    # judge requires W2's note for the 64-bit geometry with both values: the
+    # input the reseeded generator wrote and the one the bench draws from its
+    # own seed. A file of all-zero samples, or one restating the seed, says
+    # something else and is rejected. It also requires W2's summary over all
+    # six geometries, and forbids an edge note, a MISMATCH, a line diagnostic
+    # and any other failure.
     Mutation("D3", "generator draws its samples from another seed, files regenerated",
              "generic-domain", d3_samples_from_another_seed,
              [("tb_quantize_wide_vectors", "simulation failed")],
              Judge(require=(r"tb_quantize_wide_vectors: geometry \(64,62\)->\(32,31\) "
                             r"old_arith=1 new_arith=1 rounding=0 overflow=1 sample 0: "
-                            r"file input 0x[0-9A-F]{16}, seeded sequence 0xCDF32F95049535BB$",
+                            r"file input 0xEA637B66D998D1BB, seeded sequence 0x9651EEB74FF6CE1C$",
                             r"tb_quantize_wide_vectors: W2 fails: 6 geometries carry samples"),
                    forbid=(WIDE_EDGE_NOTE, WIDE_CLASS_NOTE, WIDE_ORDER_NOTE,
-                           WIDE_MISMATCH, OTHER_THAN_WIDE_BENCH))),
+                           WIDE_MISMATCH, WIDE_LINE_DIAGNOSTIC, OTHER_THAN_WIDE_BENCH))),
     # Provenance names the wide file, and the bench, which runs anyway,
     # reports the edited row. The judge requires both, and forbids the narrow
-    # file being named and a failure in any unit but the wide bench.
+    # file being named, any other provenance error, a line diagnostic, and a
+    # failure in any unit but the wide bench.
     Mutation("D4", "one committed wide expectation is edited by hand",
              "generic-domain", d4_hand_edited_wide_expectation,
              [(GEN, "does not match the generator")],
@@ -814,7 +836,8 @@ GATE_MUTATIONS = [
                             r"tb_quantize_wide_vectors: MISMATCH \(48,40\)->\(18,16\) "
                             r"old_arith=1 new_arith=1 rounding=0 overflow=1 edge 'zero' "
                             r"value=0x0000000000000000 expected=0x00001 actual=0x00000$"),
-                   forbid=(provenance_fails(VECTORS),
+                   forbid=(provenance_fails(VECTORS), other_generator_errors(WIDE_VECTORS),
+                           WIDE_LINE_DIAGNOSTIC,
                            r"^\s*- (?!scripts/gen_format_vectors\.py: |tb_quantize_wide_vectors: )"))),
 ]
 
