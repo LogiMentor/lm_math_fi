@@ -89,10 +89,13 @@ The Python model tests cover:
 
 | Area | Cases |
 |---|---|
-| Construction | bit strings and raw integer patterns |
+| Construction | bit strings and raw integer patterns, a signed one-bit value |
 | Rounding | bit truncation, truncate toward zero, nearest-even, tie-directed modes |
-| Overflow | wrap, saturation, unsigned-to-signed resize |
+| Overflow | wrap, saturation, unsigned-to-signed resize, values beyond 64 bits |
 | Arithmetic | add, subtract, multiply, multiply-add |
+| Exactness | the two Q1.31 products a float64 pipeline gets one LSB wrong, a 54-bit value narrowed, decimal strings as exact rationals, float, `Fraction` and `Decimal` inputs, non-finite inputs rejected |
+| Agreement with the generator | every vector of `scripts/gen_format_vectors.py`, narrow and wide, quantize and entity compositions, against both of its references, RefA and RefB; the model and the generator share no code |
+| Cross-check with `fxpmath` | a seeded sample of every operation inside the domain where `fxpmath` is exact, and the known disagreements just outside it |
 
 ## Open Gaps
 

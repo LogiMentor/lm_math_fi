@@ -16,9 +16,13 @@ failure` on mismatch.
 | `lm_math_fi_mult` | `tb_lm_math_fi_mult` | 15 | unsigned, signed minimum, mixed signedness, overflow wrap/saturation, signed/unsigned fractional rounding, pipeline, clock enable, latency function |
 | `lm_math_fi_mult_add` | `tb_lm_math_fi_mult_add` | 13 | add, subtract, saturation, fractional rounding, wide addend alignment, pipeline, clock enable, latency function |
 
-The Python reference-model regression adds 10 unit tests covering bit/raw
-construction, rounding aliases, directed and tie rounding modes, wrap,
-saturation, widening, add, multiply, and multiply-add vectors.
+The Python reference-model regression adds 33 tests in three modules:
+23 unit tests covering bit/raw construction, rounding aliases, directed and tie
+rounding modes, wrap, saturation, widening, add, multiply, multiply-add and
+the results a float64 pipeline gets wrong; 5 that require the model to agree
+with both references of the vector generator on every committed RTL vector;
+and 5 that cross-check it with `fxpmath` inside the domain where `fxpmath` is
+exact.
 
 ## Direct Coverage Status
 

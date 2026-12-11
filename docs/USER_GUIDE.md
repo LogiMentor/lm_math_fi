@@ -143,8 +143,12 @@ ranges, adds or subtracts, optionally pipelines, and formats the output.
 
 ## Reference Model
 
-The Python reference helpers under `model/lm_math_fi_model` wrap `fxpmath` with
-the same vocabulary used by the VHDL generics.
+The Python reference model under `model/lm_math_fi_model` uses the same
+vocabulary as the VHDL generics, and computes exactly. A value is an exact
+integer, its raw value, together with its format; conversion, rescaling,
+rounding and overflow are integer and rational arithmetic with no
+floating-point step, so results are exact at any width. The model needs
+nothing outside the Python standard library.
 
 ```python
 from lm_math_fi_model import FiFormat, fi, mult_add
@@ -164,12 +168,41 @@ result = mult_add(
 assert result.bits == "000110"
 ```
 
+What an input means:
+
+- An `int`, a bit string (`bits`), a raw value (`raw`) and a binary or
+  hexadecimal literal are exact.
+- A `float` is the exact value of the double it holds, so `fi(0.1, ...)` is
+  the double nearest to one tenth, not one tenth.
+- A decimal string is the exact rational number it spells: `fi("0.1", ...)`
+  is one tenth, and is then rounded with the rounding mode you give. The two
+  can differ below the double's precision, about `2**-53` relative to the
+  value.
+- A `fractions.Fraction` and a `decimal.Decimal` are exact.
+- Infinity and NaN, as a float, a `Decimal` or a string, raise
+  `OverflowError`. No other input depends on a 64-bit range: an integer, or a
+  result, wider than 64 bits is a value like any other.
+
+A result is a `FiValue` holding `raw_signed` and `fmt`; `bits`,
+`raw_unsigned` and `to_float()` are derived from them. `+`, `-` and `*` on two
+values return the exact result in a format grown to hold it, wrapped into
+that format when an unsigned difference goes negative; `add`, `sub`, `mul`
+and `mult_add` then quantize that result to the format you ask for. The
+rounding and overflow keys, the literal grammar and the grown formats are
+those of 0.1.0.
+
 Run the tests with:
 
 ```bash
 python -m pip install -r requirements-dev.txt
 python scripts/run_python_model_tests.py
 ```
+
+The tests compare the model with both references of
+`scripts/gen_format_vectors.py` on every committed RTL vector, and with
+`fxpmath` inside the domain where `fxpmath` is exact. `fxpmath` is needed only
+for that cross-check, and the runner fails if it is missing; pass
+`--without-fxpmath` to run every other test without it.
 
 ## Simulation
 

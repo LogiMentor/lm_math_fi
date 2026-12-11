@@ -81,8 +81,55 @@
   other than the bench's, each with the files regenerated, and D7 edits one
   expectation by hand. D1 now requires the MISMATCH from both wide benches.
   D5-D7 are cross-judged.
+- `model/tests/test_against_generator.py` requires the Python model to give
+  the result of both references of `scripts/gen_format_vectors.py`, RefA and
+  RefB, on every vector it writes: the narrow geometries in full, the narrow
+  entity cases, the wide geometries and the wide entity cases. The model and
+  the generator share no code.
+- `model/tests/test_fxpmath_crosscheck.py` compares the model with fxpmath
+  inside the domain where fxpmath is exact, stated in `docs/VERIFICATION.md`,
+  on a seeded sample of every operation, and pins four disagreements just
+  outside it: the all-ones 54/4 value narrowed to 54/2, the two Q1.31 pairs,
+  and a signed one-bit value.
+- `scripts/run_python_model_tests.py --without-fxpmath` runs every test
+  module but the fxpmath cross-check. Without the flag, a missing fxpmath
+  fails the run, as before.
+- Mutations A1-A3 prove the model's tests. A1 narrows through float64 again,
+  and the Q1.31 unit tests and the wide agreement tests must fail. A2 widens
+  the cross-check's domain to 54 bits, and the pinned 54/4 case must report
+  that it now lies inside it. A3 saturates one below the format's largest
+  value, and the agreement test must name the first geometry that disagrees.
+  A1-A3 are cross-judged. M13's judge now also requires the agreement test to
+  name a `trunc_zero` geometry, and allows the four tests that see the same
+  fault.
 
 ### Changed
+
+- **Interface change:** `FiValue.value`, the `fxpmath` object the Python
+  model's values held, is removed. A `FiValue` now holds `raw_signed`, an
+  `int`, and `fmt`; `bits`, `raw_unsigned` and `to_float()` are unchanged.
+- The Python model in `model/lm_math_fi_model` is exact. It no longer uses
+  fxpmath and imports nothing outside the standard library; every value is an
+  integer raw value, rounded with integer and rational arithmetic. Results
+  change where 0.1.0 went through float64: narrowing a raw value above
+  `2**53`, such as the two Q1.31 x Q1.31 -> Q1.31 products 0.1.0 gave one LSB
+  high, and reading a bit string, raw value or literal above `2**53` into a
+  format with fractional bits, such as the all-ones 54/4 value 0.1.0 read as 0.
+  The rounding and overflow keys, the literal grammar and the formats `+`,
+  `-` and `*` grow into are unchanged.
+- The model's inputs: a decimal string is the exact rational number it
+  spells, so `"0.1"` is one tenth rather than the double nearest to it, and
+  can differ from the float `0.1`; `fractions.Fraction` and `decimal.Decimal`
+  inputs are exact. Infinity and NaN raise `OverflowError` instead of storing
+  0. An integer or a result beyond 64 bits is a value: 0.1.0 raised
+  `OverflowError` for some, and returned a wrong value for others, such as an
+  integer whose scaled value passes `2**63` under saturate. A signed one-bit
+  value can be read, which 0.1.0 could not. A `bool`, and a binary literal
+  containing `j`, are rejected as unsupported with `ValueError`.
+- The 0.1.0 model is kept unchanged as `scripts/fxpmath_reference.py`. The
+  JavaScript port still reproduces it, so `scripts/gen_js_golden_vectors.py`
+  now generates the golden vectors from it; `js/golden_vectors.json` is
+  unchanged.
 
 - `scripts/check_gate_mutations.py` now reaches every gate, not only the
   generic-domain gate. Each mutation names the gate it runs: the generic-domain
