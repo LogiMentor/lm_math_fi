@@ -39,7 +39,7 @@ The regression checks:
 | Overflow | wrap and saturation |
 | Pipeline behavior | declared latencies and clock-enable hold/resume |
 | Delay line behavior | zero, one-cycle, and multi-cycle delays |
-| Python model | vectors aligned with RTL expectations |
+| Python model | exact; agrees with both references of the vector generator on every committed RTL vector, and with `fxpmath` inside its exact domain |
 | Generic domains | every legal value of every discrete-domain generic is accepted, and every out-of-domain value is rejected with a diagnostic naming the generic |
 
 ## Generic Domains
@@ -138,6 +138,57 @@ the same test with the same assertion. Hand-editing a committed golden vector is
 deliberate tampering, outside the scope stated above. It is caught by the
 provenance check, `python scripts/gen_js_golden_vectors.py --check`, which
 regenerates the vectors and compares them byte for byte, not by M14's judge.
+
+## Reference Model
+
+`model/lm_math_fi_model` is exact: it holds every value as an integer and
+rounds with integer and rational arithmetic, with no floating-point step. Its
+tests compare it with two other implementations:
+
+- **The vector generator.** `model/tests/test_against_generator.py` requires
+  the model to give the result of both of the generator's references, RefA and
+  RefB, on every vector the generator writes: the full product of the narrow
+  geometries, the narrow entity cases, the wide geometries and the wide entity
+  cases. The model shares no code with the generator, and composes the
+  arithmetic its own way, in growing formats, where the generator composes it
+  the RTL's way; a test checks that neither imports the other.
+- **fxpmath.** `model/tests/test_fxpmath_crosscheck.py` compares the model
+  with the 0.1.0 model, which wrapped `fxpmath==0.4.10` and is kept as
+  `scripts/fxpmath_reference.py`, inside the domain where fxpmath is exact.
+  That domain is stated as a sufficient condition: every format involved, the
+  operands, the format an operation grows into and the output, is at most 53
+  bits wide, has a binary point at most 1023, and is not a signed one-bit
+  format. Every requantization that gains fractional bits keeps its source
+  width plus the bits it gains within 53. An integer input is read into a
+  format whose binary point is at most 62, and an integer or float input,
+  scaled by `2**binpnt`, stays below `2**63` in magnitude. The other inputs
+  are bit strings and raw values. The binary-point bound keeps fxpmath's
+  `2.0**binpnt` scale finite. fxpmath scales an integer input by `2**binpnt`
+  in a signed 64-bit integer, and raises `OverflowError` above 62, even for
+  0: `fi(0, FiFormat(20, 100, False))` lies outside the domain for that
+  reason. Inside the domain, a seeded sample of 4000 operations must agree
+  bit for bit; the sample draws one format in five with a binary point
+  between 900 and 1100, across the bound. The domain was also checked on
+  84,000 sampled operations, the seeded 4000 and 40,000 from each of two
+  other seeds, with no disagreement; without the integer-input condition,
+  627 of them disagree. Five disagreements are
+  pinned outside the domain: the all-ones 54/4 value narrowed to 54/2, which
+  fxpmath reads as 0, the two Q1.31 x Q1.31 -> Q1.31 pairs, whose 64-bit
+  product fxpmath narrows one LSB high, a signed one-bit value that fxpmath
+  cannot hold, and `raw(1, FiFormat(8, 1024, False))`, which retains raw value
+  1 in the exact model and raises `OverflowError` in fxpmath.
+
+The requantization condition is needed. Without it, a requantization between
+two formats of at most 53 bits can shift a raw value past 64 bits before
+storing it, and fxpmath loses that value, under wrap and under saturate alike.
+
+`scripts/run_python_model_tests.py` fails when fxpmath is not installed. With
+`--without-fxpmath` it runs every module but the cross-check and says that the
+cross-check did not run; CI never passes that flag.
+
+The JavaScript port in `js/` still reproduces the 0.1.0 model's float64
+pipeline, so its golden vectors come from `scripts/fxpmath_reference.py`, not
+from the exact model, until the port moves to exact arithmetic.
 
 **Limits of the deprecated-name rule.** The hygiene check requires every
 Markdown line, and every comment line in `src/`, that names

@@ -3,8 +3,9 @@
 
 /**
  * Fixed-point reference helpers for lm_math_fi — zero-dependency ES module port
- * of the Python model (model/lm_math_fi_model/__init__.py), itself a thin wrapper
- * over fxpmath==0.4.10.
+ * of the 0.1.0 Python model, a thin wrapper over fxpmath==0.4.10 kept as
+ * scripts/fxpmath_reference.py. The Python model in model/lm_math_fi_model is
+ * now exact, and differs from this port outside fxpmath's exact domain.
  *
  * The public API mirrors the Python model exactly: `width` is the total number of
  * bits, `binpnt` is the number of fractional bits, and `signed` selects

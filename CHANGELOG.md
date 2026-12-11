@@ -81,8 +81,82 @@
   other than the bench's, each with the files regenerated, and D7 edits one
   expectation by hand. D1 now requires the MISMATCH from both wide benches.
   D5-D7 are cross-judged.
+- `model/tests/test_against_generator.py` requires the Python model to give
+  the result of both references of `scripts/gen_format_vectors.py`, RefA and
+  RefB, on every vector it writes: the narrow geometries in full, the narrow
+  entity cases, the wide geometries and the wide entity cases. The model and
+  the generator share no code.
+- `model/tests/test_fxpmath_crosscheck.py` compares the model with fxpmath
+  inside the domain where fxpmath is exact, stated in `docs/VERIFICATION.md`,
+  on a seeded sample of every operation, and pins five disagreements
+  outside it: the all-ones 54/4 value narrowed to 54/2, the two Q1.31 pairs,
+  a signed one-bit value, and a raw value at binary point 1024.
+- `scripts/run_python_model_tests.py --without-fxpmath` runs every test
+  module but the fxpmath cross-check. Without the flag, a missing fxpmath
+  fails the run, as before.
+- Mutations A1-A3 prove the model's tests. A1 narrows through float64 again,
+  and the Q1.31 unit tests and the wide agreement tests must fail. A2 widens
+  the cross-check's domain to 54 bits, and the pinned 54/4 case must report
+  that it now lies inside it. A3 saturates one below the format's largest
+  value, and the agreement test must name the first geometry that disagrees.
+  A1-A3 are cross-judged. M13's judge now also requires the agreement test to
+  name a `trunc_zero` geometry, and allows the four tests that see the same
+  fault. A judge for the Python gate names every test that must fail together
+  with the assertion that test must report, so an allowed test failing for
+  another reason is rejected.
 
 ### Changed
+
+- **Interface change:** `FiValue.value`, the `fxpmath` object the Python
+  model's values held, is removed. A `FiValue` now holds `raw_signed`, an
+  `int`, and `fmt`; `bits`, `raw_unsigned` and `to_float()` are unchanged.
+- The Python model in `model/lm_math_fi_model` is exact. It no longer uses
+  fxpmath and imports nothing outside the standard library; every value is an
+  integer raw value, rounded with integer and rational arithmetic. Results
+  change where 0.1.0 went through float64: narrowing a raw value above
+  `2**53`, such as the two Q1.31 x Q1.31 -> Q1.31 products 0.1.0 gave one LSB
+  high, and reading a bit string, raw value or literal above `2**53` into a
+  format with fractional bits, such as the all-ones 54/4 value 0.1.0 read as 0.
+  The rounding and overflow keys and the formats `+`, `-` and `*`
+  grow into are unchanged.
+- The model's inputs, compared with 0.1.0:
+  - A decimal string is the exact rational number it spells, so `"0.1"` is
+    one tenth rather than the double nearest to it, and can differ from the
+    float `0.1`. A decimal string with a zero mantissa is zero at any
+    syntactically valid exponent.
+  - A nonzero decimal string whose effective power of ten passes one million
+    in magnitude, such as `"5e1000001"` or `"0.5e-1000000"`, raises
+    `ValueError` ("decimal exponent is outside the supported range"), where
+    0.1.0, reading it through a double, stored 0. Up to the bound a value
+    takes at most about a third of a second.
+  - `fractions.Fraction` and `decimal.Decimal` inputs are exact.
+  - NumPy scalars are still accepted, now without importing NumPy: integer
+    scalars through `__index__` in `fi` and `raw`, floating scalars in `fi`
+    through their exact conversion to `float`, so `numpy.float32(0.1)` is the
+    exact value of that float32.
+  - Infinity and NaN raise `OverflowError` instead of storing 0, as a float,
+    a `Decimal`, a NumPy scalar or a string: `"inf"`, `"infinity"` and
+    `"nan"`, in any case and with either sign. 0.1.0 stored 0 for some
+    strings and raised `ValueError` for others.
+  - An integer or a result beyond 64 bits is a value: 0.1.0 raised
+    `OverflowError` for some, and returned a wrong value for others, such as
+    an integer whose scaled value passes `2**63` under saturate.
+  - A signed one-bit value can be read, which 0.1.0 could not.
+  - Rejected with `ValueError`:
+    - a boolean, Python's or NumPy's, in `fi`, `raw` and `bits` alike: 0.1.0
+      raised `OverflowError` in `fi`, took `True` as 1 in `raw`, and failed
+      with `AttributeError` in `bits`;
+    - `None`, which 0.1.0 stored as 0; complex values and literals; and
+      `fxpmath.Fxp` objects, which 0.1.0 accepted;
+    - a sign-only binary literal such as `"0b-"` or `"b-"`, which 0.1.0 read
+      as 0 in an unsigned format and failed on with `IndexError` in a signed
+      one;
+    - a binary literal with a digit outside its radix, such as `"0b2"`, which
+      0.1.0 failed on with `TypeError` in a signed one-bit format.
+- The 0.1.0 model is kept unchanged as `scripts/fxpmath_reference.py`. The
+  JavaScript port still reproduces it, so `scripts/gen_js_golden_vectors.py`
+  now generates the golden vectors from it; `js/golden_vectors.json` is
+  unchanged.
 
 - `scripts/check_gate_mutations.py` now reaches every gate, not only the
   generic-domain gate. Each mutation names the gate it runs: the generic-domain

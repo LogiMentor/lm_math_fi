@@ -3,9 +3,17 @@
 
 from __future__ import annotations
 
+from decimal import Decimal, InvalidOperation, localcontext
+from fractions import Fraction
+import pathlib
+import subprocess
+import sys
 import unittest
 
-from lm_math_fi_model import FiFormat, add, bits, fi, mul, mult_add, quantize, raw, sub
+from lm_math_fi_model import FiFormat, FiValue, add, bits, fi, mul, mult_add, quantize, raw, sub
+
+MODEL_DIR = pathlib.Path(__file__).resolve().parents[1]
+Q1_31 = FiFormat(32, 31, True)
 
 
 class FiModelTest(unittest.TestCase):
@@ -87,6 +95,166 @@ class FiModelTest(unittest.TestCase):
         )
 
         self.assertEqual(result.bits, "000110")
+
+
+class ExactModelTest(unittest.TestCase):
+    """Results that float64 arithmetic gets wrong, and the inputs the exact
+    model treats differently from 0.1.0."""
+
+    def test_q1_31_product_truncated_exactly(self) -> None:
+        # The product lies about 7.5e-9 LSB below an integer boundary; a
+        # float64 product rounds it onto the boundary, one LSB high.
+        result = mul(raw(1501030296, Q1_31), raw(226166666, Q1_31), Q1_31, rounding="trunc")
+
+        self.assertEqual(result.raw_signed, 158084098)
+
+    def test_q1_31_product_rounded_exactly(self) -> None:
+        # The product lies about 1.4e-9 LSB below the half; a float64 product
+        # lands on the half and rounds up, one LSB high.
+        result = mul(raw(1073754169, Q1_31), raw(2122434021, Q1_31), Q1_31, rounding="round")
+
+        self.assertEqual(result.raw_signed, 1061229211)
+
+    def test_54_bit_value_kept_and_narrowed_exactly(self) -> None:
+        source = bits("1" * 54, FiFormat(54, 4, False))
+        result = quantize(source, FiFormat(54, 2, False))
+
+        self.assertEqual(source.raw_unsigned, (1 << 54) - 1)
+        self.assertEqual(result.raw_signed, 4503599627370495)
+
+    def test_decimal_strings_are_exact_rationals(self) -> None:
+        self.assertEqual(fi("0.1", FiFormat(64, 60, True), rounding="round").raw_signed,
+                         115292150460684698)
+        self.assertEqual(fi("0.50000000000000001", FiFormat(8, 0, True), rounding="round").raw_signed, 1)
+        self.assertEqual(fi("0.99999999999999999", FiFormat(8, 0, False), rounding="floor").raw_signed, 0)
+
+    def test_decimal_exponent_range(self) -> None:
+        for fmt in (FiFormat(8, 0), FiFormat(8, 2)):
+            for exponent in ("9223372036854775808", "-9223372036854775808", "10000000", "-10000000"):
+                with self.subTest(fmt=fmt, exponent=exponent), localcontext() as context:
+                    context.traps[InvalidOperation] = False
+                    self.assertEqual(fi("0.0e" + exponent, fmt).raw_signed, 0)
+                    self.assertEqual(fi("-0.00E" + exponent, fmt).raw_signed, 0)
+                    with self.assertRaisesRegex(ValueError, "decimal exponent"):
+                        fi("1.0e" + exponent, fmt)
+
+    def test_float_is_the_exact_value_of_the_double(self) -> None:
+        fmt = FiFormat(64, 60, True)
+
+        self.assertEqual(fi(0.1, fmt, rounding="round").raw_signed, round(Fraction(0.1) * 2**60))
+        self.assertNotEqual(fi(0.1, fmt, rounding="round"), fi("0.1", fmt, rounding="round"))
+
+    def test_fraction_and_decimal_inputs_are_exact(self) -> None:
+        fmt = FiFormat(16, 15, True)
+
+        self.assertEqual(fi(Fraction(1, 3), fmt, rounding="round").raw_signed, 10923)
+        self.assertEqual(fi(Decimal("0.1"), FiFormat(64, 60, True), rounding="round"),
+                         fi("0.1", FiFormat(64, 60, True), rounding="round"))
+
+    def test_values_beyond_64_bits_are_values(self) -> None:
+        self.assertEqual(fi(2**64, FiFormat(32, 0, True)).raw_signed, 0)
+        self.assertEqual(fi(2**60 + 1, FiFormat(32, 4, True)).raw_signed, 16)
+        self.assertEqual(fi(2**60 + 1, FiFormat(32, 4, True), overflow="saturate").raw_signed, 2**31 - 1)
+        wide = FiFormat(70, 0, False)
+        self.assertEqual(add(raw(2**69, wide), raw(2**69 + 5, wide), FiFormat(32, 0, False)).raw_signed, 5)
+
+    def test_decimal_exponent_bound_is_one_million(self) -> None:
+        # The bound applies to the effective power of ten: "0.5e-1000000" is
+        # 5 times 10**-1000001.
+        fmt = FiFormat(8, 2, True)
+        self.assertEqual(fi("1e-1000000", fmt, rounding="ceil").raw_signed, 1)
+        self.assertEqual(fi("7e1000000", fmt, overflow="saturate").raw_signed, 127)
+        for literal in ("1e-1000001", "5e1000001", "0.5e-1000000"):
+            with self.subTest(literal=literal), self.assertRaisesRegex(ValueError, "decimal exponent"):
+                fi(literal, fmt)
+
+    def test_non_finite_inputs_raise_overflow_error(self) -> None:
+        for fmt in (FiFormat(8, 0), FiFormat(8, 2)):
+            for value in (float("inf"), float("-inf"), float("nan"), Decimal("NaN"),
+                          "inf", "-InF", "+INF", " +Infinity ", "nan", "+NaN", "-nAn"):
+                with self.subTest(value=value, fmt=fmt), self.assertRaises(OverflowError):
+                    fi(value, fmt)
+
+    def test_signed_one_bit_values(self) -> None:
+        self.assertEqual(bits("1", FiFormat(1, 0, True)).raw_signed, -1)
+        self.assertEqual(bits("0", FiFormat(1, 1, True)).raw_signed, 0)
+        self.assertEqual(raw(1, FiFormat(1, 1, True)).to_float(), -0.5)
+
+    def test_literal_grammar_is_unchanged(self) -> None:
+        self.assertEqual(fi("0b1", FiFormat(4, 0, True)).raw_signed, -1)
+        self.assertEqual(fi("0xF", FiFormat(4, 0, True)).raw_signed, -1)
+        self.assertEqual(fi("0xf", FiFormat(8, 4, True)).raw_signed, 15)
+        self.assertEqual(fi("0b11", FiFormat(4, 2, True)).raw_signed, -1)
+        self.assertEqual(fi("0b1.011", FiFormat(8, 2, False)).raw_signed, 11)
+        self.assertEqual(fi("1E1", FiFormat(8, 1, True)).raw_signed, 20)
+        self.assertEqual(fi(" 1_0.5 ", FiFormat(8, 1, True)).raw_signed, 21)
+        for literal, fmt in (("1e3", FiFormat(16, 0, True)), ("3/4", FiFormat(8, 2, True)),
+                             ("0b_101", FiFormat(5, 0, True)), ("0x1.8", FiFormat(8, 1, False)),
+                             ("0b11111", FiFormat(4, 0, False)), ("+-inf", FiFormat(8, 2))):
+            with self.subTest(literal=literal), self.assertRaises(ValueError):
+                fi(literal, fmt)
+
+    def test_invalid_based_digits(self) -> None:
+        for literal, fmt in (("0b2", FiFormat(1, 0)), ("0b2", FiFormat(8, 0)),
+                             ("0b2", FiFormat(8, 2, False)), ("0b12", FiFormat(8, 0)),
+                             ("0b1.2", FiFormat(8, 2)), ("0b1b", FiFormat(8, 0)),
+                             ("0b10b1", FiFormat(8, 2)), ("0xG", FiFormat(8, 0))):
+            with self.subTest(literal=literal, fmt=fmt), self.assertRaises(ValueError):
+                fi(literal, fmt)
+
+    def test_unsupported_inputs_are_rejected(self) -> None:
+        for value in ("0b", "0b1j", "0b-", "b-", 1j, None):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                fi(value, FiFormat(4, 0, False))
+
+    def test_bool_is_rejected_by_all_constructors(self) -> None:
+        for constructor in (fi, raw, bits):
+            for value in (False, True):
+                with self.subTest(constructor=constructor, value=value), self.assertRaises(ValueError):
+                    constructor(value, FiFormat(4, 0, False))
+
+    def test_integer_index_protocol(self) -> None:
+        class IndexOnly:
+            def __index__(self):
+                return 2**64 + 1
+
+        fmt = FiFormat(66, 0, False)
+        self.assertEqual(fi(IndexOnly(), fmt).raw_signed, 2**64 + 1)
+        self.assertEqual(raw(IndexOnly(), fmt).raw_signed, 2**64 + 1)
+
+    def test_numpy_scalars_when_available(self) -> None:
+        try:
+            import numpy as np
+        except ModuleNotFoundError:
+            self.skipTest("numpy is not installed")
+        fractional = FiFormat(32, 27, False)
+        self.assertEqual(fi(np.float32(0.1), fractional).raw_signed, 13421773)
+        self.assertNotEqual(fi(np.float32(0.1), fractional), fi("0.1", fractional))
+        integer = FiFormat(65, 0, False)
+        for constructor in (fi, raw):
+            self.assertEqual(constructor(np.uint64(2**63 + 1), integer).raw_signed, 2**63 + 1)
+            self.assertEqual(constructor(np.int64(-7), FiFormat(8, 0)).raw_signed, -7)
+        for constructor in (fi, raw, bits):
+            with self.assertRaises(ValueError):
+                constructor(np.bool_(True), integer)
+        with self.assertRaises(OverflowError):
+            fi(np.float32("inf"), fractional)
+
+    def test_value_holds_only_its_raw_integer_and_format(self) -> None:
+        value = fi(1.25, FiFormat(6, 2, True))
+
+        self.assertEqual(value, FiValue(5, FiFormat(6, 2, True)))
+        self.assertFalse(hasattr(value, "value"))
+        with self.assertRaises(ValueError):
+            FiValue(32, FiFormat(6, 2, True))
+
+    def test_model_imports_only_the_standard_library(self) -> None:
+        probe = ("import sys; sys.path.insert(0, sys.argv[1]); import lm_math_fi_model; "
+                 "print(sorted(m for m in ('fxpmath', 'numpy') if m in sys.modules))")
+        result = subprocess.run([sys.executable, "-B", "-c", probe, str(MODEL_DIR)],
+                                capture_output=True, text=True, check=True)
+
+        self.assertEqual(result.stdout.strip(), "[]")
 
 
 if __name__ == "__main__":
