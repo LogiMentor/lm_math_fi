@@ -159,10 +159,19 @@ tests compare it with two other implementations:
   operands, the format an operation grows into and the output, is at most 53
   bits wide, has a binary point at most 1023, and is not a signed one-bit
   format. Every requantization that gains fractional bits keeps its source
-  width plus the bits it gains within 53. Inputs are integers, bit strings,
-  raw values or floats of about the format's magnitude. The binary-point
-  bound keeps fxpmath's `2.0**binpnt` scale finite. Inside the domain, a seeded
-  sample of 4000 operations must agree bit for bit. Five disagreements are
+  width plus the bits it gains within 53. An integer input is read into a
+  format whose binary point is at most 62, and an integer or float input,
+  scaled by `2**binpnt`, stays below `2**63` in magnitude. The other inputs
+  are bit strings and raw values. The binary-point bound keeps fxpmath's
+  `2.0**binpnt` scale finite. fxpmath scales an integer input by `2**binpnt`
+  in a signed 64-bit integer, and raises `OverflowError` above 62, even for
+  0: `fi(0, FiFormat(20, 100, False))` lies outside the domain for that
+  reason. Inside the domain, a seeded sample of 4000 operations must agree
+  bit for bit; the sample draws one format in five with a binary point
+  between 900 and 1100, across the bound. The domain was also checked on
+  84,000 sampled operations, the seeded 4000 and 40,000 from each of two
+  other seeds, with no disagreement; without the integer-input condition,
+  627 of them disagree. Five disagreements are
   pinned outside the domain: the all-ones 54/4 value narrowed to 54/2, which
   fxpmath reads as 0, the two Q1.31 x Q1.31 -> Q1.31 pairs, whose 64-bit
   product fxpmath narrows one LSB high, a signed one-bit value that fxpmath

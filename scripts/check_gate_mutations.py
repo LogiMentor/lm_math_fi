@@ -806,10 +806,9 @@ GATE_MUTATIONS = [
                         r"in 12 geometries; the first is case 24 add_sub .* "
                         r"rounding=trunc_zero overflow=wrap direction=0\\n"),
                        ("test_seeded_sample_inside_the_domain",
-                        r"^Diff is \d+ characters long\..* : 28 of 4000 operations inside the domain "
-                        r"disagree with fxpmath; the first: \[.mul\(bits\('10111111010100001011', "
-                        r"20,20,True\), raw\(-22988011, 25,29,True\) -> 41,5,True, "
-                        r"\{'rounding': 'trunc_zero', 'overflow': 'saturate'\}")))),
+                        r"^Diff is \d+ characters long\..* : 32 of 4000 operations inside the domain "
+                        r"disagree with fxpmath; the first: \[.fi\(-1\.4639349639586965, 21,22,False, "
+                        r"\{'rounding': 'trunc_zero', 'overflow': 'wrap'\}")))),
     # TAP names the failing test on its "not ok" line, matched with the test's
     # full name. The judge requires the replay to report vector #354 by id - a
     # tie at +0.5 that nearest-even must round to the even 0 - and the
@@ -1061,9 +1060,9 @@ GATE_MUTATIONS = [
                         r"in 76 geometries; the first is case 72 format .* "
                         r"rounding=trunc_bits overflow=saturate direction=0\\n"),
                        ("test_seeded_sample_inside_the_domain",
-                        r"^Diff is \d+ characters long\..* : 607 of 4000 operations inside the domain "
-                        r"disagree with fxpmath; the first: \[.fi\(2\.813901583980437, 27,27,False, "
-                        r"\{'rounding': 'round', 'overflow': 'saturate'\}"),
+                        r"^Diff is \d+ characters long\..* : 668 of 4000 operations inside the domain "
+                        r"disagree with fxpmath; the first: \[.fi\(153\.1875, 11,3,True, "
+                        r"\{'rounding': 'floor', 'overflow': 'saturate'\}"),
                        ("test_values_beyond_64_bits_are_values", r"^AssertionError: 2147483646 != 2147483647$"),
                        ("test_unsigned_to_signed_saturation", r"^AssertionError: '0110' != '0111'$")))),
 ]

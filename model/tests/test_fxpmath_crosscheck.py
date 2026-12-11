@@ -14,14 +14,23 @@ condition, the stated domain:
 
 * every format involved - the operands, the format an operation grows into,
   and the output - is at most EXACT_DOMAIN_WIDTH bits wide, has a binary
-  point at most EXACT_DOMAIN_BINPNT, and is not a signed one-bit format;
+  point at most EXACT_DOMAIN_BINPNT, and is not a signed one-bit format.
+  fxpmath scales by the double 2.0**binpnt, which is not finite above 1023;
 * every requantization that gains fractional bits stays within
   EXACT_DOMAIN_WIDTH bits too: its source width plus the fractional bits it
   gains, the width of the integer fxpmath shifts into, is at most
   EXACT_DOMAIN_WIDTH. Without this a requantization between two narrow
   formats can shift a raw value past 64 bits, which fxpmath loses;
-* the inputs are integers, bit strings, raw values or floats of about the
-  format's magnitude.
+* an int input is read into a format whose binary point is at most
+  INT_INPUT_BINPNT: fxpmath scales an int by the integer 2**binpnt in a
+  signed 64-bit integer, and raises OverflowError, even for 0, when that
+  factor does not fit;
+* an int or float input, scaled by 2**binpnt, is below 2**63 in magnitude;
+* the other inputs are bit strings and raw values.
+
+The sampler draws one format in five with a binary point between 900 and
+HIGHEST_BINPNT_DRAWN, across EXACT_DOMAIN_BINPNT, so both binary-point
+conditions are exercised.
 
 Inside that domain a seeded sample of every operation must agree bit for bit.
 Just outside it, the known disagreements are pinned, so the stated edges are
@@ -37,8 +46,10 @@ not run at all.
 from __future__ import annotations
 
 import contextlib
+from fractions import Fraction
 import importlib.util
 import io
+import math
 import pathlib
 import random
 import sys
@@ -60,17 +71,26 @@ _spec.loader.exec_module(fxp)
 EXACT_DOMAIN_WIDTH = 53
 # fxpmath constructs 2.0**binpnt. The highest finite power of two is 2**1023.
 EXACT_DOMAIN_BINPNT = 1023
+# The largest binary point an int input may be read into: fxpmath scales an
+# int by 2**binpnt in a signed 64-bit integer.
+INT_INPUT_BINPNT = 62
 
 SEED = 0x1F2E3D4C5B6A7988
 SAMPLES = 4000
 WIDEST_DRAWN = 64
+HIGHEST_BINPNT_DRAWN = 1100
 ROUNDINGS = sorted(exact.ROUNDING_MAP)
 OVERFLOWS = sorted(exact.OVERFLOW_MAP)
 
 
-def in_domain(*formats, requantized=()) -> bool:
-    """Whether the formats, and the (source, destination) requantizations, all
-    lie inside the stated domain."""
+def in_domain(*formats, requantized=(), inputs=()) -> bool:
+    """Whether the formats, the (source, destination) requantizations and the
+    (value, format) inputs all lie inside the stated domain."""
+    for value, fmt in inputs:
+        if isinstance(value, int) and fmt.binpnt > INT_INPUT_BINPNT:
+            return False
+        if abs(Fraction(value)) * 2**fmt.binpnt >= 2**63:
+            return False
     if any(f.width > EXACT_DOMAIN_WIDTH or f.binpnt > EXACT_DOMAIN_BINPNT
            or (f.signed and f.width == 1) for f in formats):
         return False
@@ -98,8 +118,15 @@ class Sampler:
         self.rng = random.Random(seed)
 
     def format(self):
+        """A width up to WIDEST_DRAWN, and a binary point near the width or, one
+        time in five, between 900 and HIGHEST_BINPNT_DRAWN, across the
+        domain's bound."""
         width = self.rng.randint(1, WIDEST_DRAWN)
-        return width, self.rng.randint(0, width + 4), self.rng.random() < 0.5
+        if self.rng.random() < 0.2:
+            binpnt = self.rng.randint(HIGHEST_BINPNT_DRAWN - 200, HIGHEST_BINPNT_DRAWN)
+        else:
+            binpnt = self.rng.randint(0, width + 4)
+        return width, binpnt, self.rng.random() < 0.5
 
     def modes(self):
         return {"rounding": self.rng.choice(ROUNDINGS), "overflow": self.rng.choice(OVERFLOWS)}
@@ -132,8 +159,8 @@ class Sampler:
             return self.rng.randint(-(1 << max(span, 0)), 1 << max(span, 0))
         if choice < 0.6:
             steps = self.rng.randint(-(1 << (width + 1)), 1 << (width + 1))
-            return steps / 2.0 ** (binpnt + 1)
-        return self.rng.uniform(-(2.0 ** span), 2.0 ** span)
+            return math.ldexp(steps, -(binpnt + 1))
+        return self.rng.uniform(-math.ldexp(1.0, span), math.ldexp(1.0, span))
 
 
 def draw(sampler: Sampler):
@@ -144,9 +171,9 @@ def draw(sampler: Sampler):
         out = both_formats(width, binpnt, signed)
         modes = sampler.modes()
         if kind == "fi":
-            if not in_domain(out[0]):
-                continue
             value = sampler.number(width, binpnt)
+            if not in_domain(out[0], inputs=[(value, out[0])]):
+                continue
             return (f"fi({value!r}, {width},{binpnt},{signed}, {modes})",
                     lambda: exact.fi(value, out[0], **modes),
                     lambda: fxp.fi(value, out[1], **modes))
