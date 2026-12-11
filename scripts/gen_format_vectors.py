@@ -4,13 +4,17 @@
 
 """Generate the format-domain expectations the generic-domain gate replays.
 
-Produces three committed files:
+Produces four committed files:
 
   sim/generic_domain/f_lm_quantize_vectors.txt       expectations for f_lm_quantize,
                                                      every input of narrow formats
   sim/generic_domain/f_lm_quantize_wide_vectors.txt  expectations for f_lm_quantize
                                                      at widths up to 64 bits, on
                                                      edges and seeded samples
+  sim/generic_domain/wide_entity_vectors.txt         expectations for the four
+                                                     quantizing entities at widths
+                                                     up to 64 bits, on edges and
+                                                     seeded samples
   sim/generic_domain/tb_degenerate_formats.vhd       expectations for the four
                                                      entities that quantize a result
 
@@ -55,8 +59,8 @@ TWO REFERENCES FOR THE ARITHMETIC, ONE COMPOSITION PER OPERATION
   own comparison against the RTL is for.
 
 USAGE
-  python scripts/gen_format_vectors.py             regenerate both files
-  python scripts/gen_format_vectors.py --check     fail if either has drifted
+  python scripts/gen_format_vectors.py             regenerate every file
+  python scripts/gen_format_vectors.py --check     fail if any has drifted
   python scripts/gen_format_vectors.py --coverage  print the coverage matrix
 
   The --check form is a gate step, so the committed expectations cannot drift
@@ -73,6 +77,7 @@ import argparse
 import sys
 from fractions import Fraction
 from pathlib import Path
+from typing import NamedTuple
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -518,7 +523,8 @@ WIDE_EDGE_NAMES = [
 
 def wide_edges(ow: int, obp: int, nw: int, nbp: int) -> list[tuple[int, int]]:
     """(edge id, source bit pattern) for every edge that applies to the
-    geometry, in catalogue order. Mirrors f_edges in the bench."""
+    geometry, in catalogue order. Mirrors f_edge_applies and f_edge_values in
+    sim/generic_domain/tb_wide_pkg.vhd, which both wide benches share."""
     d = obp - nbp
     mod = 1 << ow
     edges = {
@@ -561,13 +567,15 @@ def xorshift64(state: int) -> int:
     return state
 
 
-def wide_stream(seed: int):
-    """The one sample stream, as the bench draws it: WIDE_WARMUP steps from the
-    seed, then one state per sample, through the geometries in canonical order, the
-    combinations of each in canonical order, and the samples of each
-    combination in order."""
+def wide_stream(seed: int, warmup: int = WIDE_WARMUP):
+    """One sample stream, as a wide bench draws it: warmup steps from the seed,
+    then one state per step. tb_quantize_wide_vectors takes one step per sample,
+    through the geometries in canonical order, the combinations of each in
+    canonical order, and the samples of each combination in order;
+    tb_wide_entities takes ENTITY_OPERANDS steps per sample, through its cases
+    in canonical order."""
     state = seed
-    for _ in range(WIDE_WARMUP):
+    for _ in range(warmup):
         state = xorshift64(state)
     while True:
         state = xorshift64(state)
@@ -680,6 +688,279 @@ def render_wide_file(rows, tally) -> str:
     for ow, obp, nw, nbp, _n_edges, count in tally:
         head.append(f"#! 1 {ow} {obp} {nw} {nbp} {count}")
     body = [" ".join(str(x) for x in row[:10]) + f" {row[10]:016X} {row[11]:016X}"
+            for row in rows]
+    return "\n".join(head + body) + "\n"
+
+
+# ===========================================================================
+# The wide entity vector file
+#
+# tb_wide_entities instantiates the four quantizing entities on wide formats,
+# one instance per case, and replays this file against them. As for the wide
+# f_lm_quantize file, the bench computes every input itself and requires it;
+# this file supplies expected values only. Mirrored here from the bench:
+#
+#   cases    the bench's list, in its canonical order, strictly increasing
+#            (entity, then every generic in the order WideCase lists them).
+#            The file declares them in that order, and the bench rejects a
+#            declaration that is not its own case at that position.
+#   edges    per case, the edges the bench computes from the case alone: the
+#            wide catalogue for format; every pairing (or, for mult_add,
+#            every triple) of the six operand corners for the others; the two
+#            Q1.31 reproducer pairs for the Q1.31 mult cases; the ties in the
+#            dropped bits, on the first operand, for add_sub;
+#   samples  ENTITY_SAMPLES per case from one plain xorshift64 stream for the
+#            whole file, seeded from ENTITY_SEED and never re-seeded, taking
+#            ENTITY_OPERANDS steps per sample (operands 1, 2 and 3 in that
+#            order, each reduced to its width, an operand the entity does not
+#            have reduced to zero), through the cases in canonical order.
+#
+# The seed, the sampling policy and the case order are the bench's; they are
+# mirrored here, not shared, so a slip in either copy shows up in the bench.
+# ===========================================================================
+
+WIDE_ENTITY_FILE = GATE_DIR / "wide_entity_vectors.txt"
+
+# The bench's C_SEED, C_SAMPLES, C_WARMUP and C_OPERANDS. The file header must
+# restate the seed exactly once; the bench rejects a missing statement, a
+# second one, and any other value.
+ENTITY_SEED = 0xD1B54A32D192ED03
+ENTITY_SAMPLES = 32
+ENTITY_WARMUP = 8
+ENTITY_OPERANDS = 3
+
+# The entities, numbered in the bench's canonical order.
+E_ADD_SUB, E_FORMAT, E_MULT, E_MULT_ADD = 0, 1, 2, 3
+ENTITY_KIND_NAME = {E_ADD_SUB: "add_sub", E_FORMAT: "format", E_MULT: "mult",
+                    E_MULT_ADD: "mult_add"}
+
+
+class WideCase(NamedTuple):
+    """One instance of tb_wide_entities. The field order is the canonical
+    order's key; a field the entity does not have is zero."""
+    entity: int
+    aw: int
+    abp: int
+    at: int
+    bw: int
+    bbp: int
+    bt: int
+    cw: int
+    cbp: int
+    nw: int
+    nbp: int
+    nt: int
+    rnd: int
+    ovf: int
+    direction: int
+
+
+# The two Q1.31 x Q1.31 -> Q1.31 pairs on which a float64 product is off by
+# one LSB from exact arithmetic: (edge id, name, operand 1, operand 2).
+Q131_PAIRS = [
+    (36, "q131_trunc_pair", 1501030296, 226166666),
+    (37, "q131_round_pair", 1073754169, 2122434021),
+]
+
+ENTITY_CORNER_NAMES = WIDE_EDGE_NAMES[:6]
+
+
+def wide_entity_cases() -> list[WideCase]:
+    """The bench's cases, in its canonical order."""
+    cases = []
+    # add_sub (54,4) +/- (54,4) -> (54,2): every signedness and rounding mode,
+    # both directions. The entity has no overflow generic and wraps.
+    for arith in ALL_ARITHS:
+        for rnd in ALL_ROUNDS:
+            for direction in (ADD, SUB):
+                cases.append(WideCase(E_ADD_SUB, 54, 4, arith, 54, 4, arith, 0, 0,
+                                      54, 2, arith, rnd, WRAP, direction))
+    # format on the wide geometries: every signedness, rounding mode and
+    # overflow mode.
+    for _label, ow, obp, nw, nbp in WIDE_GEOMETRIES:
+        for arith in ALL_ARITHS:
+            for rnd in ALL_ROUNDS:
+                for ovf in ALL_OVFS:
+                    cases.append(WideCase(E_FORMAT, ow, obp, arith, 0, 0, 0, 0, 0,
+                                          nw, nbp, arith, rnd, ovf, 0))
+    # mult (30,28) x (30,28): every pair of operand signednesses, the result
+    # signed unless both are unsigned; -> (32,28) truncated and rounded, each
+    # with both overflow modes, and -> (60,56), the exact product.
+    for at in ALL_ARITHS:
+        for bt in ALL_ARITHS:
+            nt = UNSIGNED if (at == UNSIGNED and bt == UNSIGNED) else SIGNED
+            for rnd in (TRUNC_BITS, ROUND_EVEN):
+                for ovf in ALL_OVFS:
+                    cases.append(WideCase(E_MULT, 30, 28, at, 30, 28, bt, 0, 0,
+                                          32, 28, nt, rnd, ovf, 0))
+            cases.append(WideCase(E_MULT, 30, 28, at, 30, 28, bt, 0, 0,
+                                  60, 56, nt, TRUNC_BITS, WRAP, 0))
+    # mult Q1.31 x Q1.31 -> Q1.31, signed, truncated and rounded, each with both
+    # overflow modes.
+    for rnd in (TRUNC_BITS, ROUND_EVEN):
+        for ovf in ALL_OVFS:
+            cases.append(WideCase(E_MULT, 32, 31, SIGNED, 32, 31, SIGNED, 0, 0,
+                                  32, 31, SIGNED, rnd, ovf, 0))
+    # mult_add (32,31) x (32,31) +/- (64,62) -> (32,31), signed, rounded and
+    # saturated: a 64-bit product and a 65-bit sum.
+    for direction in (ADD, SUB):
+        cases.append(WideCase(E_MULT_ADD, 32, 31, SIGNED, 32, 31, SIGNED, 64, 62,
+                              32, 31, SIGNED, ROUND_EVEN, SATURATE, direction))
+    if any(a >= b for a, b in zip(cases, cases[1:])):
+        raise SystemExit("wide_entity_cases() must list the cases in strictly increasing "
+                         "canonical order, as tb_wide_entities requires")
+    return cases
+
+
+def entity_corner(width: int, corner: int) -> int:
+    """Mirrors f_corner in tb_wide_pkg: the six patterns of any width."""
+    return {
+        0: 0,
+        1: 1,
+        2: (1 << width) - 1,
+        3: 1 << (width - 1),
+        4: (1 << (width - 1)) - 1,
+        5: (1 << (width - 1)) | 1,
+    }[corner]
+
+
+def wide_entity_edges(case: WideCase) -> list[tuple[int, int, int, int]]:
+    """(edge id, operand 1, operand 2, operand 3) for every edge of the case,
+    in edge id order. Mirrors f_case_edge_applies and f_case_edge in the bench."""
+    if case.entity == E_FORMAT:
+        return [(edge_id, value, 0, 0)
+                for edge_id, value in wide_edges(case.aw, case.abp, case.nw, case.nbp)]
+    if case.entity == E_MULT_ADD:
+        return [(i * 36 + j * 6 + k, entity_corner(case.aw, i), entity_corner(case.bw, j),
+                 entity_corner(case.cw, k))
+                for i in range(6) for j in range(6) for k in range(6)]
+    edges = [(i * 6 + j, entity_corner(case.aw, i), entity_corner(case.bw, j), 0)
+             for i in range(6) for j in range(6)]
+    if case.entity == E_MULT and (case.aw, case.abp, case.bw, case.bbp) == (32, 31, 32, 31):
+        edges += [(edge_id, a, b, 0) for edge_id, _name, a, b in Q131_PAIRS]
+    if case.entity == E_ADD_SUB:
+        ties = dict(wide_edges(case.aw, case.abp, case.nw, case.nbp))
+        edges += [(30 + tie, ties[tie], 0, 0) for tie in range(6, 14) if tie in ties]
+    return edges
+
+
+def wide_entity_expectation(case: WideCase, a: int, b: int, c: int) -> int:
+    if case.entity == E_FORMAT:
+        bits = quantize(bits_of(a, case.aw), case.aw, case.abp, case.at,
+                        case.nw, case.nbp, case.nt, case.rnd, case.ovf)
+    elif case.entity == E_MULT:
+        bits = mult(bits_of(a, case.aw), bits_of(b, case.bw),
+                    case.aw, case.abp, case.at, case.bw, case.bbp, case.bt,
+                    case.nw, case.nbp, case.nt, case.rnd, case.ovf)
+    elif case.entity == E_ADD_SUB:
+        bits = add_sub(bits_of(a, case.aw), bits_of(b, case.bw),
+                       case.aw, case.abp, case.bw, case.bbp, case.at,
+                       case.nw, case.nbp, case.nt, case.rnd, case.direction)
+    else:
+        bits = mult_add(bits_of(a, case.aw), bits_of(b, case.bw), bits_of(c, case.cw),
+                        case.aw, case.abp, case.bw, case.bbp, case.cw, case.cbp,
+                        case.at, case.nw, case.nbp, case.nt, case.rnd, case.ovf,
+                        case.direction)
+    return int(bits, 2)
+
+
+def build_wide_entity_vectors():
+    rows = []
+    tally = []
+    stream = wide_stream(ENTITY_SEED, ENTITY_WARMUP)
+    for index, case in enumerate(wide_entity_cases()):
+        before = len(rows)
+        masks = ((1 << case.aw) - 1, (1 << case.bw) - 1, (1 << case.cw) - 1)
+        inputs = [(0, edge_id, a, b, c) for edge_id, a, b, c in wide_entity_edges(case)]
+        n_edges = len(inputs)
+        for k in range(ENTITY_SAMPLES):
+            a, b, c = (next(stream) & mask for mask in masks)
+            inputs.append((1, k, a, b, c))
+        for kind, edge_or_sample, a, b, c in inputs:
+            rows.append((index, kind, edge_or_sample, a, b, c,
+                         wide_entity_expectation(case, a, b, c)))
+        tally.append((case, n_edges, len(rows) - before))
+    return rows, tally
+
+
+def render_wide_entity_file(rows, tally) -> str:
+    per_entity = {}
+    for case, _n_edges, count in tally:
+        cases_seen, rows_seen = per_entity.get(case.entity, (0, 0))
+        per_entity[case.entity] = (cases_seen + 1, rows_seen + count)
+    head = [
+        "# SPDX-License-Identifier: Apache-2.0",
+        "# Copyright 2026 LogiMentor",
+        "#",
+        "# Expected values for the quantizing entities at widths up to 64 bits,",
+        "# replayed by sim/generic_domain/tb_wide_entities.vhd.",
+        "#",
+        "# GENERATED FILE - do not edit by hand.",
+        "#",
+        "# HOW THESE WERE PRODUCED",
+        "#   Every expected value is emitted by scripts/gen_format_vectors.py through",
+        "#   the same two independent references as f_lm_quantize_vectors.txt, and",
+        "#   only if both agree. The generator imports nothing from src/, model/ or js/.",
+        "#",
+        "#   Regenerate:      python scripts/gen_format_vectors.py",
+        "#   Verify committed: python scripts/gen_format_vectors.py --check",
+        "#",
+        "# COVERAGE",
+        "#   One case is one instance of the testbench, with its generics fixed. The",
+        "#   testbench lists its cases and their canonical order itself; this file",
+        "#   declares them in that order. Each case carries two kinds of input:",
+        "#     edges    every edge the testbench computes for the case: the wide",
+        "#              catalogue for format; every pairing, or for mult_add every",
+        "#              triple, of the operand corners zero, one, all ones, the MSB",
+        "#              alone, the signed maximum, and MSB and LSB, for the others;",
+        "#              the two Q1.31 reproducer pairs for the Q1.31 mult cases; and",
+        "#              the ties in the dropped bits, on the first operand, for",
+        "#              add_sub;",
+        f"#     samples  {ENTITY_SAMPLES} per case from one plain xorshift64 stream (x ^= x << 13;",
+        "#              x ^= x >> 7; x ^= x << 17, all modulo 2**64) for the whole",
+        "#              file, seeded from the testbench's own seed and never",
+        f"#              re-seeded: it runs {ENTITY_WARMUP} steps, then takes {ENTITY_OPERANDS} steps per sample,",
+        "#              operands 1, 2 and 3 in that order, each reduced to its width",
+        "#              (an operand the entity does not have is zero), through the",
+        "#              cases in canonical order.",
+        "#   The testbench computes the edges and draws the samples itself and",
+        "#   requires both, so this file supplies expected values only. The seed,",
+        "#   the sampling policy and the case order are the testbench's, not this",
+        "#   file's. It also requires the rows of each case in canonical order",
+        "#   (kind, index), and exactly the row count that implies.",
+        "#",
+    ]
+    for entity in sorted(per_entity):
+        n_cases, n_rows = per_entity[entity]
+        head.append(f"#     {ENTITY_KIND_NAME[entity]:9s} {n_cases:4d} cases  {n_rows:6d} rows")
+    head += [
+        "#",
+        "# FORMAT",
+        "#   Lines beginning with '#!' are manifest directives:",
+        "#     #! 0 <total>    expected number of vectors",
+        "#     #! 1 <case> <entity> <aw> <abp> <at> <bw> <bbp> <bt> <cw> <cbp>",
+        "#          <nw> <nbp> <nt> <rounding> <overflow> <direction> <n>",
+        "#                     one case and its expected row count, in canonical",
+        "#                     order: case is its position, entity 0 add_sub,",
+        "#                     1 format, 2 mult, 3 mult_add; a, b and c are the",
+        "#                     operands and n the result, as width, binary point",
+        "#                     and signedness; a field the entity lacks is zero",
+        "#     #! 2 <seed>     the testbench's sample seed, restated for readers",
+        "#                     exactly once; a missing statement or any other",
+        "#                     value fails",
+        "#   Other lines beginning with '#' are prose. Every remaining line is one",
+        "#   vector:",
+        "#     case kind index operand1 operand2 operand3 expected",
+        "#   where kind is 0 for an edge (index = edge id) and 1 for a sample",
+        "#   (index = sample number), and the operands and the expected result are",
+        "#   bit patterns as 16 hex digits.",
+        "#",
+        f"#! 2 {ENTITY_SEED:016X}",
+        f"#! 0 {len(rows)}",
+    ]
+    for index, (case, _n_edges, count) in enumerate(tally):
+        head.append(f"#! 1 {index} " + " ".join(str(field) for field in case) + f" {count}")
+    body = [f"{row[0]} {row[1]} {row[2]} {row[3]:016X} {row[4]:016X} {row[5]:016X} {row[6]:016X}"
             for row in rows]
     return "\n".join(head + body) + "\n"
 
@@ -1104,6 +1385,8 @@ def main() -> int:
     vector_text = render_vector_file(rows, tally)
     wide_rows, wide_tally = build_wide_vectors()
     wide_text = render_wide_file(wide_rows, wide_tally)
+    entity_rows, entity_tally = build_wide_entity_vectors()
+    wide_entity_text = render_wide_entity_file(entity_rows, entity_tally)
     entity_text = render_entity_tb()
 
     if _DISAGREEMENTS:
@@ -1118,7 +1401,7 @@ def main() -> int:
         return 0
 
     targets = [(VECTOR_FILE, vector_text), (WIDE_VECTOR_FILE, wide_text),
-               (ENTITY_TB_FILE, entity_text)]
+               (WIDE_ENTITY_FILE, wide_entity_text), (ENTITY_TB_FILE, entity_text)]
 
     if args.check:
         failed = False
@@ -1137,7 +1420,8 @@ def main() -> int:
             return 1
         print(f"format expectations up to date: {len(rows)} vectors over "
               f"{len(VECTOR_GEOMETRIES)} geometries, {len(wide_rows)} wide vectors over "
-              f"{len(WIDE_GEOMETRIES)} geometries and "
+              f"{len(WIDE_GEOMETRIES)} geometries, {len(entity_rows)} wide entity vectors "
+              f"over {len(entity_tally)} cases and "
               f"{sum(len(c['values']) for c in ENTITY_CASES)} entity checks, "
               f"{_AGREED} expectations each computed twice with no disagreement")
         return 0
@@ -1147,7 +1431,8 @@ def main() -> int:
         path.write_bytes(text.encode("utf-8"))
         print(f"wrote {path.relative_to(ROOT).as_posix()}")
     print(f"{len(rows)} vectors over {len(VECTOR_GEOMETRIES)} geometries, "
-          f"{len(wide_rows)} wide vectors over {len(WIDE_GEOMETRIES)} geometries and "
+          f"{len(wide_rows)} wide vectors over {len(WIDE_GEOMETRIES)} geometries, "
+          f"{len(entity_rows)} wide entity vectors over {len(entity_tally)} cases and "
           f"{sum(len(c['values']) for c in ENTITY_CASES)} entity checks; "
           f"{_AGREED} expectations each computed twice with no disagreement")
     return 0

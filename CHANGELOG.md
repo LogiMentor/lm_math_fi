@@ -60,6 +60,27 @@
   requires the provenance check to name the narrow vector file, M6 and D4
   reject a run in which any other check also fails, and M6 and D1-D4 are
   cross-judged.
+- `sim/generic_domain/tb_wide_entities.vhd`, a positive unit of the
+  generic-domain gate, and `sim/generic_domain/wide_entity_vectors.txt`, its
+  expectations, written by `scripts/gen_format_vectors.py` through the same two
+  references and covered by its `--check`. The bench instantiates
+  `lm_math_fi_add_sub`, `lm_math_fi_format`, `lm_math_fi_mult` and
+  `lm_math_fi_mult_add` once for each case of a list it owns, 278 in all, at
+  widths up to 64 bits: among them a 60-bit product, mixed operand
+  signedness, a 64-bit addend, and Q1.31 x Q1.31 -> Q1.31 with the two
+  pairs on which a float64 product is one LSB off exact arithmetic as named
+  edges. It states the same four kinds of requirement as
+  `tb_quantize_wide_vectors`, under the same policies: edges it computes,
+  samples from its own seed, which the file states exactly once, a canonical
+  case order it owns, and fields of exactly 16 hex digits.
+- `sim/generic_domain/tb_wide_pkg.vhd`, the edge catalogue, xorshift64, mode
+  domains and field reader that the two wide benches share.
+  `tb_quantize_wide_vectors` now takes them from there.
+- Mutations D5-D7 prove the entity bench, as D2-D4 prove the quantize bench.
+  D5 drops one Q1.31 pair from one case and D6 draws the samples from a seed
+  other than the bench's, each with the files regenerated, and D7 edits one
+  expectation by hand. D1 now requires the MISMATCH from both wide benches.
+  D5-D7 are cross-judged.
 
 ### Changed
 
