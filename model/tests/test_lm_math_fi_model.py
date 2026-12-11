@@ -187,7 +187,8 @@ class ExactModelTest(unittest.TestCase):
     def test_invalid_based_digits(self) -> None:
         for literal, fmt in (("0b2", FiFormat(1, 0)), ("0b2", FiFormat(8, 0)),
                              ("0b2", FiFormat(8, 2, False)), ("0b12", FiFormat(8, 0)),
-                             ("0b1.2", FiFormat(8, 2)), ("0xG", FiFormat(8, 0))):
+                             ("0b1.2", FiFormat(8, 2)), ("0b1b", FiFormat(8, 0)),
+                             ("0b10b1", FiFormat(8, 2)), ("0xG", FiFormat(8, 0))):
             with self.subTest(literal=literal, fmt=fmt), self.assertRaises(ValueError):
                 fi(literal, fmt)
 

@@ -391,7 +391,7 @@ def _binary_integer(literal: str, signed: bool, width: int) -> int:
     """A binary literal as an integer of the given width. A literal shorter
     than the width is extended with its first digit when signed and with zeros
     when unsigned; a longer one is rejected. A leading '-' negates the result."""
-    digits = literal.replace("0b", "b").replace("b", "").replace(" ", "").replace("+", "")
+    digits = literal.replace("0b", "b", 1).replace("b", "", 1).replace(" ", "").replace("+", "")
     if not digits:
         raise ValueError(f"binary literal {literal!r} has no digits")
     if "j" in digits:
