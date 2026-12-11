@@ -66,7 +66,15 @@ once, with the bench's value. The order of the geometries is canonical and
 owned by the bench, strictly increasing (old_w, old_bp, new_w, new_bp): the
 stream gives its blocks to the geometries in that order, and a file that
 declares its geometries in any other order fails, so it cannot choose which
-block a geometry receives; every entity's latency is measured at pipeline
+block a geometry receives; the four quantizing entities are replayed at widths
+up to 64 bits as well, one instance for each case of a list that their bench,
+`tb_wide_entities`, owns, under the same policy: the bench computes each
+case's edges, among them the two Q1.31 x Q1.31 pairs on which a float64
+product is one LSB off exact arithmetic, draws the samples from its own seed,
+which the file must restate exactly once, and owns the order of the cases, in
+which the file must declare every one of them, each at its position; the
+catalogue, the stream, the domains and the field reader the two wide benches
+share are in `tb_wide_pkg`; every entity's latency is measured at pipeline
 depths 0 to 3 and compared with its latency function and with the documented
 latency table, and each architecture is checked in source to take its
 `C_LATENCY` from that function; and every negative testbench is run once with
@@ -192,10 +200,20 @@ into synthesis.
 
 ## Known Limits
 
-The regression is not exhaustive. Apart from the seeded samples in the wide
-`f_lm_quantize` vectors, which the bench regenerates and checks like every
-other input, it does not include random stimulus. It does not include formal
-proofs or coverage collection.
+The regression is not exhaustive. Apart from the seeded samples in the two
+wide vector files, which their benches regenerate and check like every other
+input, it does not include random stimulus. It does not include formal proofs
+or coverage collection.
+
+The wide entity cases are a fixed list, not a sweep. `tb_wide_entities` takes
+every signedness, rounding mode and overflow mode the package accepts for
+`lm_math_fi_format` and `lm_math_fi_add_sub`, but `lm_math_fi_mult` only
+truncates and rounds (`C_LM_TRUNC`, `C_LM_ROUND`), on three geometries, and
+`lm_math_fi_mult_add` only rounds and saturates, on one; other configurations
+of those two are checked only at narrow widths. The bench checks values, not
+latency: it holds each row for the entity's latency function plus two clocks,
+so a pipeline up to two stages deeper than its function still passes it, and
+`tb_latency` is what catches one.
 
 No reset behavior is verified because the RTL has no reset ports. Pipeline
 contents before the first valid sample are unspecified; integrations that need

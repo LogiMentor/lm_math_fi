@@ -78,7 +78,10 @@ What the committed regression actually exercises is much smaller than either.
 widths from 1 to 8, where every input value of every geometry can be
 enumerated. It is also checked at sources and destinations up to 64 bits wide,
 on six geometries, with named edge patterns and seeded samples instead of
-enumeration; one of them drops 40 fraction bits. Run
+enumeration; one of them drops 40 fraction bits. The four quantizing entities
+are checked at widths up to 64 bits too, on a fixed list of cases that includes
+a 60-bit product, a 64-bit addend and the two Q1.31 x Q1.31 pairs on which a
+float64 product is one LSB off exact arithmetic. Run
 `python scripts/gen_format_vectors.py --coverage` for the current figures of
 the exhaustive set.
 
