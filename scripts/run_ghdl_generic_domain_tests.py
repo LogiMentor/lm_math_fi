@@ -84,6 +84,7 @@ SRC_FILES = [
 # Support packages the gate testbenches depend on, compiled before them.
 SUPPORT_FILES = [
     "sim/tb/tb_lm_math_fi_test_pkg.vhd",
+    "sim/generic_domain/tb_wide_pkg.vhd",
 ]
 
 # Units elaborated once and then run many times with different -g overrides.
