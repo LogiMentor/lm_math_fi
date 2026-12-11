@@ -100,6 +100,7 @@ WIDE_VECTORS = "sim/generic_domain/f_lm_quantize_wide_vectors.txt"
 WIDE_ENTITY_VECTORS = "sim/generic_domain/wide_entity_vectors.txt"
 ENTITY_TB = "sim/generic_domain/tb_degenerate_formats.vhd"
 MODEL = "model/lm_math_fi_model/__init__.py"
+MODEL_CROSSCHECK = "model/tests/test_fxpmath_crosscheck.py"
 JS_PORT = "js/lm_math_fi.mjs"
 JS_TEST = "js/test/golden.test.mjs"
 SRC_PKG = "src/lm_math_fi_pkg.vhd"
@@ -110,7 +111,7 @@ README = "README.md"
 # not listed, so a new mutation cannot leave a tracked file modified behind it.
 TOUCHED = [RUNNER, GEN, TB_DELAY, TB_FORMAT, SRC_DELAY, SRC_FORMAT, SRC_ADD_SUB,
            SRC_MULT, SRC_MULT_ADD, VECTORS, ENTITY_TB, MODEL, JS_PORT, SRC_PKG,
-           README, WIDE_VECTORS, WIDE_ENTITY_VECTORS]
+           README, WIDE_VECTORS, WIDE_ENTITY_VECTORS, MODEL_CROSSCHECK]
 
 # The gates a mutation can target, in the order their baselines run. Each is
 # the command CI runs for that gate, with one exception: the JavaScript replay
@@ -421,6 +422,31 @@ def m13_model_trunc_zero_floors() -> None:
           '    "trunc_zero": "floor",')
 
 
+def a1_narrowing_through_float64() -> None:
+    """The model narrows a value through float64 again, as 0.1.0 did: the raw
+    value times 2**delta as a double, then rounded."""
+    _edit(MODEL,
+          "            candidate = _round(self.raw_signed, 1 << -delta, method)\n",
+          "            candidate = _round(*Fraction(float(self.raw_signed) * 2.0 ** delta)"
+          ".as_integer_ratio(),\n"
+          "                               method)\n")
+
+
+def a2_crosscheck_domain_widened() -> None:
+    """The fxpmath cross-check claims a domain one bit wider than fxpmath's
+    exact one."""
+    _edit(MODEL_CROSSCHECK,
+          "EXACT_DOMAIN_WIDTH = 53\n",
+          "EXACT_DOMAIN_WIDTH = 54\n")
+
+
+def a3_saturate_upper_bound_off_by_one() -> None:
+    """The model saturates one below the format's largest value."""
+    _edit(MODEL,
+          "        return min(max(candidate, _low(fmt)), _high(fmt))\n",
+          "        return min(max(candidate, _low(fmt)), _high(fmt) - 1)\n")
+
+
 def m14_js_round_even_ties_up() -> None:
     """The JavaScript port resolves every nearest-even tie upwards, so a tie
     whose lower neighbour is even comes out one LSB high."""
@@ -528,6 +554,11 @@ ENTITY_ORDER_NOTE = (r"tb_wide_entities: (W4 fails|.*does not follow its predece
                      r"|.* rows, but \d+ edges|.* rows but \d+ were present)")
 # Every diagnostic tb_wide_entities attributes to a line of the file.
 ENTITY_LINE_DIAGNOSTIC = r"tb_wide_entities: line \d+: "
+
+
+def python_failures_other_than(*tests: str) -> str:
+    """A unittest FAIL line for any test but the named ones."""
+    return r"^FAIL: (?!(?:" + "|".join(tests) + r") \()"
 
 
 def provenance_fails(rel: str) -> str:
@@ -754,16 +785,26 @@ GATE_MUTATIONS = [
              Judge(require=(r"tb_lm_math_fi_test_pkg\.vhd:\d+:\d+:@[^:]+:\(assertion failure\): "
                             r"clock enable holds delay line expected=0x1 actual=0x2$",))),
     # unittest names the failing test on its FAIL: line. The judge requires
-    # that line for this test in full, the assertion that test makes about the
-    # result, and that no other test failed or errored.
+    # that line for this test in full and the assertion that test makes about
+    # the result. The agreement tests against the generator's references and
+    # the fxpmath cross-check see the same fault: the judge requires the
+    # narrow agreement test to name a trunc_zero geometry first, allows those
+    # four tests and no other, and forbids any test erroring.
     Mutation("M13", "the Python model maps trunc_zero to floor",
              "python-model", m13_model_trunc_zero_floors,
              [("test_truncate_toward_zero", "FAIL:")],
              Judge(require=(r"^FAIL: test_truncate_toward_zero \(test_lm_math_fi_model\.FiModelTest"
                             r"\.test_truncate_toward_zero\)$",
                             r"^AssertionError: '11011' != '11100'$",
-                            r"^FAILED \(failures=1\)$"),
-                   forbid=(r"^ERROR: ",))),
+                            r"^AssertionError: .169 of 16704 narrow f_lm_quantize vectors disagree, "
+                            r"in 24 geometries; the first is \(6,2\)->\(4,1\) S->U "
+                            r"rounding=trunc_zero overflow=wrap\\n",
+                            r"^FAILED \(failures=5\)$"),
+                   forbid=(r"^ERROR: ",
+                           python_failures_other_than(
+                               "test_truncate_toward_zero", "test_narrow_geometries_in_full",
+                               "test_wide_geometries", "test_wide_entity_cases",
+                               "test_seeded_sample_inside_the_domain")))),
     # TAP names the failing test on its "not ok" line, matched with the test's
     # full name. The judge requires the replay to report vector #354 by id - a
     # tie at +0.5 that nearest-even must round to the even 0 - and the
@@ -951,6 +992,68 @@ GATE_MUTATIONS = [
                    forbid=(provenance_fails(VECTORS), provenance_fails(WIDE_VECTORS),
                            other_generator_errors(WIDE_ENTITY_VECTORS), ENTITY_LINE_DIAGNOSTIC,
                            r"^\s*- (?!scripts/gen_format_vectors\.py: |tb_wide_entities: )"))),
+    # Narrowing through float64 is exact up to 2**53, so the narrow agreement
+    # tests pass and the wide ones fail. The judge requires the two Q1.31 unit
+    # tests to fail with the float64 result, one LSB high, and both wide
+    # agreement tests to name their first geometry, the 54-bit one; it allows
+    # the 54-bit unit test and the three pinned cross-check cases, which see
+    # the same fault, and no other test.
+    Mutation("A1", "the model narrows through float64 again",
+             "python-model", a1_narrowing_through_float64,
+             [("test_q1_31_product_truncated_exactly", "FAIL:")],
+             Judge(require=(r"^FAIL: test_q1_31_product_truncated_exactly \(",
+                            r"^AssertionError: 158084099 != 158084098$",
+                            r"^FAIL: test_q1_31_product_rounded_exactly \(",
+                            r"^AssertionError: 1061229212 != 1061229211$",
+                            r"^AssertionError: .169 of 20520 wide f_lm_quantize vectors disagree, "
+                            r"in 68 geometries; the first is \(54,4\)->\(54,2\) U->U "
+                            r"rounding=trunc_bits overflow=saturate\\n",
+                            r"^AssertionError: .318 of 15132 wide entity vectors disagree, in 70 "
+                            r"geometries; the first is case 0 add_sub \(54,4\)U ",
+                            r"^FAILED \(failures=8\)$"),
+                   forbid=(r"^ERROR: ",
+                           python_failures_other_than(
+                               "test_q1_31_product_truncated_exactly",
+                               "test_q1_31_product_rounded_exactly",
+                               "test_54_bit_value_kept_and_narrowed_exactly",
+                               "test_wide_geometries", "test_wide_entity_cases",
+                               "test_pinned_54_4_boundary", "test_pinned_q1_31_trunc_pair",
+                               "test_pinned_q1_31_round_pair")))),
+    # A 54-bit format is now inside the claimed domain. The 54/4 boundary case
+    # is pinned as lying outside it, and must say so; nothing else may fail.
+    Mutation("A2", "the fxpmath cross-check domain is widened to 54 bits",
+             "python-model", a2_crosscheck_domain_widened,
+             [("test_pinned_54_4_boundary", "FAIL:")],
+             Judge(require=(r"^FAIL: test_pinned_54_4_boundary \(test_fxpmath_crosscheck\."
+                            r"FxpmathCrossCheckTest\.test_pinned_54_4_boundary\)$",
+                            r"^AssertionError: True is not false : this pinned disagreement lies "
+                            r"inside the stated domain$",
+                            r"^FAILED \(failures=1\)$"),
+                   forbid=(r"^ERROR: ",))),
+    # Every saturating result at the top of its range comes out one low. The
+    # judge requires the narrow agreement test to name the first geometry that
+    # disagrees, with the input, and the unit test that saturates an unsigned
+    # value into a signed format; it allows the other agreement tests, the
+    # cross-check sample and the unit test that saturates beyond 64 bits, and
+    # no other test.
+    Mutation("A3", "the model's saturate upper bound is off by one",
+             "python-model", a3_saturate_upper_bound_off_by_one,
+             [("test_narrow_geometries_in_full", "FAIL:")],
+             Judge(require=(r"^AssertionError: .2702 of 16704 narrow f_lm_quantize vectors "
+                            r"disagree, in 262 geometries; the first is \(6,2\)->\(4,1\) U->S "
+                            r"rounding=ceil overflow=saturate\\ngeometry \(6,2\)->\(4,1\) U->S "
+                            r"rounding=ceil overflow=saturate input 001101: model 0110, RefA 0111, "
+                            r"RefB 0111\\n",
+                            r"^FAIL: test_unsigned_to_signed_saturation \(",
+                            r"^AssertionError: '0110' != '0111'$",
+                            r"^FAILED \(failures=7\)$"),
+                   forbid=(r"^ERROR: ",
+                           python_failures_other_than(
+                               "test_narrow_geometries_in_full", "test_narrow_entity_cases",
+                               "test_wide_geometries", "test_wide_entity_cases",
+                               "test_seeded_sample_inside_the_domain",
+                               "test_values_beyond_64_bits_are_values",
+                               "test_unsigned_to_signed_saturation")))),
 ]
 
 
@@ -1200,7 +1303,7 @@ VECTOR_MUTATIONS = [
 # The mutations that fail the same check and are told apart only by what the
 # check says about them. Each one's judge is fed every one of these outputs.
 CROSS_JUDGED = ["V6", "V7", "M11", "E1", "E3", "M6", "D1", "D2", "D3", "D4",
-                "D5", "D6", "D7"]
+                "D5", "D6", "D7", "A1", "A2", "A3"]
 
 
 # ---------------------------------------------------------------------------
