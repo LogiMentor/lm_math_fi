@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation, localcontext
 from fractions import Fraction
 import pathlib
 import subprocess
@@ -128,6 +128,16 @@ class ExactModelTest(unittest.TestCase):
         self.assertEqual(fi("0.50000000000000001", FiFormat(8, 0, True), rounding="round").raw_signed, 1)
         self.assertEqual(fi("0.99999999999999999", FiFormat(8, 0, False), rounding="floor").raw_signed, 0)
 
+    def test_decimal_exponent_range(self) -> None:
+        for fmt in (FiFormat(8, 0), FiFormat(8, 2)):
+            for exponent in ("9223372036854775808", "-9223372036854775808", "10000000", "-10000000"):
+                with self.subTest(fmt=fmt, exponent=exponent), localcontext() as context:
+                    context.traps[InvalidOperation] = False
+                    self.assertEqual(fi("0.0e" + exponent, fmt).raw_signed, 0)
+                    self.assertEqual(fi("-0.00E" + exponent, fmt).raw_signed, 0)
+                    with self.assertRaisesRegex(ValueError, "decimal exponent"):
+                        fi("1.0e" + exponent, fmt)
+
     def test_float_is_the_exact_value_of_the_double(self) -> None:
         fmt = FiFormat(64, 60, True)
 
@@ -149,10 +159,11 @@ class ExactModelTest(unittest.TestCase):
         self.assertEqual(add(raw(2**69, wide), raw(2**69 + 5, wide), FiFormat(32, 0, False)).raw_signed, 5)
 
     def test_non_finite_inputs_raise_overflow_error(self) -> None:
-        fmt = FiFormat(8, 2, True)
-        for value in (float("inf"), float("-inf"), float("nan"), Decimal("NaN"), "nan", "-inf"):
-            with self.subTest(value=value), self.assertRaises(OverflowError):
-                fi(value, fmt)
+        for fmt in (FiFormat(8, 0), FiFormat(8, 2)):
+            for value in (float("inf"), float("-inf"), float("nan"), Decimal("NaN"),
+                          "inf", "-InF", "+INF", " +Infinity ", "nan", "+NaN", "-nAn"):
+                with self.subTest(value=value, fmt=fmt), self.assertRaises(OverflowError):
+                    fi(value, fmt)
 
     def test_signed_one_bit_values(self) -> None:
         self.assertEqual(bits("1", FiFormat(1, 0, True)).raw_signed, -1)
@@ -169,14 +180,54 @@ class ExactModelTest(unittest.TestCase):
         self.assertEqual(fi(" 1_0.5 ", FiFormat(8, 1, True)).raw_signed, 21)
         for literal, fmt in (("1e3", FiFormat(16, 0, True)), ("3/4", FiFormat(8, 2, True)),
                              ("0b_101", FiFormat(5, 0, True)), ("0x1.8", FiFormat(8, 1, False)),
-                             ("0b11111", FiFormat(4, 0, False)), ("inf", FiFormat(8, 0, True))):
+                             ("0b11111", FiFormat(4, 0, False)), ("+-inf", FiFormat(8, 2))):
             with self.subTest(literal=literal), self.assertRaises(ValueError):
                 fi(literal, fmt)
 
+    def test_invalid_based_digits(self) -> None:
+        for literal, fmt in (("0b2", FiFormat(1, 0)), ("0b2", FiFormat(8, 0)),
+                             ("0b2", FiFormat(8, 2, False)), ("0b12", FiFormat(8, 0)),
+                             ("0b1.2", FiFormat(8, 2)), ("0xG", FiFormat(8, 0))):
+            with self.subTest(literal=literal, fmt=fmt), self.assertRaises(ValueError):
+                fi(literal, fmt)
+
     def test_unsupported_inputs_are_rejected(self) -> None:
-        for value in (True, "0b", "0b1j", 1j, None):
+        for value in ("0b", "0b1j", "0b-", "b-", 1j, None):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 fi(value, FiFormat(4, 0, False))
+
+    def test_bool_is_rejected_by_all_constructors(self) -> None:
+        for constructor in (fi, raw, bits):
+            for value in (False, True):
+                with self.subTest(constructor=constructor, value=value), self.assertRaises(ValueError):
+                    constructor(value, FiFormat(4, 0, False))
+
+    def test_integer_index_protocol(self) -> None:
+        class IndexOnly:
+            def __index__(self):
+                return 2**64 + 1
+
+        fmt = FiFormat(66, 0, False)
+        self.assertEqual(fi(IndexOnly(), fmt).raw_signed, 2**64 + 1)
+        self.assertEqual(raw(IndexOnly(), fmt).raw_signed, 2**64 + 1)
+
+    def test_numpy_scalars_when_available(self) -> None:
+        try:
+            import numpy as np
+        except ModuleNotFoundError:
+            self.skipTest("numpy is not installed")
+        fractional = FiFormat(32, 27, False)
+        self.assertEqual(fi(np.float32(0.1), fractional).raw_signed, 13421773)
+        self.assertNotEqual(fi(np.float32(0.1), fractional), fi("0.1", fractional))
+        integer = FiFormat(65, 0, False)
+        for constructor in (fi, raw):
+            self.assertEqual(constructor(np.uint64(2**63 + 1), integer).raw_signed, 2**63 + 1)
+            self.assertEqual(constructor(np.int64(-7), FiFormat(8, 0)).raw_signed, -7)
+        for constructor in (fi, raw, bits):
+            with self.assertRaises(ValueError):
+                constructor(np.bool_(True), integer)
+        with self.assertRaises(OverflowError):
+            fi(np.float32("inf"), fractional)
 
     def test_value_holds_only_its_raw_integer_and_format(self) -> None:
         value = fi(1.25, FiFormat(6, 2, True))

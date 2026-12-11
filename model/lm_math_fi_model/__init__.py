@@ -20,19 +20,19 @@ width:
 * a non-finite input (infinity or NaN, as a float, a Decimal or a string)
   raises ``OverflowError``; nothing else depends on a 64-bit range.
 
-The rounding and overflow keys, the string-literal grammar and the formats
-that ``+``, ``-`` and ``*`` grow into are those of the 0.1.0 model, which
-wrapped fxpmath 0.4.10; only the precision differs. The model imports nothing
-outside the standard library.
+The rounding and overflow keys and the formats that ``+``, ``-`` and ``*``
+grow into are those of the 0.1.0 model, which wrapped fxpmath 0.4.10.
+The model imports nothing outside the standard library.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from decimal import Decimal
+from decimal import Context, Decimal, InvalidOperation
 from fractions import Fraction
 import math
 import numbers
+from operator import index
 from typing import Any
 
 
@@ -64,6 +64,9 @@ OVERFLOW_MAP = {
     "wrap": "wrap",
     "saturate": "saturate",
 }
+
+_MAX_DECIMAL_POWER = 1_000_000
+_NONFINITE_STRINGS = {"inf", "infinity", "nan"}
 
 
 @dataclass(frozen=True)
@@ -114,6 +117,8 @@ class FiValue:
 
     @classmethod
     def from_bits(cls, bits: str, fmt: FiFormat) -> "FiValue":
+        if not isinstance(bits, str):
+            raise ValueError("bits must be a bit string")
         clean_bits = bits.replace("_", "")
         if len(clean_bits) != fmt.width:
             raise ValueError("bit string length does not match format width")
@@ -123,6 +128,12 @@ class FiValue:
 
     @classmethod
     def from_raw(cls, raw_value: int, fmt: FiFormat) -> "FiValue":
+        if _is_boolean(raw_value):
+            raise ValueError("raw value must be an integer")
+        try:
+            raw_value = index(raw_value)
+        except TypeError as exc:
+            raise ValueError("raw value must be an integer") from exc
         mask = (1 << fmt.width) - 1
         return cls.from_bits(format(raw_value & mask, f"0{fmt.width}b"), fmt)
 
@@ -325,29 +336,44 @@ def _combine(left: FiValue, right: FiValue, *, subtract: bool) -> FiValue:
 
 def _exact_value(value: Any, fmt: FiFormat) -> Fraction:
     """The exact number an input denotes in the given format."""
-    if isinstance(value, bool):
+    if _is_boolean(value):
         raise ValueError(f"Not supported input type: {type(value)}")
     if isinstance(value, str):
         return _parse_string(value, fmt)
-    if isinstance(value, numbers.Integral):
-        return Fraction(int(value))
     if isinstance(value, Fraction):
         return value
-    if isinstance(value, (float, Decimal)):
-        if not _finite(value):
+    if isinstance(value, Decimal):
+        if not value.is_finite():
             raise OverflowError(f"non-finite input {value!r} has no fixed-point value")
         return Fraction(value)
-    raise ValueError(f"Not supported input type: {type(value)}")
+    try:
+        integer = index(value)
+    except TypeError as exc:
+        if not isinstance(value, numbers.Real):
+            raise ValueError(f"Not supported input type: {type(value)}") from exc
+    else:
+        return Fraction(integer)
+
+    converted = float(value)
+    if not math.isfinite(converted):
+        raise OverflowError(f"non-finite input {value!r} has no fixed-point value")
+    return Fraction(converted)
 
 
-def _finite(value: Any) -> bool:
-    return value.is_finite() if isinstance(value, Decimal) else math.isfinite(value)
+def _is_boolean(value: Any) -> bool:
+    # Boolean scalars in older NumPy versions also provide __index__.
+    return isinstance(value, bool) or getattr(getattr(value, "dtype", None), "kind", None) == "b"
 
 
 def _parse_string(text: str, fmt: FiFormat) -> Fraction:
     """A string is a binary or hexadecimal literal when 'b' or 'x' ('h' counts
     as 'x') is among its first two characters; otherwise it is a decimal
-    literal. These are the rules of 0.1.0, evaluated exactly."""
+    literal."""
+    name = text.strip().lower()
+    if name[:1] in ("+", "-"):
+        name = name[1:]
+    if name in _NONFINITE_STRINGS:
+        raise OverflowError(f"non-finite input {text!r} has no fixed-point value")
     literal = text.replace("h", "x")
     if "b" in literal[:2]:
         if "." in literal or fmt.binpnt > 0:
@@ -374,6 +400,8 @@ def _binary_integer(literal: str, signed: bool, width: int) -> int:
     digits = digits.replace("-", "")
     if not digits:
         raise ValueError(f"binary literal {literal!r} has no digits")
+    if digits[0] not in "01":
+        raise ValueError(f"binary literal {literal!r} must start with 0 or 1")
     if len(digits) < width:
         digits = (digits[0] if signed else "0") * (width - len(digits)) + digits
     elif len(digits) > width:
@@ -411,9 +439,20 @@ def _decimal_fraction(literal: str) -> Fraction:
     """A decimal literal in Python's float() grammar, as the exact rational
     number it spells."""
     float(literal)  # the grammar: raises ValueError on anything float() rejects
-    value = Decimal(literal.strip().replace("_", ""))
-    if not value.is_finite():
-        raise OverflowError(f"non-finite input {literal!r} has no fixed-point value")
+    text = literal.strip().replace("_", "").lower()
+    mantissa, marker, _ = text.partition("e")
+    context = Context(traps=[InvalidOperation])
+    try:
+        if marker and Decimal(mantissa, context=context).is_zero():
+            return Fraction(0)
+        value = Decimal(text, context=context)
+    except InvalidOperation as exc:
+        raise ValueError("decimal exponent is outside the supported range") from exc
+    if value.is_zero():
+        return Fraction(0)
+    # Fraction construction materializes a power of ten for this exponent.
+    if abs(value.as_tuple().exponent) > _MAX_DECIMAL_POWER:
+        raise ValueError("decimal exponent is outside the supported range")
     return Fraction(value)
 
 

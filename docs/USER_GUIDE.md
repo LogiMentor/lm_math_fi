@@ -173,12 +173,19 @@ What an input means:
 - An `int`, a bit string (`bits`), a raw value (`raw`) and a binary or
   hexadecimal literal are exact.
 - A `float` is the exact value of the double it holds, so `fi(0.1, ...)` is
-  the double nearest to one tenth, not one tenth.
+  the double nearest to one tenth, not one tenth. NumPy floating scalars
+  use the value returned by `float()`, which preserves all bits of a
+  `float32`. NumPy integer scalars and other integer-like values use
+  `__index__` in `fi` and `raw`. The model has no NumPy dependency.
 - A decimal string is the exact rational number it spells: `fi("0.1", ...)`
   is one tenth, and is then rounded with the rounding mode you give. The two
   can differ below the double's precision, about `2**-53` relative to the
-  value.
+  value. A zero mantissa gives zero at any syntactically valid exponent.
+  A nonzero decimal string whose effective power of ten has magnitude above
+  1,000,000 raises `ValueError`.
 - A `fractions.Fraction` and a `decimal.Decimal` are exact.
+- Booleans are rejected by `fi`, `raw` and `bits`. `fi` also rejects
+  `None`, complex values and `fxpmath.Fxp` objects.
 - Infinity and NaN, as a float, a `Decimal` or a string, raise
   `OverflowError`. No other input depends on a 64-bit range: an integer, or a
   result, wider than 64 bits is a value like any other.
@@ -188,8 +195,7 @@ A result is a `FiValue` holding `raw_signed` and `fmt`; `bits`,
 values return the exact result in a format grown to hold it, wrapped into
 that format when an unsigned difference goes negative; `add`, `sub`, `mul`
 and `mult_add` then quantize that result to the format you ask for. The
-rounding and overflow keys, the literal grammar and the grown formats are
-those of 0.1.0.
+rounding and overflow keys and the grown formats are those of 0.1.0.
 
 Run the tests with:
 
