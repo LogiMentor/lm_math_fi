@@ -821,7 +821,7 @@ GATE_MUTATIONS = [
              [("tb_quantize_wide_vectors", "simulation failed")],
              Judge(require=(r"tb_quantize_wide_vectors: geometry \(64,62\)->\(32,31\) "
                             r"old_arith=1 new_arith=1 rounding=0 overflow=1 sample 0: "
-                            r"file input 0xEA637B66D998D1BB, seeded sequence 0x9651EEB74FF6CE1C$",
+                            r"file input 0x5D54D8DB2B6C0D5B, seeded sequence 0xAB798BD3F71015E3$",
                             r"tb_quantize_wide_vectors: W2 fails: 6 geometries carry samples"),
                    forbid=(WIDE_EDGE_NOTE, WIDE_CLASS_NOTE, WIDE_ORDER_NOTE,
                            WIDE_MISMATCH, WIDE_LINE_DIAGNOSTIC, OTHER_THAN_WIDE_BENCH))),
@@ -833,9 +833,10 @@ GATE_MUTATIONS = [
              "generic-domain", d4_hand_edited_wide_expectation,
              [(GEN, "does not match the generator")],
              Judge(require=(provenance_fails(WIDE_VECTORS),
-                            r"tb_quantize_wide_vectors: MISMATCH \(48,40\)->\(18,16\) "
+                            r"tb_quantize_wide_vectors: MISMATCH \(32,31\)->\(64,62\) "
                             r"old_arith=1 new_arith=1 rounding=0 overflow=1 edge 'zero' "
-                            r"value=0x0000000000000000 expected=0x00001 actual=0x00000$"),
+                            r"value=0x0000000000000000 expected=0x0000000000000001 "
+                            r"actual=0x0000000000000000$"),
                    forbid=(provenance_fails(VECTORS), other_generator_errors(WIDE_VECTORS),
                            WIDE_LINE_DIAGNOSTIC,
                            r"^\s*- (?!scripts/gen_format_vectors\.py: |tb_quantize_wide_vectors: )"))),

@@ -474,7 +474,9 @@ def render_vector_file(rows, tally) -> str:
 #   samples  WIDE_SAMPLES values per combination from one plain xorshift64
 #            stream for the whole file, seeded from WIDE_SEED and never
 #            re-seeded. The seed and the sampling policy are the bench's
-#            (C_SEED and its header); they are mirrored here, and the
+#            (C_SEED and its header), and so is the order of the
+#            geometries, which decides the block of the stream each one
+#            receives; they are mirrored here, and the
 #            algorithm implemented again, not shared: a slip in either copy
 #            shows up as a W2 failure.
 # ===========================================================================
@@ -488,14 +490,21 @@ WIDE_SAMPLES = 32
 WIDE_WARMUP = 8
 MASK64 = (1 << 64) - 1
 
+# In the bench's canonical order, strictly increasing (old_w, old_bp, new_w,
+# new_bp): the bench rejects a declaration out of that order, because the
+# order decides which block of the sample stream each geometry receives.
 WIDE_GEOMETRIES = [
-    ("48-bit source, 24 fraction bits dropped",               48, 40, 18, 16),
-    ("48-bit source, 12 fraction bits dropped",               48, 24, 24, 12),
-    ("64-bit source, 31 fraction bits dropped",               64, 62, 32, 31),
-    ("54-bit source and destination, 2 fraction bits dropped", 54, 4, 54, 2),
     ("widening into a 64-bit destination",                    32, 31, 64, 62),
+    ("48-bit source, 12 fraction bits dropped",               48, 24, 24, 12),
+    ("48-bit source, 24 fraction bits dropped",               48, 40, 18, 16),
+    ("54-bit source and destination, 2 fraction bits dropped", 54, 4, 54, 2),
     ("64-bit source, 40 fraction bits dropped",               64, 40, 20, 0),
+    ("64-bit source, 31 fraction bits dropped",               64, 62, 32, 31),
 ]
+_WIDE_KEYS = [geometry[1:] for geometry in WIDE_GEOMETRIES]
+if any(a >= b for a, b in zip(_WIDE_KEYS, _WIDE_KEYS[1:])):
+    raise SystemExit("WIDE_GEOMETRIES must be in strictly increasing canonical order of "
+                     "(old_w, old_bp, new_w, new_bp), as tb_quantize_wide_vectors requires")
 
 # The edge catalogue, in the bench's order. The index is the edge id a row
 # carries.
@@ -554,7 +563,7 @@ def xorshift64(state: int) -> int:
 
 def wide_stream(seed: int):
     """The one sample stream, as the bench draws it: WIDE_WARMUP steps from the
-    seed, then one state per sample, through the geometries in order, the
+    seed, then one state per sample, through the geometries in canonical order, the
     combinations of each in canonical order, and the samples of each
     combination in order."""
     state = seed
@@ -629,11 +638,15 @@ def render_wide_file(rows, tally) -> str:
         "#              stream (x ^= x << 13; x ^= x >> 7; x ^= x << 17, all modulo",
         "#              2**64) for the whole file, seeded from the testbench's own",
         f"#              seed and never re-seeded: it runs {WIDE_WARMUP} steps, then gives one",
-        "#              sample per step, geometry by geometry, each combination in",
-        "#              canonical order, reduced to the source width.",
+        "#              sample per step, geometry by geometry in canonical order,",
+        "#              each combination in canonical order, reduced to the source",
+        "#              width.",
         "#   The testbench computes the edges and draws the samples itself and",
         "#   requires both, so this file supplies expected values only. The seed",
-        "#   and the sampling policy are the testbench's, not this file's. It also",
+        "#   and the sampling policy are the testbench's, not this file's, and so",
+        "#   is the order of the geometries: strictly increasing (old_w, old_bp,",
+        "#   new_w, new_bp), which decides the block of the stream each receives,",
+        "#   and in which the manifest must declare them. It also",
         "#   requires the geometries to cover classes it names, the rows of each",
         "#   geometry in canonical order, and exactly the row count that implies.",
         "#",
@@ -646,7 +659,9 @@ def render_wide_file(rows, tally) -> str:
         "#   Lines beginning with '#!' are manifest directives:",
         "#     #! 0 <total>                                expected number of vectors",
         "#     #! 1 <old_w> <old_bp> <new_w> <new_bp> <n>  expected rows per geometry,",
-        "#                                                 in geometry index order",
+        "#                                                 in canonical order, strictly",
+        "#                                                 increasing (old_w, old_bp,",
+        "#                                                 new_w, new_bp)",
         "#     #! 2 <seed>                                 the testbench's sample seed,",
         "#                                                 restated for readers exactly",
         "#                                                 once; a missing statement or",

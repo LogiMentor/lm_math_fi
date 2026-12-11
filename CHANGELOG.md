@@ -47,9 +47,11 @@
   catalogue it computes from each geometry in every combination of
   signedness, rounding mode and overflow mode; 32 samples per combination that
   it draws from one plain xorshift64 stream, seeded from a constant of the
-  bench and never re-seeded, so that the file cannot choose its samples; named
-  classes of geometry, among them a 64-bit side and more than 32 dropped
-  fraction bits; and a canonical row order with an exact row count.
+  bench and never re-seeded, its blocks given to the geometries in a canonical
+  order that the bench owns and the file must follow, so that the file cannot
+  choose its samples; named classes of geometry, among them a 64-bit side
+  and more than 32 dropped fraction bits; and a canonical row order with an
+  exact row count.
 - Mutations D1-D4 prove it. D1 makes `f_any_one` scan no higher than bit 31,
   which only the wide bench can see. D2 drops one edge for one rounding mode
   and D3 draws the samples from a seed other than the bench's while the file

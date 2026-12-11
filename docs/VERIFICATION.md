@@ -62,7 +62,11 @@ destination signedness, rounding mode and overflow mode. The seed and the
 sampling policy are stated in that bench, not taken from the file: the seed is
 a constant of the bench, the stream runs through the whole file once and is
 never re-seeded, and a file must restate the seed for its readers exactly
-once, with the bench's value; every entity's latency is measured at pipeline
+once, with the bench's value. The order of the geometries is canonical and
+owned by the bench, strictly increasing (old_w, old_bp, new_w, new_bp): the
+stream gives its blocks to the geometries in that order, and a file that
+declares its geometries in any other order fails, so it cannot choose which
+block a geometry receives; every entity's latency is measured at pipeline
 depths 0 to 3 and compared with its latency function and with the documented
 latency table, and each architecture is checked in source to take its
 `C_LATENCY` from that function; and every negative testbench is run once with

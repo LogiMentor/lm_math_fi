@@ -57,12 +57,16 @@
 --   modulo 2**64), one stream for the whole file, seeded from C_SEED, a
 --   constant of this bench, and never re-seeded. It runs C_WARMUP steps; each
 --   further step then gives the next sample, through the geometries in
---   declaration order, the combinations of each in canonical order, and the
+--   canonical order, the combinations of each in canonical order, and the
 --   samples of each combination in order. Sample k of combination c (its
 --   index in the canonical order of the domains) of geometry g (its index in
---   declaration order) is therefore stream output
+--   the canonical order of the geometries) is therefore stream output
 --   (g x combinations + c) x C_SAMPLES + k, reduced to the source width. The
 --   state is asserted never to be zero, which xorshift64 would never leave.
+--   The canonical order of the geometries is strictly increasing
+--   (old_w, old_bp, new_w, new_bp), and it is this bench's, not the file's:
+--   the file must declare its geometries in that order, so it cannot choose
+--   which block of the stream a geometry receives.
 --
 --   CLASSES. A source wider than 53 bits; a destination wider than 32 bits; a
 --   fractional reduction of a source wider than 53 bits, whose raw value can
@@ -76,11 +80,13 @@
 --   The manifest is enforced on top, because it catches a file inconsistent
 --   with itself:
 --     #! 0 <total>                                   expected number of rows
---     #! 1 <old_w> <old_bp> <new_w> <new_bp> <count> expected rows per geometry
+--     #! 1 <old_w> <old_bp> <new_w> <new_bp> <count> expected rows per geometry,
+--                                                    in canonical order
 --     #! 2 <seed>                                    the sample seed
 --   A file must state the seed, for its readers, exactly once, and it must be
 --   C_SEED; a missing statement fails naming C_SEED, and a second statement,
---   or another value, fails naming both values.
+--   or another value, fails naming both values. A geometry declared out of
+--   canonical order, or twice, fails naming it and its predecessor.
 --
 --   Every field is a whitespace-separated token. Integer fields are decimal;
 --   value, expected and the seed are exactly 16 hex digits. A token with more
@@ -438,6 +444,21 @@ begin
            & integer'image(g.new_w) & "," & integer'image(g.new_bp) & ")";
     end function;
 
+    -- The canonical order of the geometries: (old_w, old_bp, new_w, new_bp),
+    -- compared field by field.
+    function f_geometry_follows(g, prev : t_geometry) return boolean is
+    begin
+      if g.old_w /= prev.old_w then
+        return g.old_w > prev.old_w;
+      elsif g.old_bp /= prev.old_bp then
+        return g.old_bp > prev.old_bp;
+      elsif g.new_w /= prev.new_w then
+        return g.new_w > prev.new_w;
+      else
+        return g.new_bp > prev.new_bp;
+      end if;
+    end function;
+
     function f_combination_image(t : t_tuple) return string is
     begin
       return "old_arith=" & integer'image(t.old_arith)
@@ -660,6 +681,19 @@ begin
             report "tb_quantize_wide_vectors: geometry " & f_geometry_image(v_geoms(v_g))
                  & " has a width outside 1 to " & integer'image(C_MAX_W)
             severity failure;
+          -- W2: the declarations follow the canonical order, so that the order,
+          -- and with it the block of the stream each geometry receives, is
+          -- this bench's and not the file's.
+          if v_g > 0 then
+            assert f_geometry_follows(v_geoms(v_g), v_geoms(v_g - 1))
+              report f_where & "the vector file declares the geometry "
+                   & f_geometry_image(v_geoms(v_g)) & " after "
+                   & f_geometry_image(v_geoms(v_g - 1))
+                   & "; geometries are declared in strictly increasing canonical order of"
+                   & " (old_w, old_bp, new_w, new_bp), and each receives the next block"
+                   & " of the sample stream in that order"
+              severity failure;
+          end if;
           v_geoms(v_g).rows          := 0;
           v_geoms(v_g).have_prev     := false;
           v_geoms(v_g).disorder      := false;
@@ -667,7 +701,7 @@ begin
           v_geoms(v_g).wrong_samples := 0;
           v_geoms(v_g).edge_rows     := (others => 0);
           -- W2: the one stream reaches this geometry after every sample of
-          -- the geometries declared before it.
+          -- the geometries before it in the canonical order.
           v_geoms(v_g).stream_start  := v_next_start;
           v_geoms(v_g).stream_state  := v_next_start;
           v_geoms(v_g).stream_pos    := -1;
