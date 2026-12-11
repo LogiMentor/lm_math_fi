@@ -171,7 +171,9 @@ assert result.bits == "000110"
 What an input means:
 
 - An `int`, a bit string (`bits`), a raw value (`raw`) and a binary or
-  hexadecimal literal are exact.
+  hexadecimal literal are exact. A literal must have at least one digit, and
+  every digit must belong to its radix: `"0b2"` and `"0b-"` raise
+  `ValueError`.
 - A `float` is the exact value of the double it holds, so `fi(0.1, ...)` is
   the double nearest to one tenth, not one tenth. NumPy floating scalars
   use the value returned by `float()`, which preserves all bits of a
@@ -186,7 +188,8 @@ What an input means:
 - A `fractions.Fraction` and a `decimal.Decimal` are exact.
 - Booleans are rejected by `fi`, `raw` and `bits`. `fi` also rejects
   `None`, complex values and `fxpmath.Fxp` objects.
-- Infinity and NaN, as a float, a `Decimal` or a string, raise
+- Infinity and NaN, as a float, a `Decimal`, a NumPy scalar or a string
+  (`"inf"`, `"infinity"` or `"nan"`, in any case and with either sign), raise
   `OverflowError`. No other input depends on a 64-bit range: an integer, or a
   result, wider than 64 bits is a value like any other.
 

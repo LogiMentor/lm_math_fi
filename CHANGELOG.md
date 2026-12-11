@@ -101,7 +101,9 @@
   value, and the agreement test must name the first geometry that disagrees.
   A1-A3 are cross-judged. M13's judge now also requires the agreement test to
   name a `trunc_zero` geometry, and allows the four tests that see the same
-  fault.
+  fault. A judge for the Python gate names every test that must fail together
+  with the assertion that test must report, so an allowed test failing for
+  another reason is rejected.
 
 ### Changed
 
@@ -117,22 +119,40 @@
   format with fractional bits, such as the all-ones 54/4 value 0.1.0 read as 0.
   The rounding and overflow keys and the formats `+`, `-` and `*`
   grow into are unchanged.
-- The model's inputs: a decimal string is the exact rational number it
-  spells, so `"0.1"` is one tenth rather than the double nearest to it, and
-  can differ from the float `0.1`; `fractions.Fraction` and `decimal.Decimal`
-  inputs are exact. Infinity and NaN raise `OverflowError` instead of storing
-  0. An integer or a result beyond 64 bits is a value: 0.1.0 raised
-  `OverflowError` for some, and returned a wrong value for others, such as an
-  integer whose scaled value passes `2**63` under saturate. A signed one-bit
-  value can be read, which 0.1.0 could not. `fi` rejects sign-only binary
-  literals such as `"0b-"` and `"b-"`, invalid radix digits, `None`, complex
-  values and literals, and `fxpmath.Fxp` objects with `ValueError`. `fi`,
-  `raw` and `bits` all reject booleans. NumPy integer scalars are accepted
-  through `__index__` in `fi` and `raw`, and NumPy floating scalars are
-  accepted in `fi` through their conversion to `float`. A decimal string
-  with a zero mantissa yields zero at any syntactically valid exponent.
-  Nonzero decimal strings beyond the supported exponent range raise
-  `ValueError`.
+- The model's inputs, compared with 0.1.0:
+  - A decimal string is the exact rational number it spells, so `"0.1"` is
+    one tenth rather than the double nearest to it, and can differ from the
+    float `0.1`. A decimal string with a zero mantissa is zero at any
+    syntactically valid exponent.
+  - A nonzero decimal string whose effective power of ten passes one million
+    in magnitude, such as `"5e1000001"` or `"0.5e-1000000"`, raises
+    `ValueError` ("decimal exponent is outside the supported range"), where
+    0.1.0, reading it through a double, stored 0. Up to the bound a value
+    takes at most about a third of a second.
+  - `fractions.Fraction` and `decimal.Decimal` inputs are exact.
+  - NumPy scalars are still accepted, now without importing NumPy: integer
+    scalars through `__index__` in `fi` and `raw`, floating scalars in `fi`
+    through their exact conversion to `float`, so `numpy.float32(0.1)` is the
+    exact value of that float32.
+  - Infinity and NaN raise `OverflowError` instead of storing 0, as a float,
+    a `Decimal`, a NumPy scalar or a string: `"inf"`, `"infinity"` and
+    `"nan"`, in any case and with either sign. 0.1.0 stored 0 for some
+    strings and raised `ValueError` for others.
+  - An integer or a result beyond 64 bits is a value: 0.1.0 raised
+    `OverflowError` for some, and returned a wrong value for others, such as
+    an integer whose scaled value passes `2**63` under saturate.
+  - A signed one-bit value can be read, which 0.1.0 could not.
+  - Rejected with `ValueError`:
+    - a boolean, Python's or NumPy's, in `fi`, `raw` and `bits` alike: 0.1.0
+      raised `OverflowError` in `fi`, took `True` as 1 in `raw`, and failed
+      with `AttributeError` in `bits`;
+    - `None`, which 0.1.0 stored as 0; complex values and literals; and
+      `fxpmath.Fxp` objects, which 0.1.0 accepted;
+    - a sign-only binary literal such as `"0b-"` or `"b-"`, which 0.1.0 read
+      as 0 in an unsigned format and failed on with `IndexError` in a signed
+      one;
+    - a binary literal with a digit outside its radix, such as `"0b2"`, which
+      0.1.0 failed on with `TypeError` in a signed one-bit format.
 - The 0.1.0 model is kept unchanged as `scripts/fxpmath_reference.py`. The
   JavaScript port still reproduces it, so `scripts/gen_js_golden_vectors.py`
   now generates the golden vectors from it; `js/golden_vectors.json` is
