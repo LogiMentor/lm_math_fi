@@ -161,14 +161,20 @@ class Judge:
     pattern in `forbid` may match any line. Patterns are regular expressions.
     `forbid` is what keeps a judge honest: a mutation that leaves every
     dimension complete must not be accepted on the strength of a note that
-    names an absent one, and the other way round."""
+    names an absent one, and the other way round. When `python_failures` is
+    set, every listed unittest test must have exactly one failure report
+    with its own assertion pattern, and no other tests may fail."""
     require: tuple[str, ...]
     forbid: tuple[str, ...] = ()
+    python_failures: tuple[tuple[str, str], ...] = ()
 
     def describe(self) -> str:
         text = " and ".join(f"say {r!r}" for r in self.require)
         if self.forbid:
             text += "; and not " + " nor ".join(f"{f!r}" for f in self.forbid)
+        if self.python_failures:
+            text += "; unittest failures: " + ", ".join(
+                f"{test}: {pattern!r}" for test, pattern in self.python_failures)
         return text
 
 
@@ -556,11 +562,6 @@ ENTITY_ORDER_NOTE = (r"tb_wide_entities: (W4 fails|.*does not follow its predece
 ENTITY_LINE_DIAGNOSTIC = r"tb_wide_entities: line \d+: "
 
 
-def python_failures_other_than(*tests: str) -> str:
-    """A unittest FAIL line for any test but the named ones."""
-    return r"^FAIL: (?!(?:" + "|".join(tests) + r") \()"
-
-
 def provenance_fails(rel: str) -> str:
     """The line the generic-domain gate lists when the provenance step finds
     rel different from what the generator produces."""
@@ -785,26 +786,30 @@ GATE_MUTATIONS = [
              Judge(require=(r"tb_lm_math_fi_test_pkg\.vhd:\d+:\d+:@[^:]+:\(assertion failure\): "
                             r"clock enable holds delay line expected=0x1 actual=0x2$",))),
     # unittest names the failing test on its FAIL: line. The judge requires
-    # that line for this test in full and the assertion that test makes about
-    # the result. The agreement tests against the generator's references and
-    # the fxpmath cross-check see the same fault: the judge requires the
-    # narrow agreement test to name a trunc_zero geometry first, allows those
-    # four tests and no other, and forbids any test erroring.
+    # each failure to carry its trunc_zero assertion in that test's own report.
     Mutation("M13", "the Python model maps trunc_zero to floor",
              "python-model", m13_model_trunc_zero_floors,
              [("test_truncate_toward_zero", "FAIL:")],
-             Judge(require=(r"^FAIL: test_truncate_toward_zero \(test_lm_math_fi_model\.FiModelTest"
-                            r"\.test_truncate_toward_zero\)$",
-                            r"^AssertionError: '11011' != '11100'$",
-                            r"^AssertionError: .169 of 16704 narrow f_lm_quantize vectors disagree, "
-                            r"in 24 geometries; the first is \(6,2\)->\(4,1\) S->U "
-                            r"rounding=trunc_zero overflow=wrap\\n",
-                            r"^FAILED \(failures=5\)$"),
-                   forbid=(r"^ERROR: ",
-                           python_failures_other_than(
-                               "test_truncate_toward_zero", "test_narrow_geometries_in_full",
-                               "test_wide_geometries", "test_wide_entity_cases",
-                               "test_seeded_sample_inside_the_domain")))),
+             Judge(require=(r"^FAILED \(failures=5\)$",), forbid=(r"^ERROR: ",),
+                   python_failures=(
+                       ("test_truncate_toward_zero", r"^AssertionError: '11011' != '11100'$"),
+                       ("test_narrow_geometries_in_full",
+                        r"^AssertionError: .169 of 16704 narrow f_lm_quantize vectors disagree, "
+                        r"in 24 geometries; the first is \(6,2\)->\(4,1\) S->U "
+                        r"rounding=trunc_zero overflow=wrap\\n"),
+                       ("test_wide_geometries",
+                        r"^AssertionError: .248 of 20520 wide f_lm_quantize vectors disagree, "
+                        r"in 15 geometries; the first is \(48,24\)->\(24,12\) S->U "
+                        r"rounding=trunc_zero overflow=wrap\\n"),
+                       ("test_wide_entity_cases",
+                        r"^AssertionError: .201 of 15132 wide entity vectors disagree, "
+                        r"in 12 geometries; the first is case 24 add_sub .* "
+                        r"rounding=trunc_zero overflow=wrap direction=0\\n"),
+                       ("test_seeded_sample_inside_the_domain",
+                        r"^Diff is \d+ characters long\..* : 28 of 4000 operations inside the domain "
+                        r"disagree with fxpmath; the first: \[.mul\(bits\('10111111010100001011', "
+                        r"20,20,True\), raw\(-22988011, 25,29,True\) -> 41,5,True, "
+                        r"\{'rounding': 'trunc_zero', 'overflow': 'saturate'\}")))),
     # TAP names the failing test on its "not ok" line, matched with the test's
     # full name. The judge requires the replay to report vector #354 by id - a
     # tie at +0.5 that nearest-even must round to the even 0 - and the
@@ -995,30 +1000,28 @@ GATE_MUTATIONS = [
     # Narrowing through float64 is exact up to 2**53, so the narrow agreement
     # tests pass and the wide ones fail. The judge requires the two Q1.31 unit
     # tests to fail with the float64 result, one LSB high, and both wide
-    # agreement tests to name their first geometry, the 54-bit one; it allows
-    # the 54-bit unit test and the three pinned cross-check cases, which see
-    # the same fault, and no other test.
+    # agreement tests to name their first geometry, the 54-bit one. The 54-bit
+    # unit test and the three pinned cross-check cases must also report their
+    # own assertions for that fault.
     Mutation("A1", "the model narrows through float64 again",
              "python-model", a1_narrowing_through_float64,
              [("test_q1_31_product_truncated_exactly", "FAIL:")],
-             Judge(require=(r"^FAIL: test_q1_31_product_truncated_exactly \(",
-                            r"^AssertionError: 158084099 != 158084098$",
-                            r"^FAIL: test_q1_31_product_rounded_exactly \(",
-                            r"^AssertionError: 1061229212 != 1061229211$",
-                            r"^AssertionError: .169 of 20520 wide f_lm_quantize vectors disagree, "
-                            r"in 68 geometries; the first is \(54,4\)->\(54,2\) U->U "
-                            r"rounding=trunc_bits overflow=saturate\\n",
-                            r"^AssertionError: .318 of 15132 wide entity vectors disagree, in 70 "
-                            r"geometries; the first is case 0 add_sub \(54,4\)U ",
-                            r"^FAILED \(failures=8\)$"),
-                   forbid=(r"^ERROR: ",
-                           python_failures_other_than(
-                               "test_q1_31_product_truncated_exactly",
-                               "test_q1_31_product_rounded_exactly",
-                               "test_54_bit_value_kept_and_narrowed_exactly",
-                               "test_wide_geometries", "test_wide_entity_cases",
-                               "test_pinned_54_4_boundary", "test_pinned_q1_31_trunc_pair",
-                               "test_pinned_q1_31_round_pair")))),
+             Judge(require=(r"^FAILED \(failures=8\)$",), forbid=(r"^ERROR: ",),
+                   python_failures=(
+                       ("test_q1_31_product_truncated_exactly", r"^AssertionError: 158084099 != 158084098$"),
+                       ("test_q1_31_product_rounded_exactly", r"^AssertionError: 1061229212 != 1061229211$"),
+                       ("test_54_bit_value_kept_and_narrowed_exactly",
+                        r"^AssertionError: 4503599627370496 != 4503599627370495$"),
+                       ("test_wide_geometries",
+                        r"^AssertionError: .169 of 20520 wide f_lm_quantize vectors disagree, "
+                        r"in 68 geometries; the first is \(54,4\)->\(54,2\) U->U "
+                        r"rounding=trunc_bits overflow=saturate\\n"),
+                       ("test_wide_entity_cases",
+                        r"^AssertionError: .318 of 15132 wide entity vectors disagree, in 70 "
+                        r"geometries; the first is case 0 add_sub \(54,4\)U "),
+                       ("test_pinned_54_4_boundary", r"^AssertionError: 4503599627370496 != 4503599627370495$"),
+                       ("test_pinned_q1_31_trunc_pair", r"^AssertionError: 158084099 != 158084098$"),
+                       ("test_pinned_q1_31_round_pair", r"^AssertionError: 1061229212 != 1061229211$")))),
     # A 54-bit format is now inside the claimed domain. The 54/4 boundary case
     # is pinned as lying outside it, and must say so; nothing else may fail.
     Mutation("A2", "the fxpmath cross-check domain is widened to 54 bits",
@@ -1032,28 +1035,37 @@ GATE_MUTATIONS = [
                    forbid=(r"^ERROR: ",))),
     # Every saturating result at the top of its range comes out one low. The
     # judge requires the narrow agreement test to name the first geometry that
-    # disagrees, with the input, and the unit test that saturates an unsigned
-    # value into a signed format; it allows the other agreement tests, the
-    # cross-check sample and the unit test that saturates beyond 64 bits, and
-    # no other test.
+    # disagrees, with the input. The other agreement tests, the cross-check
+    # sample and both unit tests must report their own one-low result.
     Mutation("A3", "the model's saturate upper bound is off by one",
              "python-model", a3_saturate_upper_bound_off_by_one,
              [("test_narrow_geometries_in_full", "FAIL:")],
-             Judge(require=(r"^AssertionError: .2702 of 16704 narrow f_lm_quantize vectors "
-                            r"disagree, in 262 geometries; the first is \(6,2\)->\(4,1\) U->S "
-                            r"rounding=ceil overflow=saturate\\ngeometry \(6,2\)->\(4,1\) U->S "
-                            r"rounding=ceil overflow=saturate input 001101: model 0110, RefA 0111, "
-                            r"RefB 0111\\n",
-                            r"^FAIL: test_unsigned_to_signed_saturation \(",
-                            r"^AssertionError: '0110' != '0111'$",
-                            r"^FAILED \(failures=7\)$"),
-                   forbid=(r"^ERROR: ",
-                           python_failures_other_than(
-                               "test_narrow_geometries_in_full", "test_narrow_entity_cases",
-                               "test_wide_geometries", "test_wide_entity_cases",
-                               "test_seeded_sample_inside_the_domain",
-                               "test_values_beyond_64_bits_are_values",
-                               "test_unsigned_to_signed_saturation")))),
+             Judge(require=(r"^FAILED \(failures=7\)$",), forbid=(r"^ERROR: ",),
+                   python_failures=(
+                       ("test_narrow_geometries_in_full",
+                        r"^AssertionError: .2702 of 16704 narrow f_lm_quantize vectors "
+                        r"disagree, in 262 geometries; the first is \(6,2\)->\(4,1\) U->S "
+                        r"rounding=ceil overflow=saturate\\ngeometry \(6,2\)->\(4,1\) U->S "
+                        r"rounding=ceil overflow=saturate input 001101: model 0110, RefA 0111, "
+                        r"RefB 0111\\n"),
+                       ("test_narrow_entity_cases",
+                        r"^AssertionError: .65 of 370 narrow entity vectors disagree, in 18 geometries; "
+                        r"the first is f_ordinary_u format \(6,2\)->\(4,1\) U->U "
+                        r"rounding=round_even overflow=saturate\\n"),
+                       ("test_wide_geometries",
+                        r"^AssertionError: .3935 of 20520 wide f_lm_quantize vectors disagree, "
+                        r"in 144 geometries; the first is \(48,24\)->\(24,12\) U->U "
+                        r"rounding=trunc_bits overflow=saturate\\n"),
+                       ("test_wide_entity_cases",
+                        r"^AssertionError: .2141 of 15132 wide entity vectors disagree, "
+                        r"in 76 geometries; the first is case 72 format .* "
+                        r"rounding=trunc_bits overflow=saturate direction=0\\n"),
+                       ("test_seeded_sample_inside_the_domain",
+                        r"^Diff is \d+ characters long\..* : 607 of 4000 operations inside the domain "
+                        r"disagree with fxpmath; the first: \[.fi\(2\.813901583980437, 27,27,False, "
+                        r"\{'rounding': 'round', 'overflow': 'saturate'\}"),
+                       ("test_values_beyond_64_bits_are_values", r"^AssertionError: 2147483646 != 2147483647$"),
+                       ("test_unsigned_to_signed_saturation", r"^AssertionError: '0110' != '0111'$")))),
 ]
 
 
@@ -1598,7 +1610,30 @@ def notes_problem(out: str, judge: Judge) -> str | None:
         if hit is not None:
             return (f"the output says {pattern!r}, which this mutation must not"
                     f" provoke: {hit.strip()[:160]}")
-    return None
+    return next(iter(python_failure_reasons(out, judge.python_failures)), None)
+
+
+def python_failure_reasons(out: str, expected: tuple[tuple[str, str], ...]) -> list[str]:
+    """Check assertion text within each unittest failure's own report."""
+    if not expected:
+        return []
+    patterns = dict(expected)
+    seen = set()
+    reasons = []
+    for section in re.split(r"^={70}\n", out, flags=re.MULTILINE):
+        header = re.match(r"FAIL: (\w+) \([^\n]+\)\n", section)
+        if header is None:
+            continue
+        test = header[1]
+        if test not in patterns:
+            reasons.append(f"unexpected unittest failure: {test}")
+        elif test in seen:
+            reasons.append(f"duplicate unittest failure: {test}")
+        elif re.search(patterns[test], section[header.end():], re.MULTILINE) is None:
+            reasons.append(f"{test} never says {patterns[test]!r} in its failure report")
+        seen.add(test)
+    reasons.extend(f"no failure report for {test}" for test in patterns if test not in seen)
+    return reasons
 
 
 def judge_gate(rc: int, out: str, gate: str, expectations: list[tuple[str, str]],
@@ -1659,7 +1694,7 @@ def pattern_reasons(out: str, judge: Judge) -> list[str]:
                if not any(re.search(pattern, line) for line in lines)]
     reasons += [f"says {pattern!r}" for pattern in judge.forbid
                 if any(re.search(pattern, line) for line in lines)]
-    return reasons
+    return reasons + python_failure_reasons(out, judge.python_failures)
 
 
 def cross_judge(captured: dict[str, tuple[str, Judge]]) -> bool:
