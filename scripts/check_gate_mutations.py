@@ -1035,11 +1035,12 @@ GATE_MUTATIONS = [
     # Every saturating result at the top of its range comes out one low. The
     # judge requires the narrow agreement test to name the first geometry that
     # disagrees, with the input. The other agreement tests, the cross-check
-    # sample and both unit tests must report their own one-low result.
+    # sample and the three unit tests that saturate must report their own
+    # one-low result.
     Mutation("A3", "the model's saturate upper bound is off by one",
              "python-model", a3_saturate_upper_bound_off_by_one,
              [("test_narrow_geometries_in_full", "FAIL:")],
-             Judge(require=(r"^FAILED \(failures=7\)$",), forbid=(r"^ERROR: ",),
+             Judge(require=(r"^FAILED \(failures=8\)$",), forbid=(r"^ERROR: ",),
                    python_failures=(
                        ("test_narrow_geometries_in_full",
                         r"^AssertionError: .2702 of 16704 narrow f_lm_quantize vectors "
@@ -1064,6 +1065,7 @@ GATE_MUTATIONS = [
                         r"disagree with fxpmath; the first: \[.fi\(153\.1875, 11,3,True, "
                         r"\{'rounding': 'floor', 'overflow': 'saturate'\}"),
                        ("test_values_beyond_64_bits_are_values", r"^AssertionError: 2147483646 != 2147483647$"),
+                       ("test_decimal_exponent_bound_is_one_million", r"^AssertionError: 126 != 127$"),
                        ("test_unsigned_to_signed_saturation", r"^AssertionError: '0110' != '0111'$")))),
 ]
 

@@ -158,6 +158,16 @@ class ExactModelTest(unittest.TestCase):
         wide = FiFormat(70, 0, False)
         self.assertEqual(add(raw(2**69, wide), raw(2**69 + 5, wide), FiFormat(32, 0, False)).raw_signed, 5)
 
+    def test_decimal_exponent_bound_is_one_million(self) -> None:
+        # The bound applies to the effective power of ten: "0.5e-1000000" is
+        # 5 times 10**-1000001.
+        fmt = FiFormat(8, 2, True)
+        self.assertEqual(fi("1e-1000000", fmt, rounding="ceil").raw_signed, 1)
+        self.assertEqual(fi("7e1000000", fmt, overflow="saturate").raw_signed, 127)
+        for literal in ("1e-1000001", "5e1000001", "0.5e-1000000"):
+            with self.subTest(literal=literal), self.assertRaisesRegex(ValueError, "decimal exponent"):
+                fi(literal, fmt)
+
     def test_non_finite_inputs_raise_overflow_error(self) -> None:
         for fmt in (FiFormat(8, 0), FiFormat(8, 2)):
             for value in (float("inf"), float("-inf"), float("nan"), Decimal("NaN"),
