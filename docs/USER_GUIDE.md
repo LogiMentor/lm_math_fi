@@ -73,10 +73,14 @@ So the practical bound is on `|source binpnt - destination binpnt|`, and on the
 corresponding differences inside the arithmetic modules, not on the absolute
 value of a binary point.
 
-What the committed regression actually exercises is much smaller than either:
-binary points from 0 to 14 and widths from 1 to 8, chosen so that every input
-value of every geometry can be enumerated exhaustively. Run
-`python scripts/gen_format_vectors.py --coverage` for the current figures.
+What the committed regression actually exercises is much smaller than either.
+`f_lm_quantize` is checked exhaustively at binary points from 0 to 14 and
+widths from 1 to 8, where every input value of every geometry can be
+enumerated. It is also checked at sources and destinations up to 64 bits wide,
+on six geometries, with named edge patterns and seeded samples instead of
+enumeration; one of them drops 40 fraction bits. Run
+`python scripts/gen_format_vectors.py --coverage` for the current figures of
+the exhaustive set.
 
 The conversion helpers in `lm_math_fi_pkg` take their binary points as `integer`
 rather than `natural`, so the package accepts a wider domain than any entity can

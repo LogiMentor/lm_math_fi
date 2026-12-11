@@ -54,7 +54,19 @@ the width, bit weights disjoint either way, one bit of overlap, and width 1 - an
 the result is checked, not only that it elaborates; `f_lm_quantize` is replayed
 against committed vectors that pin its arithmetic for every combination of input
 value, source and destination signedness, rounding mode and overflow mode across
-fifteen format geometries; every entity's latency is measured at pipeline
+fifteen format geometries; `f_lm_quantize` is replayed again at widths up to
+64 bits, on six geometries, against vectors whose inputs the bench computes
+itself - named edge patterns derived from each geometry, and samples it draws
+from one plain xorshift64 stream - in every combination of source and
+destination signedness, rounding mode and overflow mode. The seed and the
+sampling policy are stated in that bench, not taken from the file: the seed is
+a constant of the bench, the stream runs through the whole file once and is
+never re-seeded, and a file must restate the seed for its readers exactly
+once, with the bench's value. The order of the geometries is canonical and
+owned by the bench, strictly increasing (old_w, old_bp, new_w, new_bp): the
+stream gives its blocks to the geometries in that order, and a file that
+declares its geometries in any other order fails, so it cannot choose which
+block a geometry receives; every entity's latency is measured at pipeline
 depths 0 to 3 and compared with its latency function and with the documented
 latency table, and each architecture is checked in source to take its
 `C_LATENCY` from that function; and every negative testbench is run once with
@@ -180,8 +192,10 @@ into synthesis.
 
 ## Known Limits
 
-The regression is not exhaustive. It does not yet include constrained-random
-stimulus, formal proofs, or coverage collection.
+The regression is not exhaustive. Apart from the seeded samples in the wide
+`f_lm_quantize` vectors, which the bench regenerates and checks like every
+other input, it does not include random stimulus. It does not include formal
+proofs or coverage collection.
 
 No reset behavior is verified because the RTL has no reset ports. Pipeline
 contents before the first valid sample are unspecified; integrations that need

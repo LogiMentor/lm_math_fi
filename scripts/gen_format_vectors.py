@@ -4,11 +4,15 @@
 
 """Generate the format-domain expectations the generic-domain gate replays.
 
-Produces two committed files:
+Produces three committed files:
 
-  sim/generic_domain/f_lm_quantize_vectors.txt   expectations for f_lm_quantize
-  sim/generic_domain/tb_degenerate_formats.vhd   expectations for the four
-                                                 entities that quantize a result
+  sim/generic_domain/f_lm_quantize_vectors.txt       expectations for f_lm_quantize,
+                                                     every input of narrow formats
+  sim/generic_domain/f_lm_quantize_wide_vectors.txt  expectations for f_lm_quantize
+                                                     at widths up to 64 bits, on
+                                                     edges and seeded samples
+  sim/generic_domain/tb_degenerate_formats.vhd       expectations for the four
+                                                     entities that quantize a result
 
 INDEPENDENCE IS THE POINT OF THIS FILE
   Nothing here imports, calls, or is transcribed from src/, model/ or js/. The
@@ -457,6 +461,230 @@ def render_vector_file(rows, tally) -> str:
 
 
 # ===========================================================================
+# The wide vector file
+#
+# tb_quantize_vectors enumerates every input of a narrow source and reads its
+# values as VHDL integers, so it cannot take a source wider than 12 bits. The
+# wide file covers sources and destinations up to 64 bits instead, with hex
+# fields, and replaces enumeration by two kinds of input that
+# tb_quantize_wide_vectors computes itself and requires:
+#
+#   edges    a catalogue of named bit patterns derived from each geometry,
+#            mirrored below from the bench (the bench states the requirement);
+#   samples  WIDE_SAMPLES values per combination from one plain xorshift64
+#            stream for the whole file, seeded from WIDE_SEED and never
+#            re-seeded. The seed and the sampling policy are the bench's
+#            (C_SEED and its header), and so is the order of the
+#            geometries, which decides the block of the stream each one
+#            receives; they are mirrored here, and the
+#            algorithm implemented again, not shared: a slip in either copy
+#            shows up as a W2 failure.
+# ===========================================================================
+
+WIDE_VECTOR_FILE = GATE_DIR / "f_lm_quantize_wide_vectors.txt"
+
+# The bench's C_SEED. The file header must restate it exactly once; the
+# bench rejects a missing statement, a second one, and any other value.
+WIDE_SEED = 0x9E3779B97F4A7C15
+WIDE_SAMPLES = 32
+WIDE_WARMUP = 8
+MASK64 = (1 << 64) - 1
+
+# In the bench's canonical order, strictly increasing (old_w, old_bp, new_w,
+# new_bp): the bench rejects a declaration out of that order, because the
+# order decides which block of the sample stream each geometry receives.
+WIDE_GEOMETRIES = [
+    ("widening into a 64-bit destination",                    32, 31, 64, 62),
+    ("48-bit source, 12 fraction bits dropped",               48, 24, 24, 12),
+    ("48-bit source, 24 fraction bits dropped",               48, 40, 18, 16),
+    ("54-bit source and destination, 2 fraction bits dropped", 54, 4, 54, 2),
+    ("64-bit source, 40 fraction bits dropped",               64, 40, 20, 0),
+    ("64-bit source, 31 fraction bits dropped",               64, 62, 32, 31),
+]
+_WIDE_KEYS = [geometry[1:] for geometry in WIDE_GEOMETRIES]
+if any(a >= b for a, b in zip(_WIDE_KEYS, _WIDE_KEYS[1:])):
+    raise SystemExit("WIDE_GEOMETRIES must be in strictly increasing canonical order of "
+                     "(old_w, old_bp, new_w, new_bp), as tb_quantize_wide_vectors requires")
+
+# The edge catalogue, in the bench's order. The index is the edge id a row
+# carries.
+WIDE_EDGE_NAMES = [
+    "zero", "one", "all_ones", "msb_only", "max_signed", "msb_or_one",
+    "tie_keep_even_pos", "tie_keep_odd_pos", "below_tie_pos", "above_tie_pos",
+    "tie_keep_even_neg", "tie_keep_odd_neg", "below_tie_neg", "above_tie_neg",
+    "past_signed_max", "past_signed_min", "past_unsigned_max", "past_unsigned_min",
+]
+
+
+def wide_edges(ow: int, obp: int, nw: int, nbp: int) -> list[tuple[int, int]]:
+    """(edge id, source bit pattern) for every edge that applies to the
+    geometry, in catalogue order. Mirrors f_edges in the bench."""
+    d = obp - nbp
+    mod = 1 << ow
+    edges = {
+        0: 0,
+        1: 1,
+        2: mod - 1,
+        3: 1 << (ow - 1),
+        4: (1 << (ow - 1)) - 1,
+        5: (1 << (ow - 1)) | 1,
+    }
+    if 1 <= d <= ow - 3:
+        half = 1 << (d - 1)
+        edges[6] = ((2 << d) | half) % mod
+        edges[7] = ((1 << d) | half) % mod
+        edges[8] = ((2 << d) | (half - 1)) % mod
+        edges[10] = ((-2 << d) + half) % mod
+        edges[11] = ((-1 << d) + half) % mod
+        edges[12] = ((-2 << d) + half - 1) % mod
+        if d >= 2:
+            edges[9] = ((2 << d) | (half + 1)) % mod
+            edges[13] = ((-2 << d) + half + 1) % mod
+    if d >= 0:
+        if nw - 1 + d <= ow - 1:
+            edges[14] = (1 << (nw - 1 + d)) % mod
+        if nw - 1 + d <= ow - 2:
+            edges[15] = (-((1 << (nw - 1 + d)) + (1 << d))) % mod
+        if nw + d <= ow - 1:
+            edges[16] = (1 << (nw + d)) % mod
+        if d <= ow - 1:
+            edges[17] = (-(1 << d)) % mod
+    return sorted(edges.items())
+
+
+def xorshift64(state: int) -> int:
+    if state == 0:
+        raise ValueError("the xorshift64 state is zero, which the stream would never leave")
+    state ^= (state << 13) & MASK64
+    state ^= state >> 7
+    state ^= (state << 17) & MASK64
+    return state
+
+
+def wide_stream(seed: int):
+    """The one sample stream, as the bench draws it: WIDE_WARMUP steps from the
+    seed, then one state per sample, through the geometries in canonical order, the
+    combinations of each in canonical order, and the samples of each
+    combination in order."""
+    state = seed
+    for _ in range(WIDE_WARMUP):
+        state = xorshift64(state)
+    while True:
+        state = xorshift64(state)
+        yield state
+
+
+WIDE_CLASSES = [
+    ("source wider than 53 bits", lambda ow, obp, nw, nbp: ow > 53),
+    ("destination wider than 32 bits", lambda ow, obp, nw, nbp: nw > 32),
+    ("fractional reduction of a raw value above 2**53",
+     lambda ow, obp, nw, nbp: obp > nbp and ow >= 54),
+    ("a 64-bit side", lambda ow, obp, nw, nbp: ow >= 64 or nw >= 64),
+    ("more than 32 fraction bits dropped", lambda ow, obp, nw, nbp: obp - nbp > 32),
+]
+
+
+def build_wide_vectors():
+    rows = []
+    tally = []
+    stream = wide_stream(WIDE_SEED)
+    for _label, ow, obp, nw, nbp in WIDE_GEOMETRIES:
+        before = len(rows)
+        edges = wide_edges(ow, obp, nw, nbp)
+        for oa in ALL_ARITHS:
+            for na in ALL_ARITHS:
+                for rnd in ALL_ROUNDS:
+                    for ovf in ALL_OVFS:
+                        inputs = [(0, edge_id, value) for edge_id, value in edges]
+                        inputs += [(1, k, next(stream) & ((1 << ow) - 1))
+                                   for k in range(WIDE_SAMPLES)]
+                        for kind, index, value in inputs:
+                            expected = int(
+                                quantize(bits_of(value, ow), ow, obp, oa, nw, nbp, na, rnd, ovf), 2
+                            )
+                            rows.append((ow, obp, oa, nw, nbp, na, rnd, ovf,
+                                         kind, index, value, expected))
+        tally.append((ow, obp, nw, nbp, len(edges), len(rows) - before))
+    return rows, tally
+
+
+def render_wide_file(rows, tally) -> str:
+    head = [
+        "# SPDX-License-Identifier: Apache-2.0",
+        "# Copyright 2026 LogiMentor",
+        "#",
+        "# Expected values for lm_math_fi_pkg.f_lm_quantize at widths up to 64 bits,",
+        "# replayed by sim/generic_domain/tb_quantize_wide_vectors.vhd.",
+        "#",
+        "# GENERATED FILE - do not edit by hand.",
+        "#",
+        "# HOW THESE WERE PRODUCED",
+        "#   Every expected value is emitted by scripts/gen_format_vectors.py through",
+        "#   the same two independent references as f_lm_quantize_vectors.txt, and",
+        "#   only if both agree. The generator imports nothing from src/, model/ or js/.",
+        "#",
+        "#   Regenerate:      python scripts/gen_format_vectors.py",
+        "#   Verify committed: python scripts/gen_format_vectors.py --check",
+        "#",
+        "# COVERAGE",
+        "#   A wide source cannot be enumerated, so each geometry carries, for every",
+        "#   combination of source signedness, destination signedness, rounding mode",
+        "#   and overflow mode, two kinds of input:",
+        "#     edges    every pattern of the bench's edge catalogue that applies to the",
+        "#              geometry (zero, one, all ones, the MSB alone, the signed",
+        "#              maximum, MSB and LSB, the ties in the dropped bits and their",
+        "#              neighbours in both signs, and one past each saturation bound);",
+        f"#     samples  {WIDE_SAMPLES} values per combination of one plain xorshift64",
+        "#              stream (x ^= x << 13; x ^= x >> 7; x ^= x << 17, all modulo",
+        "#              2**64) for the whole file, seeded from the testbench's own",
+        f"#              seed and never re-seeded: it runs {WIDE_WARMUP} steps, then gives one",
+        "#              sample per step, geometry by geometry in canonical order,",
+        "#              each combination in canonical order, reduced to the source",
+        "#              width.",
+        "#   The testbench computes the edges and draws the samples itself and",
+        "#   requires both, so this file supplies expected values only. The seed",
+        "#   and the sampling policy are the testbench's, not this file's, and so",
+        "#   is the order of the geometries: strictly increasing (old_w, old_bp,",
+        "#   new_w, new_bp), which decides the block of the stream each receives,",
+        "#   and in which the manifest must declare them. It also",
+        "#   requires the geometries to cover classes it names, the rows of each",
+        "#   geometry in canonical order, and exactly the row count that implies.",
+        "#",
+    ]
+    for (label, ow, obp, nw, nbp), (_a, _b, _c, _d, n_edges, count) in zip(WIDE_GEOMETRIES, tally):
+        head.append(f"#     ({ow},{obp}) -> ({nw},{nbp})  {n_edges:2d} edges  {count:5d} rows  {label}")
+    head += [
+        "#",
+        "# FORMAT",
+        "#   Lines beginning with '#!' are manifest directives:",
+        "#     #! 0 <total>                                expected number of vectors",
+        "#     #! 1 <old_w> <old_bp> <new_w> <new_bp> <n>  expected rows per geometry,",
+        "#                                                 in canonical order, strictly",
+        "#                                                 increasing (old_w, old_bp,",
+        "#                                                 new_w, new_bp)",
+        "#     #! 2 <seed>                                 the testbench's sample seed,",
+        "#                                                 restated for readers exactly",
+        "#                                                 once; a missing statement or",
+        "#                                                 any other value fails",
+        "#   Other lines beginning with '#' are prose. Every remaining line is one",
+        "#   vector:",
+        "#     old_width old_binpnt old_arith new_width new_binpnt new_arith",
+        "#     rounding overflow kind index value expected",
+        "#   where kind is 0 for an edge (index = edge id) and 1 for a sample",
+        "#   (index = sample number), and value and expected are the source and",
+        "#   destination bit patterns as 16 hex digits.",
+        "#",
+        f"#! 2 {WIDE_SEED:016X}",
+        f"#! 0 {len(rows)}",
+    ]
+    for ow, obp, nw, nbp, _n_edges, count in tally:
+        head.append(f"#! 1 {ow} {obp} {nw} {nbp} {count}")
+    body = [" ".join(str(x) for x in row[:10]) + f" {row[10]:016X} {row[11]:016X}"
+            for row in rows]
+    return "\n".join(head + body) + "\n"
+
+
+# ===========================================================================
 # The entity testbench
 # ===========================================================================
 
@@ -874,6 +1102,8 @@ def main() -> int:
 
     rows, tally = build_vectors()
     vector_text = render_vector_file(rows, tally)
+    wide_rows, wide_tally = build_wide_vectors()
+    wide_text = render_wide_file(wide_rows, wide_tally)
     entity_text = render_entity_tb()
 
     if _DISAGREEMENTS:
@@ -887,7 +1117,8 @@ def main() -> int:
         print_coverage(rows, tally)
         return 0
 
-    targets = [(VECTOR_FILE, vector_text), (ENTITY_TB_FILE, entity_text)]
+    targets = [(VECTOR_FILE, vector_text), (WIDE_VECTOR_FILE, wide_text),
+               (ENTITY_TB_FILE, entity_text)]
 
     if args.check:
         failed = False
@@ -905,7 +1136,8 @@ def main() -> int:
         if failed:
             return 1
         print(f"format expectations up to date: {len(rows)} vectors over "
-              f"{len(VECTOR_GEOMETRIES)} geometries and "
+              f"{len(VECTOR_GEOMETRIES)} geometries, {len(wide_rows)} wide vectors over "
+              f"{len(WIDE_GEOMETRIES)} geometries and "
               f"{sum(len(c['values']) for c in ENTITY_CASES)} entity checks, "
               f"{_AGREED} expectations each computed twice with no disagreement")
         return 0
@@ -914,7 +1146,8 @@ def main() -> int:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(text.encode("utf-8"))
         print(f"wrote {path.relative_to(ROOT).as_posix()}")
-    print(f"{len(rows)} vectors over {len(VECTOR_GEOMETRIES)} geometries and "
+    print(f"{len(rows)} vectors over {len(VECTOR_GEOMETRIES)} geometries, "
+          f"{len(wide_rows)} wide vectors over {len(WIDE_GEOMETRIES)} geometries and "
           f"{sum(len(c['values']) for c in ENTITY_CASES)} entity checks; "
           f"{_AGREED} expectations each computed twice with no disagreement")
     return 0

@@ -38,6 +38,28 @@
   the source check must name the file. E3 makes `f_lm_fi_mult_latency` count
   one register too many, with the architecture following it, and only the
   documented table may disagree. E1 and E3 are cross-judged.
+- `sim/generic_domain/tb_quantize_wide_vectors.vhd`, a positive unit of the
+  generic-domain gate, and `sim/generic_domain/f_lm_quantize_wide_vectors.txt`,
+  its expectations, written by `scripts/gen_format_vectors.py` through the
+  same two references as the other committed expectations and covered by its
+  `--check`. The bench replays `f_lm_quantize` at sources and destinations up
+  to 64 bits, on six geometries, and states four requirements: every edge of a
+  catalogue it computes from each geometry in every combination of
+  signedness, rounding mode and overflow mode; 32 samples per combination that
+  it draws from one plain xorshift64 stream, seeded from a constant of the
+  bench and never re-seeded, its blocks given to the geometries in a canonical
+  order that the bench owns and the file must follow, so that the file cannot
+  choose its samples; named classes of geometry, among them a 64-bit side
+  and more than 32 dropped fraction bits; and a canonical row order with an
+  exact row count.
+- Mutations D1-D4 prove it. D1 makes `f_any_one` scan no higher than bit 31,
+  which only the wide bench can see. D2 drops one edge for one rounding mode
+  and D3 draws the samples from a seed other than the bench's while the file
+  header still states the bench's, each with the files regenerated so that
+  the provenance check passes. D4 edits one wide expectation by hand. M6 now
+  requires the provenance check to name the narrow vector file, M6 and D4
+  reject a run in which any other check also fails, and M6 and D1-D4 are
+  cross-judged.
 
 ### Changed
 
