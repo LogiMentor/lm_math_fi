@@ -1,22 +1,43 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 LogiMentor
 
-"""Fixed-point reference helpers for lm_math_fi.
+"""Exact fixed-point reference model for lm_math_fi.
 
 The public API uses the same format vocabulary as the VHDL library:
 ``width`` is the total number of bits, ``binpnt`` is the number of
 fractional bits, and ``signed`` selects two's-complement interpretation.
+
+Every value is held as an exact Python integer, its raw value, together with
+its format. Conversion, rescaling, rounding and overflow are integer and
+rational arithmetic with no floating-point step, so results are exact at any
+width:
+
+* an ``int``, a bit string, a raw value and a based literal are exact;
+* a ``float`` is taken as the exact value of the double it holds;
+* a ``fractions.Fraction`` and a ``decimal.Decimal`` are taken exactly;
+* a decimal string is the exact rational number it spells, so ``"0.1"`` is
+  one tenth, not the double nearest to it;
+* a non-finite input (infinity or NaN, as a float, a Decimal or a string)
+  raises ``OverflowError``; nothing else depends on a 64-bit range.
+
+The rounding and overflow keys, the string-literal grammar and the formats
+that ``+``, ``-`` and ``*`` grow into are those of the 0.1.0 model, which
+wrapped fxpmath 0.4.10; only the precision differs. The model imports nothing
+outside the standard library.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-import warnings
+from decimal import Decimal
+from fractions import Fraction
+import math
+import numbers
 from typing import Any
 
-from fxpmath import Fxp
 
-
+# Friendly rounding keys -> canonical method names. The names are fxpmath's,
+# kept so that the keys and their meaning are unchanged from 0.1.0.
 ROUNDING_MAP = {
     "trunc_bits": "bit_trunc",
     "trunc": "bit_trunc",
@@ -60,8 +81,19 @@ class FiFormat:
 
 @dataclass(frozen=True)
 class FiValue:
-    value: Fxp
+    """A raw value and its format. ``raw_signed`` is the value in the format's
+    natural form: two's complement for a signed format, non-negative for an
+    unsigned one. The number represented is ``raw_signed / 2**fmt.binpnt``."""
+
+    raw_signed: int
     fmt: FiFormat
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.raw_signed, int) or isinstance(self.raw_signed, bool):
+            raise TypeError("raw_signed must be an int")
+        low, high = _low(self.fmt), _high(self.fmt)
+        if not low <= self.raw_signed <= high:
+            raise ValueError(f"raw value {self.raw_signed} is outside the format [{low}, {high}]")
 
     @classmethod
     def from_value(
@@ -72,7 +104,13 @@ class FiValue:
         rounding: str = "trunc_bits",
         overflow: str = "wrap",
     ) -> "FiValue":
-        return cls(_to_fxp(value, fmt, rounding=rounding, overflow=overflow), fmt)
+        method = _map_rounding(rounding)
+        mode = _map_overflow(overflow)
+        if isinstance(value, FiValue):
+            return value.quantize(fmt, rounding=rounding, overflow=overflow)
+        exact = _exact_value(value, fmt)
+        scaled = exact * (1 << fmt.binpnt)
+        return cls(_store(_round(scaled.numerator, scaled.denominator, method), fmt, mode), fmt)
 
     @classmethod
     def from_bits(cls, bits: str, fmt: FiFormat) -> "FiValue":
@@ -90,18 +128,15 @@ class FiValue:
 
     @property
     def bits(self) -> str:
-        return self.value.bin(frac_dot=False).replace(".", "")
-
-    @property
-    def raw_signed(self) -> int:
-        return int(self.value.val)
+        return format(self.raw_unsigned, f"0{self.fmt.width}b")
 
     @property
     def raw_unsigned(self) -> int:
         return self.raw_signed & ((1 << self.fmt.width) - 1)
 
     def to_float(self) -> float:
-        return float(self.value)
+        """The value as the nearest double, ties to even."""
+        return float(Fraction(self.raw_signed, 1 << self.fmt.binpnt))
 
     def quantize(
         self,
@@ -110,16 +145,31 @@ class FiValue:
         rounding: str = "trunc_bits",
         overflow: str = "wrap",
     ) -> "FiValue":
-        return FiValue.from_value(self.value, fmt, rounding=rounding, overflow=overflow)
+        method = _map_rounding(rounding)
+        mode = _map_overflow(overflow)
+        delta = fmt.binpnt - self.fmt.binpnt
+        if delta >= 0:
+            candidate = self.raw_signed << delta
+        else:
+            candidate = _round(self.raw_signed, 1 << -delta, method)
+        return FiValue(_store(candidate, fmt, mode), fmt)
 
+    # The full-precision operators return a value in a format grown to hold the
+    # result, sized as 0.1.0 sized it; the result is stored wrapped into that
+    # format, which matters only for an unsigned difference that goes negative.
     def __add__(self, other: "FiValue") -> "FiValue":
-        return _from_fxp(_quiet_fxp_op(lambda: self.value + other.value))
+        return _combine(self, other, subtract=False)
 
     def __sub__(self, other: "FiValue") -> "FiValue":
-        return _from_fxp(_quiet_fxp_op(lambda: self.value - other.value))
+        return _combine(self, other, subtract=True)
 
     def __mul__(self, other: "FiValue") -> "FiValue":
-        return _from_fxp(_quiet_fxp_op(lambda: self.value * other.value))
+        signed = self.fmt.signed or other.fmt.signed
+        both_signed = self.fmt.signed and other.fmt.signed
+        binpnt = self.fmt.binpnt + other.fmt.binpnt
+        int_bits = _int_bits(self.fmt) + _int_bits(other.fmt) + (1 if both_signed else 0)
+        grown = FiFormat(int_bits + binpnt + (1 if signed else 0), binpnt, signed)
+        return FiValue(_store(self.raw_signed * other.raw_signed, grown, "wrap"), grown)
 
 
 def fi(
@@ -198,26 +248,173 @@ def mult_add(
     return result.quantize(fmt, rounding=rounding, overflow=overflow)
 
 
-def _to_fxp(value: Any, fmt: FiFormat, *, rounding: str, overflow: str) -> Fxp:
-    return Fxp(
-        value,
-        signed=fmt.signed,
-        n_word=fmt.width,
-        n_frac=fmt.binpnt,
-        overflow=_map_overflow(overflow),
-        rounding=_map_rounding(rounding),
-    )
+# ---------------------------------------------------------------------------
+# Formats, rounding and overflow
+# ---------------------------------------------------------------------------
+
+def _low(fmt: FiFormat) -> int:
+    """The smallest raw value the format holds."""
+    return -(1 << (fmt.width - 1)) if fmt.signed else 0
 
 
-def _from_fxp(value: Fxp) -> FiValue:
-    fmt = FiFormat(width=int(value.n_word), binpnt=int(value.n_frac), signed=bool(value.signed))
-    return FiValue(value, fmt)
+def _high(fmt: FiFormat) -> int:
+    """The largest raw value the format holds."""
+    return (1 << (fmt.width - 1)) - 1 if fmt.signed else (1 << fmt.width) - 1
 
 
-def _quiet_fxp_op(callback: Any) -> Fxp:
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore", RuntimeWarning)
-        return callback()
+def _int_bits(fmt: FiFormat) -> int:
+    """Integer bits, not counting a sign bit; negative when the binary point
+    lies above the width."""
+    return fmt.width - fmt.binpnt - (1 if fmt.signed else 0)
+
+
+def _round(num: int, den: int, method: str) -> int:
+    """num / den, den > 0, rounded to an integer by a canonical method."""
+    floor, rest = divmod(num, den)
+    if rest == 0:
+        return floor
+    negative = num < 0
+    if method in ("bit_trunc", "floor"):
+        return floor
+    if method == "ceil":
+        return floor + 1
+    if method in ("trunc", "fix"):
+        return floor + 1 if negative else floor
+    # The nearest-integer methods: compare the remainder with half a unit, then
+    # break a tie by the method's rule.
+    if 2 * rest < den:
+        return floor
+    if 2 * rest > den:
+        return floor + 1
+    if method == "nearest_even":
+        return floor if floor % 2 == 0 else floor + 1
+    if method == "nearest_posinf":
+        return floor + 1
+    if method == "nearest_neginf":
+        return floor
+    if method == "nearest_zero":
+        return floor + 1 if negative else floor
+    if method == "nearest_away":
+        return floor if negative else floor + 1
+    raise ValueError(f"<{method}> rounding method not valid")
+
+
+def _store(candidate: int, fmt: FiFormat, mode: str) -> int:
+    """Fit an integer into the format: clamp it, or keep its low width bits."""
+    if mode == "saturate":
+        return min(max(candidate, _low(fmt)), _high(fmt))
+    wrapped = candidate & ((1 << fmt.width) - 1)
+    if fmt.signed and wrapped >> (fmt.width - 1):
+        wrapped -= 1 << fmt.width
+    return wrapped
+
+
+def _combine(left: FiValue, right: FiValue, *, subtract: bool) -> FiValue:
+    signed = left.fmt.signed or right.fmt.signed
+    binpnt = max(left.fmt.binpnt, right.fmt.binpnt)
+    int_bits = max(_int_bits(left.fmt), _int_bits(right.fmt)) + 1
+    grown = FiFormat(int_bits + binpnt + (1 if signed else 0), binpnt, signed)
+    a = left.raw_signed << (binpnt - left.fmt.binpnt)
+    b = right.raw_signed << (binpnt - right.fmt.binpnt)
+    return FiValue(_store(a - b if subtract else a + b, grown, "wrap"), grown)
+
+
+# ---------------------------------------------------------------------------
+# Inputs
+# ---------------------------------------------------------------------------
+
+def _exact_value(value: Any, fmt: FiFormat) -> Fraction:
+    """The exact number an input denotes in the given format."""
+    if isinstance(value, bool):
+        raise ValueError(f"Not supported input type: {type(value)}")
+    if isinstance(value, str):
+        return _parse_string(value, fmt)
+    if isinstance(value, numbers.Integral):
+        return Fraction(int(value))
+    if isinstance(value, Fraction):
+        return value
+    if isinstance(value, (float, Decimal)):
+        if not _finite(value):
+            raise OverflowError(f"non-finite input {value!r} has no fixed-point value")
+        return Fraction(value)
+    raise ValueError(f"Not supported input type: {type(value)}")
+
+
+def _finite(value: Any) -> bool:
+    return value.is_finite() if isinstance(value, Decimal) else math.isfinite(value)
+
+
+def _parse_string(text: str, fmt: FiFormat) -> Fraction:
+    """A string is a binary or hexadecimal literal when 'b' or 'x' ('h' counts
+    as 'x') is among its first two characters; otherwise it is a decimal
+    literal. These are the rules of 0.1.0, evaluated exactly."""
+    literal = text.replace("h", "x")
+    if "b" in literal[:2]:
+        if "." in literal or fmt.binpnt > 0:
+            return _binary_fraction(literal, fmt)
+        return Fraction(_binary_integer(literal, fmt.signed, fmt.width))
+    if "x" in literal[:2]:
+        integer = _hex_integer(literal, fmt.signed, fmt.width)
+        return Fraction(integer, 1 << fmt.binpnt)
+    if "." in literal or fmt.binpnt > 0:
+        return _decimal_fraction(literal)
+    return Fraction(int(literal))
+
+
+def _binary_integer(literal: str, signed: bool, width: int) -> int:
+    """A binary literal as an integer of the given width. A literal shorter
+    than the width is extended with its first digit when signed and with zeros
+    when unsigned; a longer one is rejected. A leading '-' negates the result."""
+    digits = literal.replace("0b", "b").replace("b", "").replace(" ", "").replace("+", "")
+    if not digits:
+        raise ValueError(f"binary literal {literal!r} has no digits")
+    if "j" in digits:
+        raise ValueError(f"binary literal {literal!r} is complex, which is not supported")
+    sign = -1 if digits[0] == "-" else 1
+    digits = digits.replace("-", "")
+    if not digits:
+        raise ValueError(f"binary literal {literal!r} has no digits")
+    if len(digits) < width:
+        digits = (digits[0] if signed else "0") * (width - len(digits)) + digits
+    elif len(digits) > width:
+        raise ValueError(f"binary val has more bits ({len(digits)}) than word ({width})!")
+    if signed:
+        value = int(digits[1:] or "0", 2)
+        if digits[0] == "1":
+            value -= 1 << (width - 1)
+    else:
+        value = int(digits, 2)
+    return sign * value
+
+
+def _binary_fraction(literal: str, fmt: FiFormat) -> Fraction:
+    """A binary literal with a binary point, or read into a format with
+    fractional bits: its digits, the fractional part padded with zeros to
+    binpnt digits, are the raw value of the format."""
+    if "." in literal:
+        point = literal.find(".")
+        literal += "0" * (fmt.binpnt - (len(literal) - point - 1))
+    literal = literal.replace(".", "")
+    return Fraction(_binary_integer(literal, fmt.signed, fmt.width), 1 << fmt.binpnt)
+
+
+def _hex_integer(literal: str, signed: bool, width: int) -> int:
+    """A hexadecimal literal is zero-extended to the width, then read as a
+    binary literal of that width."""
+    body = bin(int(literal.replace("0x", ""), 16))
+    if len(body[2:]) < width:
+        body = "0b" + "0" * (width - len(body[2:])) + body[2:]
+    return _binary_integer(body, signed, width)
+
+
+def _decimal_fraction(literal: str) -> Fraction:
+    """A decimal literal in Python's float() grammar, as the exact rational
+    number it spells."""
+    float(literal)  # the grammar: raises ValueError on anything float() rejects
+    value = Decimal(literal.strip().replace("_", ""))
+    if not value.is_finite():
+        raise OverflowError(f"non-finite input {literal!r} has no fixed-point value")
+    return Fraction(value)
 
 
 def _map_rounding(rounding: str) -> str:
