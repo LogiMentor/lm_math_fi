@@ -2,12 +2,16 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 LogiMentor
 
-"""Generate the JS golden-vector file from the fxpmath-based Python model.
+"""Generate the JS golden-vector file from the fxpmath-based 0.1.0 model.
 
-The Python model (model/lm_math_fi_model) is the single source of truth. This
-script exercises it across the full mode/format/value cross product and emits a
-JSON file that the Node test runner replays to confirm the JS port reproduces
-every result bit-for-bit.
+The JavaScript port reproduces the 0.1.0 Python model, a wrapper over
+fxpmath==0.4.10 kept as scripts/fxpmath_reference.py, including the points
+where its float64 pipeline is lossy. That model is the source of truth for the
+port until the port moves to exact arithmetic; model/lm_math_fi_model, the
+exact reference, differs from it outside fxpmath's exact domain. This script
+exercises the 0.1.0 model across the full mode/format/value cross product and
+emits a JSON file that the Node test runner replays to confirm the JS port
+reproduces every result bit-for-bit.
 
 Each vector records a replayable operation plus the model's exact outputs
 (bits, raw_signed, raw_unsigned, hex, float). raw_signed / raw_unsigned are
@@ -32,12 +36,11 @@ from importlib import metadata
 sys.dont_write_bytecode = True
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-MODEL_DIR = ROOT / "model"
 OUT_PATH = ROOT / "js" / "golden_vectors.json"
 
-sys.path.insert(0, str(MODEL_DIR))
+sys.path.insert(0, str(ROOT / "scripts"))
 
-from lm_math_fi_model import (  # noqa: E402
+from fxpmath_reference import (  # noqa: E402
     FiFormat,
     ROUNDING_MAP,
     bits as m_bits,
