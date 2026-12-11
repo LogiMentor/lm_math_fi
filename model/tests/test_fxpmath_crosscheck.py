@@ -13,8 +13,8 @@ raises TypeError inside fxpmath. These tests use a simpler sufficient
 condition, the stated domain:
 
 * every format involved - the operands, the format an operation grows into,
-  and the output - is at most EXACT_DOMAIN_WIDTH bits wide, and none is a
-  signed one-bit format;
+  and the output - is at most EXACT_DOMAIN_WIDTH bits wide, has a binary
+  point at most EXACT_DOMAIN_BINPNT, and is not a signed one-bit format;
 * every requantization that gains fractional bits stays within
   EXACT_DOMAIN_WIDTH bits too: its source width plus the fractional bits it
   gains, the width of the integer fxpmath shifts into, is at most
@@ -26,8 +26,8 @@ condition, the stated domain:
 Inside that domain a seeded sample of every operation must agree bit for bit.
 Just outside it, the known disagreements are pinned, so the stated edges are
 shown to be real: the all-ones 54/4 value narrowed to 54/2, the two
-Q1.31 x Q1.31 -> Q1.31 pairs whose product is 64 bits wide, and a signed
-one-bit value.
+Q1.31 x Q1.31 -> Q1.31 pairs whose product is 64 bits wide, a signed
+one-bit value, and a raw value at binary point 1024.
 
 fxpmath is required. scripts/run_python_model_tests.py fails when it is not
 installed, unless it is given --without-fxpmath, in which case this module is
@@ -58,6 +58,8 @@ _spec.loader.exec_module(fxp)
 
 # The widest format, in bits, inside the stated domain.
 EXACT_DOMAIN_WIDTH = 53
+# fxpmath constructs 2.0**binpnt. The highest finite power of two is 2**1023.
+EXACT_DOMAIN_BINPNT = 1023
 
 SEED = 0x1F2E3D4C5B6A7988
 SAMPLES = 4000
@@ -69,7 +71,8 @@ OVERFLOWS = sorted(exact.OVERFLOW_MAP)
 def in_domain(*formats, requantized=()) -> bool:
     """Whether the formats, and the (source, destination) requantizations, all
     lie inside the stated domain."""
-    if any(f.width > EXACT_DOMAIN_WIDTH or (f.signed and f.width == 1) for f in formats):
+    if any(f.width > EXACT_DOMAIN_WIDTH or f.binpnt > EXACT_DOMAIN_BINPNT
+           or (f.signed and f.width == 1) for f in formats):
         return False
     return all(source.width + max(0, target.binpnt - source.binpnt) <= EXACT_DOMAIN_WIDTH
                for source, target in requantized)
@@ -236,6 +239,25 @@ class FxpmathCrossCheckTest(unittest.TestCase):
         self.assertEqual(exact.bits("1", one_bit[0]).raw_signed, -1)
         with self.assertRaisesRegex(TypeError, "exceptions must derive from BaseException"):
             quietly(lambda: fxp.bits("1", one_bit[1]))
+
+    def test_pinned_large_binary_point(self) -> None:
+        inside, inside_legacy = both_formats(8, 1023, False)
+        outside, outside_legacy = both_formats(8, 1024, False)
+        self.assertTrue(in_domain(inside))
+        self.assertEqual(exact.raw(1, inside).raw_signed, 1)
+        self.assertEqual(quietly(lambda: fxp.raw(1, inside_legacy)).raw_signed, 1)
+        self.assertFalse(in_domain(outside),
+                         "this pinned disagreement lies inside the stated domain")
+        self.assertEqual(exact.raw(1, outside).raw_signed, 1)
+        with self.assertRaises(OverflowError):
+            quietly(lambda: fxp.raw(1, outside_legacy))
+
+    def test_fxp_objects_are_rejected(self) -> None:
+        value = fxp.Fxp(1)
+        fmt = exact.FiFormat(8, 0)
+        for constructor in (exact.fi, exact.raw, exact.bits):
+            with self.subTest(constructor=constructor), self.assertRaises(ValueError):
+                constructor(value, fmt)
 
 
 if __name__ == "__main__":

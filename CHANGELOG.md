@@ -88,9 +88,9 @@
   the generator share no code.
 - `model/tests/test_fxpmath_crosscheck.py` compares the model with fxpmath
   inside the domain where fxpmath is exact, stated in `docs/VERIFICATION.md`,
-  on a seeded sample of every operation, and pins four disagreements just
+  on a seeded sample of every operation, and pins five disagreements
   outside it: the all-ones 54/4 value narrowed to 54/2, the two Q1.31 pairs,
-  and a signed one-bit value.
+  a signed one-bit value, and a raw value at binary point 1024.
 - `scripts/run_python_model_tests.py --without-fxpmath` runs every test
   module but the fxpmath cross-check. Without the flag, a missing fxpmath
   fails the run, as before.
@@ -115,8 +115,8 @@
   `2**53`, such as the two Q1.31 x Q1.31 -> Q1.31 products 0.1.0 gave one LSB
   high, and reading a bit string, raw value or literal above `2**53` into a
   format with fractional bits, such as the all-ones 54/4 value 0.1.0 read as 0.
-  The rounding and overflow keys, the literal grammar and the formats `+`,
-  `-` and `*` grow into are unchanged.
+  The rounding and overflow keys and the formats `+`, `-` and `*`
+  grow into are unchanged.
 - The model's inputs: a decimal string is the exact rational number it
   spells, so `"0.1"` is one tenth rather than the double nearest to it, and
   can differ from the float `0.1`; `fractions.Fraction` and `decimal.Decimal`
@@ -124,8 +124,15 @@
   0. An integer or a result beyond 64 bits is a value: 0.1.0 raised
   `OverflowError` for some, and returned a wrong value for others, such as an
   integer whose scaled value passes `2**63` under saturate. A signed one-bit
-  value can be read, which 0.1.0 could not. A `bool`, and a binary literal
-  containing `j`, are rejected as unsupported with `ValueError`.
+  value can be read, which 0.1.0 could not. `fi` rejects sign-only binary
+  literals such as `"0b-"` and `"b-"`, invalid radix digits, `None`, complex
+  values and literals, and `fxpmath.Fxp` objects with `ValueError`. `fi`,
+  `raw` and `bits` all reject booleans. NumPy integer scalars are accepted
+  through `__index__` in `fi` and `raw`, and NumPy floating scalars are
+  accepted in `fi` through their conversion to `float`. A decimal string
+  with a zero mantissa yields zero at any syntactically valid exponent.
+  Nonzero decimal strings beyond the supported exponent range raise
+  `ValueError`.
 - The 0.1.0 model is kept unchanged as `scripts/fxpmath_reference.py`. The
   JavaScript port still reproduces it, so `scripts/gen_js_golden_vectors.py`
   now generates the golden vectors from it; `js/golden_vectors.json` is

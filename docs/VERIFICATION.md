@@ -157,15 +157,17 @@ tests compare it with two other implementations:
   `scripts/fxpmath_reference.py`, inside the domain where fxpmath is exact.
   That domain is stated as a sufficient condition: every format involved, the
   operands, the format an operation grows into and the output, is at most 53
-  bits wide and is not a signed one-bit format; every requantization that
-  gains fractional bits keeps its source width plus the bits it gains within
-  53; and the inputs are integers, bit strings, raw values or floats of about
-  the format's magnitude. Inside it, a seeded sample of 4000 operations must
-  agree bit for bit. Just outside it, four disagreements are pinned, each
-  required to lie outside the stated domain: the all-ones 54/4 value narrowed
-  to 54/2, which fxpmath reads as 0; the two Q1.31 x Q1.31 -> Q1.31 pairs,
-  whose 64-bit product fxpmath narrows one LSB high; and a signed one-bit
-  value, which fxpmath cannot hold.
+  bits wide, has a binary point at most 1023, and is not a signed one-bit
+  format. Every requantization that gains fractional bits keeps its source
+  width plus the bits it gains within 53. Inputs are integers, bit strings,
+  raw values or floats of about the format's magnitude. The binary-point
+  bound keeps fxpmath's `2.0**binpnt` scale finite. Inside the domain, a seeded
+  sample of 4000 operations must agree bit for bit. Five disagreements are
+  pinned outside the domain: the all-ones 54/4 value narrowed to 54/2, which
+  fxpmath reads as 0, the two Q1.31 x Q1.31 -> Q1.31 pairs, whose 64-bit
+  product fxpmath narrows one LSB high, a signed one-bit value that fxpmath
+  cannot hold, and `raw(1, FiFormat(8, 1024, False))`, which retains raw value
+  1 in the exact model and raises `OverflowError` in fxpmath.
 
 The requantization condition is needed. Without it, a requantization between
 two formats of at most 53 bits can shift a raw value past 64 bits before
