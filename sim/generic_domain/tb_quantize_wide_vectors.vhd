@@ -77,9 +77,10 @@
 --   with itself:
 --     #! 0 <total>                                   expected number of rows
 --     #! 1 <old_w> <old_bp> <new_w> <new_bp> <count> expected rows per geometry
---     #! 2 <seed>                                    optional, the sample seed
---   A file may state the seed, for its readers, at most once, and it must be
---   C_SEED; a second statement, or another value, fails naming both values.
+--     #! 2 <seed>                                    the sample seed
+--   A file must state the seed, for its readers, exactly once, and it must be
+--   C_SEED; a missing statement fails naming C_SEED, and a second statement,
+--   or another value, fails naming both values.
 --
 --   Every field is a whitespace-separated token. Integer fields are decimal;
 --   value, expected and the seed are exactly 16 hex digits. A token with more
@@ -111,8 +112,8 @@ architecture a_tb of tb_quantize_wide_vectors is
 
   subtype t_word is unsigned(C_MAX_W - 1 downto 0);
 
-  -- W2: the seed of the one sample stream. The file may restate it, never
-  -- change it.
+  -- W2: the seed of the one sample stream. The file must restate it exactly
+  -- once, and can never change it.
   constant C_SEED : t_word := x"9E3779B97F4A7C15";
   type t_edge_values is array (0 to C_EDGES - 1) of t_word;
   type t_edge_flags is array (0 to C_EDGES - 1) of boolean;
@@ -690,7 +691,7 @@ begin
             report f_where & "the vector file states the sample seed a second time, as 0x"
                  & to_hstring(v_stated) & ", after 0x" & to_hstring(v_first_seed)
                  & "; the seed is this bench's constant 0x" & to_hstring(C_SEED)
-                 & ", and a file may state it at most once"
+                 & ", and a file states it exactly once"
             severity failure;
           assert v_stated = C_SEED
             report f_where & "the vector file states the sample seed 0x"
@@ -855,6 +856,11 @@ begin
     assert v_declared >= 0 and v_geom_count > 0
       report "tb_quantize_wide_vectors: the vector file lacks its total or its"
            & " geometries, so its coverage cannot be trusted"
+      severity failure;
+    assert v_seed_count = 1
+      report "tb_quantize_wide_vectors: the vector file does not state the sample seed;"
+           & " it must state this bench's seed 0x" & to_hstring(C_SEED)
+           & " exactly once, as '#! 2 " & to_hstring(C_SEED) & "'"
       severity failure;
     assert v_checked = v_declared
       report "tb_quantize_wide_vectors: consumed " & integer'image(v_checked)

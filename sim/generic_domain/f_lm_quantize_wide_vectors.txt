@@ -47,8 +47,9 @@
 #     #! 1 <old_w> <old_bp> <new_w> <new_bp> <n>  expected rows per geometry,
 #                                                 in geometry index order
 #     #! 2 <seed>                                 the testbench's sample seed,
-#                                                 restated for readers; any
-#                                                 other value fails
+#                                                 restated for readers exactly
+#                                                 once; a missing statement or
+#                                                 any other value fails
 #   Other lines beginning with '#' are prose. Every remaining line is one
 #   vector:
 #     old_width old_binpnt old_arith new_width new_binpnt new_arith

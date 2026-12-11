@@ -481,8 +481,8 @@ def render_vector_file(rows, tally) -> str:
 
 WIDE_VECTOR_FILE = GATE_DIR / "f_lm_quantize_wide_vectors.txt"
 
-# The bench's C_SEED. The file header restates it for readers; the bench
-# rejects any other value.
+# The bench's C_SEED. The file header must restate it exactly once; the
+# bench rejects a missing statement, a second one, and any other value.
 WIDE_SEED = 0x9E3779B97F4A7C15
 WIDE_SAMPLES = 32
 WIDE_WARMUP = 8
@@ -648,8 +648,9 @@ def render_wide_file(rows, tally) -> str:
         "#     #! 1 <old_w> <old_bp> <new_w> <new_bp> <n>  expected rows per geometry,",
         "#                                                 in geometry index order",
         "#     #! 2 <seed>                                 the testbench's sample seed,",
-        "#                                                 restated for readers; any",
-        "#                                                 other value fails",
+        "#                                                 restated for readers exactly",
+        "#                                                 once; a missing statement or",
+        "#                                                 any other value fails",
         "#   Other lines beginning with '#' are prose. Every remaining line is one",
         "#   vector:",
         "#     old_width old_binpnt old_arith new_width new_binpnt new_arith",
