@@ -173,8 +173,11 @@ What an input means:
 - An `int`, a bit string (`bits`), a raw value (`raw`) and a binary or
   hexadecimal literal are exact. A literal must have at least one digit, and
   every digit must belong to its radix: `"0b2"` and `"0b-"` raise
-  `ValueError`. One underscore may follow the binary prefix, as in `"0b_1"`;
-  none may follow the hexadecimal prefix.
+  `ValueError`. Underscores are not digits and take up no bits:
+  `fi("0b1_0", FiFormat(8, 0, True))` is -2, and `"0b1111_1111"` and
+  `"0xF_F"` fit 8 bits. As in Python, an underscore stands between two
+  digits, or right after the binary prefix, as in `"0b_1"`; none may follow
+  the hexadecimal prefix.
 - A `float` is the exact value of the double it holds, so `fi(0.1, ...)` is
   the double nearest to one tenth, not one tenth. A NumPy floating scalar
   of any width, `float16`, `float32`, `float64` or `longdouble`, is the exact

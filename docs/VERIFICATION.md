@@ -172,7 +172,8 @@ tests compare it with two other implementations:
     and its value scaled by `2**binpnt` is below `2**63` in magnitude, so
     `fi(0, FiFormat(20, 100, False))` lies outside;
   - every input is a Python `int` or `float`, a bit string or a raw value;
-    NumPy inputs are left to the model's own tests.
+    NumPy inputs are left to the model's own tests, and no string literal
+    is drawn, so the literal grammar lies outside.
 
   A seeded sample of 4000 operations from the sampling domain must agree bit
   for bit; it draws one format in five with a binary point between 900 and
@@ -180,7 +181,7 @@ tests compare it with two other implementations:
   sampled operations, the seeded 4000 and 40,000 from each of two other
   seeds, with no disagreement.
 
-  Seven known disagreements are pinned, each required to lie outside the
+  Eight known disagreements are pinned, each required to lie outside the
   sampling domain:
   - the all-ones 54/4 value narrowed to 54/2, which fxpmath reads as 0;
   - the two Q1.31 x Q1.31 -> Q1.31 pairs, whose 64-bit product fxpmath
@@ -192,7 +193,9 @@ tests compare it with two other implementations:
     `nearest_neginf` and with `nearest_away`: the exact model gives 0,
     fxpmath -1, as if the value were the tie -0.5;
   - `numpy.uint64(0)` at binary point 63: the exact model gives 0, fxpmath
-    raises `OverflowError`.
+    raises `OverflowError`;
+  - `"0b1_0"` in `FiFormat(8, 0, True)`: the exact model gives -2, fxpmath
+    -66, counting the underscore as a digit that sign extension copies.
 
 The requantization condition is needed. Without it, a requantization between
 two formats of at most 53 bits can shift a raw value past 64 bits before

@@ -89,11 +89,11 @@
 - `model/tests/test_fxpmath_crosscheck.py` compares the model with fxpmath
   on a seeded sample of every operation drawn from the cross-check's sampling
   domain, a deliberately conservative subset stated in `docs/VERIFICATION.md`,
-  and pins seven known disagreements outside it: the all-ones 54/4 value
+  and pins eight known disagreements outside it: the all-ones 54/4 value
   narrowed to 54/2, the two Q1.31 pairs, a signed one-bit value, a raw value
   at binary point 1024, the float just above -0.5 rounded with
-  `nearest_neginf` and `nearest_away`, and `numpy.uint64(0)` at binary
-  point 63.
+  `nearest_neginf` and `nearest_away`, `numpy.uint64(0)` at binary point 63,
+  and the binary literal `"0b1_0"` in a signed 8-bit format.
 - `scripts/run_python_model_tests.py --without-fxpmath` runs every test
   module but the fxpmath cross-check. Without the flag, a missing fxpmath
   fails the run, as before.
@@ -142,9 +142,18 @@
     fractional bits, is still read by the integer parser, which takes no
     exponent: `"1e3"` raises `ValueError` there, as in 0.1.0, while `"1.0e3"`
     is one thousand.
-  - One underscore after the binary prefix, as in `"0b_1"`, is accepted in
-    every format. 0.1.0 accepted it only in an unsigned format wider than the
-    literal, because it counted the underscore as a digit.
+  - Underscores in a binary literal are not digits. 0.1.0 counted each one
+    as a digit, so it took up a bit of the width and was copied by sign
+    extension: `fi("0b1_0", FiFormat(8, 0, True))` is -2, where 0.1.0
+    returned -66; `"0b1111_1111"` fits an 8-bit format, where 0.1.0 raised
+    `ValueError` for nine digits; `fi("0b1.0_1", FiFormat(8, 3, False))` has
+    raw value 10, where 0.1.0 returned 5; and `"0b_1"`, one underscore after
+    the prefix, is accepted in every format, where 0.1.0 accepted it only in
+    an unsigned format wider than the literal. As in Python, an underscore
+    must stand between two digits or right after the prefix: `"0b1_.0"`,
+    which 0.1.0 read as -66 in a signed 8-bit format, now raises
+    `ValueError`, as do `"0b1__0"` and `"0b10_"`. Hexadecimal literals
+    already followed this rule, in 0.1.0 too: `"0xF_F"` is 8 bits.
   - Infinity and NaN raise `OverflowError` instead of storing 0, as a float,
     a `Decimal`, a NumPy scalar or a string: `"inf"`, `"infinity"` and
     `"nan"`, in any case and with either sign. 0.1.0 stored 0 for some

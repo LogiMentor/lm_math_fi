@@ -24,7 +24,9 @@ operations on which fxpmath is expected to agree:
   INT_INPUT_BINPNT, and its value scaled by 2**binpnt is below 2**63 in
   magnitude;
 * every input is a Python int or float, a bit string or a raw value; no
-  NumPy input is drawn, since the model's own tests cover NumPy scalars.
+  NumPy input is drawn, since the model's own tests cover NumPy scalars, and
+  no string literal is read by fi, so the literal grammar, underscores
+  included, lies outside.
 
 The sampler draws one format in five with a binary point between 900 and
 HIGHEST_BINPNT_DRAWN, across SAMPLING_DOMAIN_BINPNT, so the binary-point
@@ -35,8 +37,8 @@ it, known disagreements are pinned, each required to lie outside the
 sampling domain: the all-ones 54/4 value narrowed to 54/2, the two
 Q1.31 x Q1.31 -> Q1.31 pairs whose product is 64 bits wide, a signed one-bit
 value, a raw value at binary point 1024, the float just above -0.5 rounded
-to an integer by nearest_neginf and nearest_away, and NumPy's uint64 0 read
-at binary point 63.
+to an integer by nearest_neginf and nearest_away, NumPy's uint64 0 read at
+binary point 63, and the binary literal "0b1_0" in a signed 8-bit format.
 
 fxpmath is required. scripts/run_python_model_tests.py fails when it is not
 installed, unless it is given --without-fxpmath, in which case this module is
@@ -317,6 +319,15 @@ class FxpmathCrossCheckTest(unittest.TestCase):
         self.assertEqual(exact.fi(value, fmt).raw_signed, 0)
         with self.assertRaises(OverflowError):
             quietly(lambda: fxp.fi(value, legacy))
+
+    def test_pinned_underscore_between_binary_digits(self) -> None:
+        # A string literal, outside the sampling domain. 0.1.0 counts the
+        # underscore as a digit, which sign extension copies.
+        fmt, legacy = both_formats(8, 0, True)
+        self.assertFalse(in_sampling_domain(fmt, inputs=[("0b1_0", fmt)]),
+                         "this pinned disagreement lies inside the sampling domain")
+        self.assertEqual(exact.fi("0b1_0", fmt).raw_signed, -2)
+        self.assertEqual(quietly(lambda: fxp.fi("0b1_0", legacy)).raw_signed, -66)
 
     def test_fxp_objects_are_rejected(self) -> None:
         value = fxp.Fxp(1)

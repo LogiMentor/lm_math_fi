@@ -208,6 +208,32 @@ class ExactModelTest(unittest.TestCase):
             with self.subTest(literal=literal), self.assertRaises(ValueError):
                 fi(literal, fmt)
 
+    def test_underscores_between_binary_digits_are_not_bits(self) -> None:
+        # 0.1.0 counted each underscore as a digit: "0b1_0" sign-extended to
+        # 10111110 (-66) and "0b1111_1111" was nine digits for eight bits.
+        cases = (("0b1_0", FiFormat(8, 0, True), -2), ("0b1_0", FiFormat(8, 0, False), 2),
+                 ("0b1111_1111", FiFormat(8, 0, False), 255),
+                 ("0b1111_1111", FiFormat(8, 0, True), -1),
+                 ("0b0111_1111", FiFormat(8, 0, True), 127),
+                 ("0b1_0.1", FiFormat(8, 1, True), -3), ("0b1.0_1", FiFormat(8, 3, False), 10))
+        for literal, fmt, expected in cases:
+            with self.subTest(literal=literal, fmt=fmt):
+                self.assertEqual(fi(literal, fmt).raw_signed, expected)
+        for literal in ("0b1__0", "0b10_", "0b1_.0", "0b1._0", "0b-_1"):
+            with self.subTest(literal=literal), self.assertRaises(ValueError):
+                fi(literal, FiFormat(8, 1, True))
+
+    def test_underscores_between_hexadecimal_digits_are_not_bits(self) -> None:
+        cases = (("0xF_F", FiFormat(8, 0, True), -1), ("0xF_F", FiFormat(8, 0, False), 255),
+                 ("0x7_F", FiFormat(8, 0, True), 127), ("0x1_0", FiFormat(5, 0, False), 16),
+                 ("0xFF_FF", FiFormat(16, 0, False), 65535), ("0hF_F", FiFormat(8, 0, True), -1))
+        for literal, fmt, expected in cases:
+            with self.subTest(literal=literal, fmt=fmt):
+                self.assertEqual(fi(literal, fmt).raw_signed, expected)
+        for literal in ("0x1__f", "0xf_", "0x_f"):
+            with self.subTest(literal=literal), self.assertRaises(ValueError):
+                fi(literal, FiFormat(8, 0, False))
+
     def test_invalid_based_digits(self) -> None:
         for literal, fmt in (("0b2", FiFormat(1, 0)), ("0b2", FiFormat(8, 0)),
                              ("0b2", FiFormat(8, 2, False)), ("0b12", FiFormat(8, 0)),

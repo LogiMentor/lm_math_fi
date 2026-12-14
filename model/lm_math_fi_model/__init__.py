@@ -31,6 +31,7 @@ from dataclasses import dataclass
 from decimal import Context, Decimal, InvalidOperation
 from fractions import Fraction
 import math
+import re
 import numbers
 from operator import index
 from typing import Any
@@ -386,6 +387,7 @@ def _parse_string(text: str, fmt: FiFormat) -> Fraction:
         raise OverflowError(f"non-finite input {text!r} has no fixed-point value")
     literal = text.replace("h", "x")
     if "b" in literal[:2]:
+        literal = _without_binary_underscores(literal)
         if "." in literal or fmt.binpnt > 0:
             return _binary_fraction(literal, fmt)
         return Fraction(_binary_integer(literal, fmt.signed, fmt.width))
@@ -397,15 +399,26 @@ def _parse_string(text: str, fmt: FiFormat) -> Fraction:
     return Fraction(int(literal))
 
 
+_BINARY_UNDERSCORE = re.compile(r"(?<=[01b])_(?=[01])")
+
+
+def _without_binary_underscores(literal: str) -> str:
+    """A binary literal without its underscores, which are not digits. As in
+    Python, an underscore must stand between two digits, or right after the
+    prefix before a digit, as in "0b_1" or "0b1111_1111"; any other raises
+    ValueError. 0.1.0 counted underscores as digits, so they took up bits of
+    the width and were copied by sign extension."""
+    if "_" in _BINARY_UNDERSCORE.sub("", literal):
+        raise ValueError(f"binary literal {literal!r} has an underscore that is not between digits")
+    return literal.replace("_", "")
+
+
 def _binary_integer(literal: str, signed: bool, width: int) -> int:
     """A binary literal as an integer of the given width. A literal shorter
     than the width is extended with its first digit when signed and with zeros
     when unsigned; a longer one is rejected. A leading '-' negates the result.
-    One underscore may follow the prefix, as in "0b_1", which 0.1.0 and
-    Python's int(..., 0) accept; it is not a digit."""
+    The literal has no underscores left: _parse_string removes them first."""
     digits = literal.replace("0b", "b", 1).replace("b", "", 1).replace(" ", "").replace("+", "")
-    if digits[:1] == "_" and digits[1:2] in ("0", "1"):
-        digits = digits[1:]
     if not digits:
         raise ValueError(f"binary literal {literal!r} has no digits")
     if "j" in digits:
