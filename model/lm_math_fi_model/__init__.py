@@ -354,6 +354,16 @@ def _exact_value(value: Any, fmt: FiFormat) -> Fraction:
     else:
         return Fraction(integer)
 
+    # A float, or a NumPy floating scalar of any width, longdouble included, is
+    # the exact ratio it holds; converting it to float first would round a
+    # longdouble wider than a double.
+    as_ratio = getattr(value, "as_integer_ratio", None)
+    if as_ratio is not None:
+        try:
+            numerator, denominator = as_ratio()
+        except (OverflowError, ValueError) as exc:
+            raise OverflowError(f"non-finite input {value!r} has no fixed-point value") from exc
+        return Fraction(int(numerator), int(denominator))
     converted = float(value)
     if not math.isfinite(converted):
         raise OverflowError(f"non-finite input {value!r} has no fixed-point value")

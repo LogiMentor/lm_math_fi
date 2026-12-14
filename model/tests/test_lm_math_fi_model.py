@@ -240,6 +240,25 @@ class ExactModelTest(unittest.TestCase):
         with self.assertRaises(OverflowError):
             fi(np.float32("inf"), fractional)
 
+    def test_numpy_floating_scalars_are_exact(self) -> None:
+        try:
+            import numpy as np
+        except ModuleNotFoundError:
+            self.skipTest("numpy is not installed")
+        # 0.1 and 1 + 2**-60 in each type; the latter is exact only in a
+        # longdouble wider than a double. A wide format holds every one of them
+        # without rounding, so the raw value is the exact ratio, scaled.
+        fmt = FiFormat(160, 150, False)
+        for kind in (np.float16, np.float32, np.float64, np.longdouble):
+            for value in (kind(0.1), kind(1) + kind(2) ** -60):
+                numerator, denominator = value.as_integer_ratio()
+                with self.subTest(kind=kind.__name__, value=repr(value)):
+                    self.assertEqual(fi(value, fmt).raw_signed * denominator,
+                                     numerator * 2**150)
+            for name in ("inf", "-inf", "nan"):
+                with self.subTest(kind=kind.__name__, value=name), self.assertRaises(OverflowError):
+                    fi(kind(name), fmt)
+
     def test_value_holds_only_its_raw_integer_and_format(self) -> None:
         value = fi(1.25, FiFormat(6, 2, True))
 
