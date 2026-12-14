@@ -173,18 +173,26 @@ What an input means:
 - An `int`, a bit string (`bits`), a raw value (`raw`) and a binary or
   hexadecimal literal are exact. A literal must have at least one digit, and
   every digit must belong to its radix: `"0b2"` and `"0b-"` raise
-  `ValueError`.
+  `ValueError`. One underscore may follow the binary prefix, as in `"0b_1"`;
+  none may follow the hexadecimal prefix.
 - A `float` is the exact value of the double it holds, so `fi(0.1, ...)` is
-  the double nearest to one tenth, not one tenth. NumPy floating scalars
-  use the value returned by `float()`, which preserves all bits of a
-  `float32`. NumPy integer scalars and other integer-like values use
-  `__index__` in `fi` and `raw`. The model has no NumPy dependency.
+  the double nearest to one tenth, not one tenth. A NumPy floating scalar
+  of any width, `float16`, `float32`, `float64` or `longdouble`, is the exact
+  value it holds, read through its `as_integer_ratio()`. NumPy integer
+  scalars and other integer-like values use `__index__` in `fi` and `raw`.
+  The model has no NumPy dependency.
 - A decimal string is the exact rational number it spells: `fi("0.1", ...)`
   is one tenth, and is then rounded with the rounding mode you give. The two
   can differ below the double's precision, about `2**-53` relative to the
   value. A zero mantissa gives zero at any syntactically valid exponent.
   A nonzero decimal string whose effective power of ten has magnitude above
   1,000,000 raises `ValueError`.
+- A decimal string with no decimal point, read into a format with no
+  fractional bits, is read by the integer parser, as in 0.1.0, and that
+  parser takes no exponent: `fi("1e3", FiFormat(16, 0, True))` raises
+  `ValueError`, while `fi("1.0e3", FiFormat(16, 0, True))` and
+  `fi("1e3", FiFormat(16, 1, True))` read one thousand. The zero-mantissa and
+  exponent-bound rules above apply only to strings the decimal parser reads.
 - A `fractions.Fraction` and a `decimal.Decimal` are exact.
 - Booleans are rejected by `fi`, `raw` and `bits`. `fi` also rejects
   `None`, complex values and `fxpmath.Fxp` objects.

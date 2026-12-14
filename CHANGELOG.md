@@ -134,9 +134,17 @@
     takes at most about a third of a second.
   - `fractions.Fraction` and `decimal.Decimal` inputs are exact.
   - NumPy scalars are still accepted, now without importing NumPy: integer
-    scalars through `__index__` in `fi` and `raw`, floating scalars in `fi`
-    through their exact conversion to `float`, so `numpy.float32(0.1)` is the
-    exact value of that float32.
+    scalars through `__index__` in `fi` and `raw`, floating scalars of every
+    width in `fi` through `as_integer_ratio()`, so `numpy.float32(0.1)` is
+    the exact value of that float32 and a `longdouble` wider than a double
+    is not rounded to one.
+  - A decimal string with no decimal point, read into a format with no
+    fractional bits, is still read by the integer parser, which takes no
+    exponent: `"1e3"` raises `ValueError` there, as in 0.1.0, while `"1.0e3"`
+    is one thousand.
+  - One underscore after the binary prefix, as in `"0b_1"`, is accepted in
+    every format. 0.1.0 accepted it only in an unsigned format wider than the
+    literal, because it counted the underscore as a digit.
   - Infinity and NaN raise `OverflowError` instead of storing 0, as a float,
     a `Decimal`, a NumPy scalar or a string: `"inf"`, `"infinity"` and
     `"nan"`, in any case and with either sign. 0.1.0 stored 0 for some
