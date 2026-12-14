@@ -87,10 +87,13 @@
   entity cases, the wide geometries and the wide entity cases. The model and
   the generator share no code.
 - `model/tests/test_fxpmath_crosscheck.py` compares the model with fxpmath
-  inside the domain where fxpmath is exact, stated in `docs/VERIFICATION.md`,
-  on a seeded sample of every operation, and pins five disagreements
-  outside it: the all-ones 54/4 value narrowed to 54/2, the two Q1.31 pairs,
-  a signed one-bit value, and a raw value at binary point 1024.
+  on a seeded sample of every operation drawn from the cross-check's sampling
+  domain, a deliberately conservative subset stated in `docs/VERIFICATION.md`,
+  and pins seven known disagreements outside it: the all-ones 54/4 value
+  narrowed to 54/2, the two Q1.31 pairs, a signed one-bit value, a raw value
+  at binary point 1024, the float just above -0.5 rounded with
+  `nearest_neginf` and `nearest_away`, and `numpy.uint64(0)` at binary
+  point 63.
 - `scripts/run_python_model_tests.py --without-fxpmath` runs every test
   module but the fxpmath cross-check. Without the flag, a missing fxpmath
   fails the run, as before.

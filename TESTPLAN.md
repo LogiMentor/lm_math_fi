@@ -96,7 +96,7 @@ The Python model tests cover:
 | Exactness | the two Q1.31 products a float64 pipeline gets one LSB wrong, a 54-bit value narrowed, decimal strings as exact rationals, float, `Fraction` and `Decimal` inputs, non-finite inputs rejected |
 | Inputs | non-finite strings in every case and sign, digits outside the radix, sign-only literals, decimal exponents (zero mantissa, both sides of the bound of one million), booleans in `fi`, `raw` and `bits`, NumPy integer and floating scalars, `None`, complex and `Fxp` objects |
 | Agreement with the generator | every vector of `scripts/gen_format_vectors.py`, narrow and wide, quantize and entity compositions, against both of its references, RefA and RefB; the model and the generator share no code |
-| Cross-check with `fxpmath` | a seeded sample of every operation inside the domain where `fxpmath` is exact, and the known disagreements just outside it |
+| Cross-check with `fxpmath` | a seeded sample of every operation from the cross-check's sampling domain, a conservative subset, and the known disagreements outside it |
 
 ## Open Gaps
 

@@ -439,11 +439,11 @@ def a1_narrowing_through_float64() -> None:
 
 
 def a2_crosscheck_domain_widened() -> None:
-    """The fxpmath cross-check claims a domain one bit wider than fxpmath's
-    exact one."""
+    """The fxpmath cross-check's sampling domain admits formats one bit wider,
+    54 bits, which takes in the pinned 54/4 disagreement."""
     _edit(MODEL_CROSSCHECK,
-          "EXACT_DOMAIN_WIDTH = 53\n",
-          "EXACT_DOMAIN_WIDTH = 54\n")
+          "SAMPLING_DOMAIN_WIDTH = 53\n",
+          "SAMPLING_DOMAIN_WIDTH = 54\n")
 
 
 def a3_saturate_upper_bound_off_by_one() -> None:
@@ -805,10 +805,11 @@ GATE_MUTATIONS = [
                         r"^AssertionError: .201 of 15132 wide entity vectors disagree, "
                         r"in 12 geometries; the first is case 24 add_sub .* "
                         r"rounding=trunc_zero overflow=wrap direction=0\\n"),
-                       ("test_seeded_sample_inside_the_domain",
-                        r"^Diff is \d+ characters long\..* : 32 of 4000 operations inside the domain "
-                        r"disagree with fxpmath; the first: \[.fi\(-1\.4639349639586965, 21,22,False, "
-                        r"\{'rounding': 'trunc_zero', 'overflow': 'wrap'\}")))),
+                       ("test_seeded_sample_inside_the_sampling_domain",
+                        r"^Diff is \d+ characters long\..* : 11 of 4000 operations inside the sampling domain "
+                        r"disagree with fxpmath; the first: \[.add\(raw\(0, 2,0,False\), "
+                        r"raw\(19277627625489, 45,45,True\) -> 12,5,True, "
+                        r"\{'rounding': 'trunc_zero', 'overflow': 'saturate'\}")))),
     # TAP names the failing test on its "not ok" line, matched with the test's
     # full name. The judge requires the replay to report vector #354 by id - a
     # tie at +0.5 that nearest-even must round to the even 0 - and the
@@ -1021,15 +1022,15 @@ GATE_MUTATIONS = [
                        ("test_pinned_54_4_boundary", r"^AssertionError: 4503599627370496 != 4503599627370495$"),
                        ("test_pinned_q1_31_trunc_pair", r"^AssertionError: 158084099 != 158084098$"),
                        ("test_pinned_q1_31_round_pair", r"^AssertionError: 1061229212 != 1061229211$")))),
-    # A 54-bit format is now inside the claimed domain. The 54/4 boundary case
+    # A 54-bit format is now inside the sampling domain. The 54/4 boundary case
     # is pinned as lying outside it, and must say so; nothing else may fail.
-    Mutation("A2", "the fxpmath cross-check domain is widened to 54 bits",
+    Mutation("A2", "the fxpmath cross-check's sampling domain is widened to 54 bits",
              "python-model", a2_crosscheck_domain_widened,
              [("test_pinned_54_4_boundary", "FAIL:")],
              Judge(require=(r"^FAIL: test_pinned_54_4_boundary \(test_fxpmath_crosscheck\."
                             r"FxpmathCrossCheckTest\.test_pinned_54_4_boundary\)$",
                             r"^AssertionError: True is not false : this pinned disagreement lies "
-                            r"inside the stated domain$",
+                            r"inside the sampling domain$",
                             r"^FAILED \(failures=1\)$"),
                    forbid=(r"^ERROR: ",))),
     # Every saturating result at the top of its range comes out one low. The
@@ -1060,10 +1061,11 @@ GATE_MUTATIONS = [
                         r"^AssertionError: .2141 of 15132 wide entity vectors disagree, "
                         r"in 76 geometries; the first is case 72 format .* "
                         r"rounding=trunc_bits overflow=saturate direction=0\\n"),
-                       ("test_seeded_sample_inside_the_domain",
-                        r"^Diff is \d+ characters long\..* : 668 of 4000 operations inside the domain "
-                        r"disagree with fxpmath; the first: \[.fi\(153\.1875, 11,3,True, "
-                        r"\{'rounding': 'floor', 'overflow': 'saturate'\}"),
+                       ("test_seeded_sample_inside_the_sampling_domain",
+                        r"^Diff is \d+ characters long\..* : 388 of 4000 operations inside the sampling domain "
+                        r"disagree with fxpmath; the first: \[.fi\(710829, 19,1,False, "
+                        r"\{'rounding': 'floor', 'overflow': 'saturate'\}\): exact 1111111111111111110, "
+                        r"fxpmath 1111111111111111111"),
                        ("test_values_beyond_64_bits_are_values", r"^AssertionError: 2147483646 != 2147483647$"),
                        ("test_decimal_exponent_bound_is_one_million", r"^AssertionError: 126 != 127$"),
                        ("test_unsigned_to_signed_saturation", r"^AssertionError: '0110' != '0111'$")))),

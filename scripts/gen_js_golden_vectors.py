@@ -8,7 +8,7 @@ The JavaScript port reproduces the 0.1.0 Python model, a wrapper over
 fxpmath==0.4.10 kept as scripts/fxpmath_reference.py, including the points
 where its float64 pipeline is lossy. That model is the source of truth for the
 port until the port moves to exact arithmetic; model/lm_math_fi_model, the
-exact reference, differs from it outside fxpmath's exact domain. This script
+exact reference, differs from it wherever fxpmath is not exact. This script
 exercises the 0.1.0 model across the full mode/format/value cross product and
 emits a JSON file that the Node test runner replays to confirm the JS port
 reproduces every result bit-for-bit.

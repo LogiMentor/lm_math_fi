@@ -8,8 +8,9 @@ reference model **bit-for-bit**. That model, a thin wrapper over
 `fxpmath==0.4.10`, is kept as `scripts/fxpmath_reference.py`; this port
 reproduces fxpmath's conversion pipeline exactly, including the points where
 fxpmath is float64-lossy. The Python model in `model/lm_math_fi_model` is now
-exact, and differs from this port outside fxpmath's exact domain, described in
-`docs/VERIFICATION.md`.
+exact, and differs from this port wherever fxpmath is not;
+`docs/VERIFICATION.md` states a conservative sampling domain on which the two
+are checked to agree.
 
 This directory is the shippable artifact for vendoring into a separate website:
 

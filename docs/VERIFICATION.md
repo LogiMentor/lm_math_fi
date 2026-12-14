@@ -39,7 +39,7 @@ The regression checks:
 | Overflow | wrap and saturation |
 | Pipeline behavior | declared latencies and clock-enable hold/resume |
 | Delay line behavior | zero, one-cycle, and multi-cycle delays |
-| Python model | exact; agrees with both references of the vector generator on every committed RTL vector, and with `fxpmath` inside its exact domain |
+| Python model | exact; agrees with both references of the vector generator on every committed RTL vector, and with `fxpmath` on a seeded sample drawn from the cross-check's sampling domain |
 | Generic domains | every legal value of every discrete-domain generic is accepted, and every out-of-domain value is rejected with a diagnostic naming the generic |
 
 ## Generic Domains
@@ -154,29 +154,45 @@ tests compare it with two other implementations:
   the RTL's way; a test checks that neither imports the other.
 - **fxpmath.** `model/tests/test_fxpmath_crosscheck.py` compares the model
   with the 0.1.0 model, which wrapped `fxpmath==0.4.10` and is kept as
-  `scripts/fxpmath_reference.py`, inside the domain where fxpmath is exact.
-  That domain is stated as a sufficient condition: every format involved, the
-  operands, the format an operation grows into and the output, is at most 53
-  bits wide, has a binary point at most 1023, and is not a signed one-bit
-  format. Every requantization that gains fractional bits keeps its source
-  width plus the bits it gains within 53. An integer input is read into a
-  format whose binary point is at most 62, and an integer or float input,
-  scaled by `2**binpnt`, stays below `2**63` in magnitude. The other inputs
-  are bit strings and raw values. The binary-point bound keeps fxpmath's
-  `2.0**binpnt` scale finite. fxpmath scales an integer input by `2**binpnt`
-  in a signed 64-bit integer, and raises `OverflowError` above 62, even for
-  0: `fi(0, FiFormat(20, 100, False))` lies outside the domain for that
-  reason. Inside the domain, a seeded sample of 4000 operations must agree
-  bit for bit; the sample draws one format in five with a binary point
-  between 900 and 1100, across the bound. The domain was also checked on
-  84,000 sampled operations, the seeded 4000 and 40,000 from each of two
-  other seeds, with no disagreement; without the integer-input condition,
-  627 of them disagree. Five disagreements are
-  pinned outside the domain: the all-ones 54/4 value narrowed to 54/2, which
-  fxpmath reads as 0, the two Q1.31 x Q1.31 -> Q1.31 pairs, whose 64-bit
-  product fxpmath narrows one LSB high, a signed one-bit value that fxpmath
-  cannot hold, and `raw(1, FiFormat(8, 1024, False))`, which retains raw value
-  1 in the exact model and raises `OverflowError` in fxpmath.
+  `scripts/fxpmath_reference.py`, on operations drawn from the cross-check's
+  sampling domain. The sampling domain is a deliberately conservative subset
+  of the operations on which fxpmath agrees with exact arithmetic; it does
+  not characterise where fxpmath is exact, and an operation outside it may
+  well agree. It is:
+  - every format involved, the operands, the format an operation grows into
+    and the output, is at most 53 bits wide, has a binary point of at most
+    1023, and is not a signed one-bit format;
+  - every requantization that gains fractional bits keeps its source width
+    plus the bits it gains within 53;
+  - a float input is exactly a value of the format it is read into: finite,
+    a multiple of `2**-binpnt` and within the format's range, so reading it
+    never rounds or overflows. Rounding is exercised by the requantizations
+    of `quantize`, `add`, `sub`, `mul` and `mult_add`;
+  - an integer input is read into a format whose binary point is at most 62,
+    and its value scaled by `2**binpnt` is below `2**63` in magnitude, so
+    `fi(0, FiFormat(20, 100, False))` lies outside;
+  - every input is a Python `int` or `float`, a bit string or a raw value;
+    NumPy inputs are left to the model's own tests.
+
+  A seeded sample of 4000 operations from the sampling domain must agree bit
+  for bit; it draws one format in five with a binary point between 900 and
+  1100, across the bound. The sampling domain was also checked on 84,000
+  sampled operations, the seeded 4000 and 40,000 from each of two other
+  seeds, with no disagreement.
+
+  Seven known disagreements are pinned, each required to lie outside the
+  sampling domain:
+  - the all-ones 54/4 value narrowed to 54/2, which fxpmath reads as 0;
+  - the two Q1.31 x Q1.31 -> Q1.31 pairs, whose 64-bit product fxpmath
+    narrows one LSB high;
+  - a signed one-bit value, which fxpmath cannot hold;
+  - `raw(1, FiFormat(8, 1024, False))`: the exact model keeps raw value 1,
+    fxpmath raises `OverflowError`;
+  - `math.nextafter(-0.5, 0.0)` in `FiFormat(8, 0, True)`, rounded with
+    `nearest_neginf` and with `nearest_away`: the exact model gives 0,
+    fxpmath -1, as if the value were the tie -0.5;
+  - `numpy.uint64(0)` at binary point 63: the exact model gives 0, fxpmath
+    raises `OverflowError`.
 
 The requantization condition is needed. Without it, a requantization between
 two formats of at most 53 bits can shift a raw value past 64 bits before

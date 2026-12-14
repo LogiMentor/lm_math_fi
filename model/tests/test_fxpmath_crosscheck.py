@@ -1,42 +1,42 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 LogiMentor
 
-"""The exact model against fxpmath, inside the domain where fxpmath is exact.
+"""The exact model against fxpmath, inside the cross-check's sampling domain.
 
 The 0.1.0 model, kept as scripts/fxpmath_reference.py, wraps fxpmath==0.4.10,
-which converts through float64. It matches exact arithmetic on an operation
-when every raw integer that passes through a float64 conversion is at most
-2**53 in magnitude, every integer it stores under wrap lies in
-[-2**63, 2**64 - 1], and float inputs are finite with |value * 2**binpnt| below
-2**63. fxpmath also cannot hold a signed one-bit value at all: reading one
-raises TypeError inside fxpmath. These tests use a simpler sufficient
-condition, the stated domain:
+which converts through float64. These tests do not characterise where fxpmath
+is exact. They compare the two models on a seeded sample drawn from the
+cross-check's sampling domain, a deliberately conservative subset of the
+operations on which fxpmath is expected to agree:
 
 * every format involved - the operands, the format an operation grows into,
-  and the output - is at most EXACT_DOMAIN_WIDTH bits wide, has a binary
-  point at most EXACT_DOMAIN_BINPNT, and is not a signed one-bit format.
-  fxpmath scales by the double 2.0**binpnt, which is not finite above 1023;
+  and the output - is at most SAMPLING_DOMAIN_WIDTH bits wide, has a binary
+  point of at most SAMPLING_DOMAIN_BINPNT, and is not a signed one-bit
+  format;
 * every requantization that gains fractional bits stays within
-  EXACT_DOMAIN_WIDTH bits too: its source width plus the fractional bits it
-  gains, the width of the integer fxpmath shifts into, is at most
-  EXACT_DOMAIN_WIDTH. Without this a requantization between two narrow
-  formats can shift a raw value past 64 bits, which fxpmath loses;
+  SAMPLING_DOMAIN_WIDTH bits too: its source width plus the fractional bits
+  it gains is at most SAMPLING_DOMAIN_WIDTH;
+* a float input is exactly representable in the format it is read into: it
+  is finite, a multiple of 2**-binpnt, and within the format's range, so
+  reading it never rounds or overflows. Rounding is exercised by the
+  requantizations of quantize, add, sub, mul and mult_add instead;
 * an int input is read into a format whose binary point is at most
-  INT_INPUT_BINPNT: fxpmath scales an int by the integer 2**binpnt in a
-  signed 64-bit integer, and raises OverflowError, even for 0, when that
-  factor does not fit;
-* an int or float input, scaled by 2**binpnt, is below 2**63 in magnitude;
-* the other inputs are bit strings and raw values.
+  INT_INPUT_BINPNT, and its value scaled by 2**binpnt is below 2**63 in
+  magnitude;
+* every input is a Python int or float, a bit string or a raw value; no
+  NumPy input is drawn, since the model's own tests cover NumPy scalars.
 
 The sampler draws one format in five with a binary point between 900 and
-HIGHEST_BINPNT_DRAWN, across EXACT_DOMAIN_BINPNT, so both binary-point
-conditions are exercised.
+HIGHEST_BINPNT_DRAWN, across SAMPLING_DOMAIN_BINPNT, so the binary-point
+bounds are exercised.
 
-Inside that domain a seeded sample of every operation must agree bit for bit.
-Just outside it, the known disagreements are pinned, so the stated edges are
-shown to be real: the all-ones 54/4 value narrowed to 54/2, the two
-Q1.31 x Q1.31 -> Q1.31 pairs whose product is 64 bits wide, a signed
-one-bit value, and a raw value at binary point 1024.
+Inside the sampling domain the seeded sample must agree bit for bit. Outside
+it, known disagreements are pinned, each required to lie outside the
+sampling domain: the all-ones 54/4 value narrowed to 54/2, the two
+Q1.31 x Q1.31 -> Q1.31 pairs whose product is 64 bits wide, a signed one-bit
+value, a raw value at binary point 1024, the float just above -0.5 rounded
+to an integer by nearest_neginf and nearest_away, and NumPy's uint64 0 read
+at binary point 63.
 
 fxpmath is required. scripts/run_python_model_tests.py fails when it is not
 installed, unless it is given --without-fxpmath, in which case this module is
@@ -67,10 +67,10 @@ fxp = importlib.util.module_from_spec(_spec)
 sys.modules["fxpmath_reference"] = fxp
 _spec.loader.exec_module(fxp)
 
-# The widest format, in bits, inside the stated domain.
-EXACT_DOMAIN_WIDTH = 53
+# The widest format, in bits, inside the sampling domain.
+SAMPLING_DOMAIN_WIDTH = 53
 # fxpmath constructs 2.0**binpnt. The highest finite power of two is 2**1023.
-EXACT_DOMAIN_BINPNT = 1023
+SAMPLING_DOMAIN_BINPNT = 1023
 # The largest binary point an int input may be read into: fxpmath scales an
 # int by 2**binpnt in a signed 64-bit integer.
 INT_INPUT_BINPNT = 62
@@ -83,18 +83,33 @@ ROUNDINGS = sorted(exact.ROUNDING_MAP)
 OVERFLOWS = sorted(exact.OVERFLOW_MAP)
 
 
-def in_domain(*formats, requantized=(), inputs=()) -> bool:
+def representable(value: float, fmt) -> bool:
+    """Whether a float is exactly a value of the format: finite, a multiple of
+    2**-binpnt, and within the format's range."""
+    if not math.isfinite(value):
+        return False
+    scaled = Fraction(value) * 2**fmt.binpnt
+    low = -(1 << (fmt.width - 1)) if fmt.signed else 0
+    high = (1 << (fmt.width - 1)) - 1 if fmt.signed else (1 << fmt.width) - 1
+    return scaled.denominator == 1 and low <= scaled <= high
+
+
+def in_sampling_domain(*formats, requantized=(), inputs=()) -> bool:
     """Whether the formats, the (source, destination) requantizations and the
-    (value, format) inputs all lie inside the stated domain."""
+    (value, format) inputs all lie inside the cross-check's sampling domain."""
     for value, fmt in inputs:
-        if isinstance(value, int) and fmt.binpnt > INT_INPUT_BINPNT:
+        if type(value) is float:
+            if not representable(value, fmt):
+                return False
+        elif type(value) is int:
+            if fmt.binpnt > INT_INPUT_BINPNT or abs(value) * 2**fmt.binpnt >= 2**63:
+                return False
+        else:
             return False
-        if abs(Fraction(value)) * 2**fmt.binpnt >= 2**63:
-            return False
-    if any(f.width > EXACT_DOMAIN_WIDTH or f.binpnt > EXACT_DOMAIN_BINPNT
+    if any(f.width > SAMPLING_DOMAIN_WIDTH or f.binpnt > SAMPLING_DOMAIN_BINPNT
            or (f.signed and f.width == 1) for f in formats):
         return False
-    return all(source.width + max(0, target.binpnt - source.binpnt) <= EXACT_DOMAIN_WIDTH
+    return all(source.width + max(0, target.binpnt - source.binpnt) <= SAMPLING_DOMAIN_WIDTH
                for source, target in requantized)
 
 
@@ -111,8 +126,8 @@ def both_formats(width: int, binpnt: int, signed: bool):
 
 class Sampler:
     """Draws operations with random formats, modes and inputs. Formats are
-    drawn up to WIDEST_DRAWN bits whatever the domain, and an operation is
-    kept only if every format it involves is inside the domain."""
+    drawn up to WIDEST_DRAWN bits whatever the sampling domain, and an
+    operation is kept only if it lies inside the sampling domain."""
 
     def __init__(self, seed: int):
         self.rng = random.Random(seed)
@@ -120,7 +135,7 @@ class Sampler:
     def format(self):
         """A width up to WIDEST_DRAWN, and a binary point near the width or, one
         time in five, between 900 and HIGHEST_BINPNT_DRAWN, across the
-        domain's bound."""
+        sampling domain's bound."""
         width = self.rng.randint(1, WIDEST_DRAWN)
         if self.rng.random() < 0.2:
             binpnt = self.rng.randint(HIGHEST_BINPNT_DRAWN - 200, HIGHEST_BINPNT_DRAWN)
@@ -137,7 +152,7 @@ class Sampler:
     def operand(self):
         """A value given as a bit string or as a raw integer: its exact format,
         how to build it in either model, and how to describe it. Nothing is
-        built until the operation is known to be inside the domain."""
+        built until the operation is known to be inside the sampling domain."""
         width, binpnt, signed = self.format()
         pair = both_formats(width, binpnt, signed)
         if self.rng.random() < 0.5:
@@ -150,36 +165,35 @@ class Sampler:
                 (lambda: exact.raw(value, pair[0]), lambda: fxp.raw(value, pair[1])),
                 f"raw({value}, {width},{binpnt},{signed})")
 
-    def number(self, width: int, binpnt: int):
-        """An int or a float of about the format's magnitude; some floats are
-        exact ties in the format, so every tie rule is exercised."""
-        span = width - binpnt + 2
-        choice = self.rng.random()
-        if choice < 0.3:
+    def number(self, width: int, binpnt: int, signed: bool):
+        """An int of about the format's magnitude, or a float that is exactly a
+        value of the format: a raw value of the format times 2**-binpnt."""
+        if self.rng.random() < 0.3:
+            span = width - binpnt + 2
             return self.rng.randint(-(1 << max(span, 0)), 1 << max(span, 0))
-        if choice < 0.6:
-            steps = self.rng.randint(-(1 << (width + 1)), 1 << (width + 1))
-            return math.ldexp(steps, -(binpnt + 1))
-        return self.rng.uniform(-math.ldexp(1.0, span), math.ldexp(1.0, span))
+        low = -(1 << (width - 1)) if signed else 0
+        high = (1 << (width - 1)) - 1 if signed else (1 << width) - 1
+        return math.ldexp(self.rng.randint(low, high), -binpnt)
 
 
 def draw(sampler: Sampler):
-    """One operation in the domain: (description, exact result, fxpmath result)."""
+    """One operation in the sampling domain: (description, exact result,
+    fxpmath result)."""
     while True:
         kind = sampler.rng.choice(("fi", "fi", "quantize", "add", "sub", "mul", "mult_add"))
         width, binpnt, signed = sampler.format()
         out = both_formats(width, binpnt, signed)
         modes = sampler.modes()
         if kind == "fi":
-            value = sampler.number(width, binpnt)
-            if not in_domain(out[0], inputs=[(value, out[0])]):
+            value = sampler.number(width, binpnt, signed)
+            if not in_sampling_domain(out[0], inputs=[(value, out[0])]):
                 continue
             return (f"fi({value!r}, {width},{binpnt},{signed}, {modes})",
                     lambda: exact.fi(value, out[0], **modes),
                     lambda: fxp.fi(value, out[1], **modes))
         left_fmt, left, left_text = sampler.operand()
         if kind == "quantize":
-            if not in_domain(left_fmt, out[0], requantized=[(left_fmt, out[0])]):
+            if not in_sampling_domain(left_fmt, out[0], requantized=[(left_fmt, out[0])]):
                 continue
             return (f"quantize({left_text} -> {width},{binpnt},{signed}, {modes})",
                     lambda: exact.quantize(left[0](), out[0], **modes),
@@ -188,7 +202,7 @@ def draw(sampler: Sampler):
         if kind in ("add", "sub", "mul"):
             operator = {"add": "__add__", "sub": "__sub__", "mul": "__mul__"}[kind]
             grown = getattr(left[0](), operator)(right[0]())
-            if not in_domain(left_fmt, right_fmt, grown.fmt, out[0],
+            if not in_sampling_domain(left_fmt, right_fmt, grown.fmt, out[0],
                              requantized=[(grown.fmt, out[0])]):
                 continue
             exact_op, fxp_op = getattr(exact, kind), getattr(fxp, kind)
@@ -199,7 +213,7 @@ def draw(sampler: Sampler):
         subtract = sampler.rng.random() < 0.5
         product = left[0]() * right[0]()
         total = product - addend[0]() if subtract else product + addend[0]()
-        if not in_domain(left_fmt, right_fmt, product.fmt, addend_fmt, total.fmt, out[0],
+        if not in_sampling_domain(left_fmt, right_fmt, product.fmt, addend_fmt, total.fmt, out[0],
                          requantized=[(total.fmt, out[0])]):
             continue
         return (f"mult_add({left_text}, {right_text}, {addend_text}, subtract={subtract} -> "
@@ -219,7 +233,7 @@ def outcome(call) -> str:
 
 class FxpmathCrossCheckTest(unittest.TestCase):
 
-    def test_seeded_sample_inside_the_domain(self) -> None:
+    def test_seeded_sample_inside_the_sampling_domain(self) -> None:
         sampler = Sampler(SEED)
         disagreements = []
         for _ in range(SAMPLES):
@@ -228,12 +242,12 @@ class FxpmathCrossCheckTest(unittest.TestCase):
             if ours != theirs:
                 disagreements.append(f"{text}: exact {ours}, fxpmath {theirs}")
         self.assertEqual(disagreements, [],
-                         f"{len(disagreements)} of {SAMPLES} operations inside the domain "
+                         f"{len(disagreements)} of {SAMPLES} operations inside the sampling domain "
                          f"disagree with fxpmath; the first: {disagreements[:3]}")
 
     def pinned(self, formats, exact_raw: int, fxpmath_raw: int, ours, theirs) -> None:
-        self.assertFalse(in_domain(*formats),
-                         "this pinned disagreement lies inside the stated domain")
+        self.assertFalse(in_sampling_domain(*formats),
+                         "this pinned disagreement lies inside the sampling domain")
         self.assertEqual(ours.raw_signed, exact_raw)
         self.assertEqual(quietly(lambda: theirs.raw_signed), fxpmath_raw)
 
@@ -261,8 +275,8 @@ class FxpmathCrossCheckTest(unittest.TestCase):
 
     def test_pinned_signed_one_bit(self) -> None:
         one_bit = both_formats(1, 0, True)
-        self.assertFalse(in_domain(one_bit[0]),
-                         "this pinned disagreement lies inside the stated domain")
+        self.assertFalse(in_sampling_domain(one_bit[0]),
+                         "this pinned disagreement lies inside the sampling domain")
         self.assertEqual(exact.bits("1", one_bit[0]).raw_signed, -1)
         with self.assertRaisesRegex(TypeError, "exceptions must derive from BaseException"):
             quietly(lambda: fxp.bits("1", one_bit[1]))
@@ -270,14 +284,39 @@ class FxpmathCrossCheckTest(unittest.TestCase):
     def test_pinned_large_binary_point(self) -> None:
         inside, inside_legacy = both_formats(8, 1023, False)
         outside, outside_legacy = both_formats(8, 1024, False)
-        self.assertTrue(in_domain(inside))
+        self.assertTrue(in_sampling_domain(inside))
         self.assertEqual(exact.raw(1, inside).raw_signed, 1)
         self.assertEqual(quietly(lambda: fxp.raw(1, inside_legacy)).raw_signed, 1)
-        self.assertFalse(in_domain(outside),
-                         "this pinned disagreement lies inside the stated domain")
+        self.assertFalse(in_sampling_domain(outside),
+                         "this pinned disagreement lies inside the sampling domain")
         self.assertEqual(exact.raw(1, outside).raw_signed, 1)
         with self.assertRaises(OverflowError):
             quietly(lambda: fxp.raw(1, outside_legacy))
+
+    def test_pinned_float_just_above_minus_half(self) -> None:
+        # Not a value of the format, so outside the sampling domain. fxpmath
+        # rounds it through float arithmetic as if it were the tie -0.5.
+        value = math.nextafter(-0.5, 0.0)
+        fmt, legacy = both_formats(8, 0, True)
+        self.assertFalse(in_sampling_domain(fmt, inputs=[(value, fmt)]),
+                         "this pinned disagreement lies inside the sampling domain")
+        for rounding in ("nearest_neginf", "nearest_away"):
+            with self.subTest(rounding=rounding):
+                self.assertEqual(exact.fi(value, fmt, rounding=rounding).raw_signed, 0)
+                self.assertEqual(quietly(lambda: fxp.fi(value, legacy, rounding=rounding)).raw_signed, -1)
+
+    def test_pinned_numpy_uint64_at_binary_point_63(self) -> None:
+        # A NumPy input, and an integer input above INT_INPUT_BINPNT: fxpmath
+        # scales it in a signed 64-bit integer and overflows, even for 0.
+        import numpy
+
+        value = numpy.uint64(0)
+        fmt, legacy = both_formats(8, 63, False)
+        self.assertFalse(in_sampling_domain(fmt, inputs=[(value, fmt)]),
+                         "this pinned disagreement lies inside the sampling domain")
+        self.assertEqual(exact.fi(value, fmt).raw_signed, 0)
+        with self.assertRaises(OverflowError):
+            quietly(lambda: fxp.fi(value, legacy))
 
     def test_fxp_objects_are_rejected(self) -> None:
         value = fxp.Fxp(1)

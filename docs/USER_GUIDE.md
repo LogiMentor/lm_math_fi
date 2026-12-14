@@ -209,9 +209,10 @@ python scripts/run_python_model_tests.py
 
 The tests compare the model with both references of
 `scripts/gen_format_vectors.py` on every committed RTL vector, and with
-`fxpmath` inside the domain where `fxpmath` is exact. `fxpmath` is needed only
-for that cross-check, and the runner fails if it is missing; pass
-`--without-fxpmath` to run every other test without it.
+`fxpmath` on a sample drawn from the cross-check's sampling domain, a
+conservative subset of the operations on which `fxpmath` is exact. `fxpmath`
+is needed only for that cross-check, and the runner fails if it is missing;
+pass `--without-fxpmath` to run every other test without it.
 
 ## Simulation
 
