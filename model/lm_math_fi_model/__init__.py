@@ -400,8 +400,12 @@ def _parse_string(text: str, fmt: FiFormat) -> Fraction:
 def _binary_integer(literal: str, signed: bool, width: int) -> int:
     """A binary literal as an integer of the given width. A literal shorter
     than the width is extended with its first digit when signed and with zeros
-    when unsigned; a longer one is rejected. A leading '-' negates the result."""
+    when unsigned; a longer one is rejected. A leading '-' negates the result.
+    One underscore may follow the prefix, as in "0b_1", which 0.1.0 and
+    Python's int(..., 0) accept; it is not a digit."""
     digits = literal.replace("0b", "b", 1).replace("b", "", 1).replace(" ", "").replace("+", "")
+    if digits[:1] == "_" and digits[1:2] in ("0", "1"):
+        digits = digits[1:]
     if not digits:
         raise ValueError(f"binary literal {literal!r} has no digits")
     if "j" in digits:

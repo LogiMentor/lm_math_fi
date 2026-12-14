@@ -189,8 +189,22 @@ class ExactModelTest(unittest.TestCase):
         self.assertEqual(fi("1E1", FiFormat(8, 1, True)).raw_signed, 20)
         self.assertEqual(fi(" 1_0.5 ", FiFormat(8, 1, True)).raw_signed, 21)
         for literal, fmt in (("1e3", FiFormat(16, 0, True)), ("3/4", FiFormat(8, 2, True)),
-                             ("0b_101", FiFormat(5, 0, True)), ("0x1.8", FiFormat(8, 1, False)),
+                             ("0x1.8", FiFormat(8, 1, False)),
                              ("0b11111", FiFormat(4, 0, False)), ("+-inf", FiFormat(8, 2))):
+            with self.subTest(literal=literal), self.assertRaises(ValueError):
+                fi(literal, fmt)
+
+    def test_underscore_after_the_binary_prefix(self) -> None:
+        # One underscore may follow the binary prefix, as 0.1.0 and Python's
+        # int(..., 0) accept. 0.1.0 accepted none after a hexadecimal prefix.
+        self.assertEqual(fi("0b_1", FiFormat(8, 0, False)).raw_signed, 1)
+        self.assertEqual(fi("b_1", FiFormat(8, 0, False)).raw_signed, 1)
+        self.assertEqual(fi("0b_1", FiFormat(1, 0, False)).raw_signed, 1)
+        self.assertEqual(fi("0b_101", FiFormat(5, 0, True)).raw_signed, -3)
+        self.assertEqual(fi("0b_1.1", FiFormat(8, 1, False)).raw_signed, 3)
+        for literal, fmt in (("0b__1", FiFormat(8, 0, False)), ("0b_", FiFormat(8, 0, False)),
+                             ("0b_-1", FiFormat(8, 0, True)), ("0x_f", FiFormat(8, 0, False)),
+                             ("0h_f", FiFormat(8, 0, False))):
             with self.subTest(literal=literal), self.assertRaises(ValueError):
                 fi(literal, fmt)
 
