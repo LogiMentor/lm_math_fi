@@ -166,8 +166,7 @@ class ExactModelTest(unittest.TestCase):
         fmt = FiFormat(8, 2, True)
         self.assertEqual(fi("1e-1000000", fmt, rounding="ceil").raw_signed, 1)
         for literal in ("7e1000000", "10e1000000", "5.0e1000001"):
-            with self.subTest(literal=literal):
-                self.assertEqual(fi(literal, fmt, overflow="saturate").raw_signed, 127)
+            self.assertEqual(fi(literal, fmt, overflow="saturate").raw_signed, 127)
         for literal in ("1e-1000001", "1e1000001", "5e1000001", "0.5e-1000000", "10e-1000001"):
             with self.subTest(literal=literal), self.assertRaisesRegex(ValueError, "decimal exponent"):
                 fi(literal, fmt)

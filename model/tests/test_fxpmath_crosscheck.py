@@ -113,12 +113,36 @@ def quietly(call):
         return call()
 
 
+# fxpmath's name for each rounding key. Written out rather than taken from the
+# model's own map, so that a fault in that map is a disagreement.
+FXPMATH_ROUNDING = {
+    "trunc_bits": "bit_trunc",
+    "trunc": "bit_trunc",
+    "bit_trunc": "bit_trunc",
+    "trunc_zero": "trunc",
+    "fix": "fix",
+    "round": "nearest_even",
+    "round_even": "nearest_even",
+    "nearest_even": "nearest_even",
+    "round_pos_inf": "nearest_posinf",
+    "nearest_posinf": "nearest_posinf",
+    "round_neg_inf": "nearest_neginf",
+    "nearest_neginf": "nearest_neginf",
+    "round_zero": "nearest_zero",
+    "nearest_zero": "nearest_zero",
+    "round_away": "nearest_away",
+    "nearest_away": "nearest_away",
+    "round_inf": "nearest_away",
+    "floor": "floor",
+    "ceil": "ceil",
+}
+
+
 class Fxpmath:
     """A value held by fxpmath, built and combined as the 0.1.0 model did it: a
     raw value is read as a bit string, a bit string as a binary literal, and an
     operation's result, in the format fxpmath grows it to, is read again into
-    the output format. The modes are the model's keys, whose canonical names
-    are fxpmath's own."""
+    the output format. The overflow keys are fxpmath's own names."""
 
     def __init__(self, value: Fxp):
         self.value = value
@@ -134,7 +158,7 @@ class Fxpmath:
     @classmethod
     def fi(cls, value, fmt: FiFormat, *, rounding="trunc_bits", overflow="wrap") -> "Fxpmath":
         return cls(Fxp(value, signed=fmt.signed, n_word=fmt.width, n_frac=fmt.binpnt,
-                       overflow=exact.OVERFLOW_MAP[overflow], rounding=exact.ROUNDING_MAP[rounding]))
+                       overflow=overflow, rounding=FXPMATH_ROUNDING[rounding]))
 
     @classmethod
     def bits_of(cls, pattern: str, fmt: FiFormat) -> "Fxpmath":
