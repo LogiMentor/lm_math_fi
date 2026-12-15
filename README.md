@@ -141,10 +141,15 @@ model/
   lm_math_fi_model/        exact Python fixed-point reference model
   tests/                   Python reference-model tests
 
+js/
+  lm_math_fi.mjs           JavaScript port of the exact reference model
+  golden_vectors.json      the model's results, replayed against the port
+  test/                    golden-vector replay
+
 scripts/
   run_ghdl_tests.py        GHDL compile-and-run regression
   run_python_model_tests.py Python reference-model regression
-  fxpmath_reference.py     the 0.1.0 model over fxpmath, for the JS golden vectors
+  gen_js_golden_vectors.py golden vectors for the JavaScript port
   run_synth_reports.py     local FPGA synthesis/timing summaries
   check_repo_hygiene.py    repository hygiene checks
 

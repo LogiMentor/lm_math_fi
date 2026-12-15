@@ -2,9 +2,10 @@
 // Copyright 2026 LogiMentor
 
 // Node built-in test runner (no third-party deps). Replays the JSON golden
-// vectors emitted by scripts/gen_js_golden_vectors.py and asserts the JS library
-// reproduces every entry bit-for-bit (including the cases where fxpmath raises,
-// which are recorded as expected-error vectors).
+// vectors emitted by scripts/gen_js_golden_vectors.py from the exact Python model
+// and asserts the JS library reproduces every entry bit-for-bit (including the
+// inputs the model rejects, which are recorded as expected-error vectors). The
+// tests after the replay cover what a JSON vector cannot carry.
 //
 // Run with:  node --test js/test/golden.test.mjs
 
@@ -16,6 +17,7 @@ import { dirname, join } from "node:path";
 
 import {
   FiFormat,
+  FiValue,
   fi,
   bits,
   raw,
@@ -103,20 +105,20 @@ function runOp(entry) {
   }
 }
 
-test(`golden vectors provenance (fxpmath ${doc.fxpmath_version})`, () => {
-  assert.equal(doc.schema, "lm_math_fi.golden.v1");
-  assert.equal(doc.fxpmath_version, "0.4.10");
+test(`golden vectors provenance (reference ${doc.reference})`, () => {
+  assert.equal(doc.schema, "lm_math_fi.golden.v2");
+  assert.equal(doc.reference, "model/lm_math_fi_model");
   assert.equal(doc.count, doc.vectors.length);
   assert.ok(doc.count > 0);
 });
 
-test("golden vectors reproduce the Python/fxpmath model bit-for-bit", () => {
+test("golden vectors reproduce the exact Python model bit-for-bit", () => {
   let checked = 0;
   const failures = [];
   for (const entry of doc.vectors) {
     const e = entry.expect;
-    // Expected-error vectors: fxpmath raised, so the JS port must throw AND the
-    // thrown error's category must equal the category fxpmath's exception mapped
+    // Expected-error vectors: the model raised, so the JS port must throw AND the
+    // thrown error's category must equal the category the model's exception mapped
     // to. An unrelated JS error with the wrong category fails the vector.
     if (e.error) {
       const wantCategory = e.error.category;
@@ -148,8 +150,8 @@ test("golden vectors reproduce the Python/fxpmath model bit-for-bit", () => {
     if (value.raw_signed !== BigInt(e.raw_signed)) mismatches.push(`raw_signed ${value.raw_signed} != ${e.raw_signed}`);
     if (value.raw_unsigned !== BigInt(e.raw_unsigned)) mismatches.push(`raw_unsigned ${value.raw_unsigned} != ${e.raw_unsigned}`);
     if (value.hex !== e.hex) mismatches.push(`hex ${value.hex} != ${e.hex}`);
-    // float: compare as IEEE-754 doubles (NaN/Inf do not occur in-domain).
-    if (value.toFloat() !== e.float && !(Number.isNaN(value.toFloat()) && Number.isNaN(e.float))) {
+    // float: compare as IEEE-754 doubles. No vector holds NaN or an infinity.
+    if (value.toFloat() !== e.float) {
       mismatches.push(`float ${value.toFloat()} != ${e.float}`);
     }
     if (mismatches.length) {
@@ -160,5 +162,60 @@ test("golden vectors reproduce the Python/fxpmath model bit-for-bit", () => {
   if (failures.length) {
     const shown = failures.slice(0, 40).join("\n");
     assert.fail(`${failures.length}/${checked} vectors mismatched:\n${shown}`);
+  }
+});
+
+const category = (wanted) => (err) => err.name === "FiError" && err.category === wanted && err.code === wanted;
+
+test("only a non-finite Number throws a domain_error", () => {
+  for (const fmt of [new FiFormat(8, 0), new FiFormat(8, 2, false), new FiFormat(80, 70)]) {
+    for (const value of [Infinity, -Infinity, NaN]) {
+      assert.throws(() => fi(value, fmt), category("domain_error"), `${value}`);
+    }
+    for (const value of ["inf", "-Infinity", "nan", " +NaN "]) {
+      assert.throws(() => fi(value, fmt), category("parse_error"), value);
+    }
+    for (const value of [true, null, undefined, {}, []]) {
+      assert.throws(() => fi(value, fmt), category("config_error"), String(value));
+    }
+  }
+  assert.equal(fi(Number.MAX_VALUE, new FiFormat(8, 1100), { overflow: "saturate" }).raw_signed, 127n);
+});
+
+test("whitespace around a literal is removed before its prefix is looked for", () => {
+  const signed = new FiFormat(8, 0, true);
+  const unsigned = new FiFormat(8, 0, false);
+  assert.equal(fi(" 0b1 ", signed).raw_signed, -1n);
+  assert.equal(fi(" 0b1 ", unsigned).raw_signed, 1n);
+  assert.equal(fi("0b1\n", signed).raw_signed, -1n);
+  assert.equal(fi("  0xF ", signed).raw_signed, 15n);
+  assert.equal(fi("\u00a00hF\u2003", unsigned).raw_signed, 15n);
+  assert.equal(fi("\x1c12\x85", signed).raw_signed, 12n);
+  for (const literal of ["", "  ", " 0b ", "\ufeff1"]) {
+    assert.throws(() => fi(literal, signed), category("parse_error"), JSON.stringify(literal));
+  }
+});
+
+test("toFloat is the double nearest to the value", () => {
+  const value = (rawSigned, width, binpnt) => new FiValue(rawSigned, new FiFormat(width, binpnt, true)).toFloat();
+  assert.equal(value(2n ** 1030n, 1040, 1025), 32); // the raw value alone is beyond the largest double
+  assert.equal(value(1n, 8, 1074), Number.MIN_VALUE);
+  assert.equal(value(1n, 8, 1075), 0); // a tie with zero, the even neighbour
+  assert.equal(value(-3n, 8, 1075), -2 * Number.MIN_VALUE);
+  assert.equal(value(2n ** 53n + 1n, 64, 0), 2 ** 53); // a tie, to even
+  assert.equal(value(2n ** 54n - 1n, 64, 1), 2 ** 53); // rounding carries into the exponent
+  // Rounding to 53 bits and then to a subnormal would give 0 here.
+  assert.equal(value(2n ** 60n + 1n, 64, 1135), Number.MIN_VALUE);
+  assert.equal(value(2n ** 1024n, 1040, 0), Infinity);
+  assert.equal(value(-(2n ** 1024n), 1040, 0), -Infinity);
+});
+
+test("raw takes a BigInt or an integer Number", () => {
+  const fmt = new FiFormat(8, 4, true);
+  assert.equal(raw(-3n, fmt).raw_signed, -3n);
+  assert.equal(raw(-3, fmt).raw_signed, -3n);
+  assert.equal(raw(259, fmt).raw_signed, 3n);
+  for (const value of [true, false, 1.5, NaN, Infinity]) {
+    assert.throws(() => raw(value, fmt), category("config_error"), String(value));
   }
 });

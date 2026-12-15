@@ -99,5 +99,5 @@ jobs:
           # Node.js 24 LTS. Every job that sets up Node.js uses the same version.
           node-version: "24"
 
-      - name: Reproduce the Python/fxpmath model bit-for-bit in JavaScript
+      - name: Reproduce the exact Python model bit-for-bit in JavaScript
         run: node --test js/test/golden.test.mjs
