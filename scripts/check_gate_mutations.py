@@ -71,6 +71,7 @@ from __future__ import annotations
 import argparse
 import ast
 import hashlib
+import json
 import re
 import subprocess
 import sys
@@ -103,6 +104,7 @@ MODEL = "model/lm_math_fi_model/__init__.py"
 MODEL_CROSSCHECK = "model/tests/test_fxpmath_crosscheck.py"
 JS_PORT = "js/lm_math_fi.mjs"
 JS_TEST = "js/test/golden.test.mjs"
+JS_VECTORS = "js/golden_vectors.json"
 SRC_PKG = "src/lm_math_fi_pkg.vhd"
 README = "README.md"
 
@@ -204,6 +206,66 @@ def declaration_line(rel: str, text: str) -> int:
         raise SystemExit(f"expected exactly one line of {rel} to contain {text!r}, "
                          f"found {len(hits)}; a judge anchored on it has to be updated")
     return hits[0]
+
+
+def golden_vector(op: str, spec: dict) -> tuple[int, str]:
+    """The id and note of the one golden vector with this operation and, among
+    its spec, these fields. A judge names a vector by what it computes, so that
+    regenerating the file cannot leave it pinned to an id that has moved."""
+    if not _GOLDEN:
+        _GOLDEN.extend(json.loads((ROOT / JS_VECTORS).read_text(encoding="utf-8"))["vectors"])
+    hits = [v for v in _GOLDEN if v["op"] == op and spec.items() <= v["spec"].items()]
+    if len(hits) != 1:
+        raise SystemExit(f"expected exactly one {op} vector of {JS_VECTORS} with {spec}, "
+                         f"found {len(hits)}; a judge anchored on it has to be updated")
+    return hits[0]["id"], hits[0]["note"]
+
+
+_GOLDEN: list[dict] = []
+
+
+def vector_fails(op: str, spec: dict, message: str) -> str:
+    """The line on which the golden replay reports that vector, with this
+    mismatch, as a pattern anchored on its id."""
+    number, note = golden_vector(op, spec)
+    return rf"^\s*#{number} \({op}, {re.escape(note)}\): {message}"
+
+
+def _raw(value: int, width: int, binpnt: int, signed: bool) -> dict:
+    return {"ctor": "raw", "value": str(value), "fmt": [width, binpnt, signed]}
+
+
+# The replay test and the toFloat() test as TAP reports their failures, and any
+# test of the file but the ones named.
+JS_REPLAY = "golden vectors reproduce the exact Python model bit-for-bit"
+JS_TO_FLOAT = "toFloat is the double nearest to the value"
+
+
+def js_failures_other_than(*tests: str) -> str:
+    return r"^not ok \d+ - (?!(?:" + "|".join(re.escape(test) for test in tests) + r")$)"
+
+
+# The vectors the three mutations of the JavaScript port are judged by. M14: the
+# tie 0.25 -> 0.0 | 0.5, which nearest-even gives to the even 0. B1: the two
+# Q1.31 pairs whose float64 product is one LSB high. B2: the three decimal
+# strings whose nearest double rounds to another value.
+M14_TIE = vector_fails(
+    "quantize", {"source": _raw(1, 6, 2, True), "fmt": [6, 1, True], "rounding": "nearest_even"},
+    r"bits 000001 != 000000;")
+B1_TRUNC_PAIR, B1_ROUND_PAIR = (
+    vector_fails("mul", {"left": _raw(left, 32, 31, True), "right": _raw(right, 32, 31, True),
+                         "fmt": [32, 31, True], "rounding": rounding},
+                 rf"bits [01]{{32}} != [01]{{32}}; raw_signed {wrong} != {exact};")
+    for left, right, rounding, wrong, exact in (
+        (1501030296, 226166666, "trunc", 158084099, 158084098),
+        (1073754169, 2122434021, "round", 1061229212, 1061229211)))
+B2_TENTH, B2_ABOVE_HALF, B2_BELOW_ONE = (
+    vector_fails("fi", {"value": {"t": "str", "v": text}, "fmt": fmt, "rounding": rounding},
+                 rf"bits [01]+ != [01]+; raw_signed {wrong} != {exact};")
+    for text, fmt, rounding, wrong, exact in (
+        ("0.1", [64, 60, True], "round", 115292150460684704, 115292150460684698),
+        ("0.50000000000000001", [8, 0, True], "round", 0, 1),
+        ("0.99999999999999999", [8, 0, False], "floor", 1, 0)))
 
 
 # The declaration M4 turns into an out-of-range constant, as GHDL attributes it.
@@ -457,8 +519,33 @@ def m14_js_round_even_ties_up() -> None:
     """The JavaScript port resolves every nearest-even tie upwards, so a tie
     whose lower neighbour is even comes out one LSB high."""
     _edit(JS_PORT,
-          "      return f % 2 === 0 ? f : f + 1;",
-          "      return f + 1;  // mutation: ties always round up")
+          "      return floor % 2n === 0n ? floor : floor + 1n;",
+          "      return floor + 1n;  // mutation: ties always round up")
+
+
+def b1_js_narrowing_through_float64() -> None:
+    """The JavaScript port narrows a value through float64 again, as 0.1.0 did:
+    the raw value times 2**delta as a double, then rounded."""
+    _edit(JS_PORT,
+          "        : _roundDiv(this._raw, 1n << BigInt(-delta), method);\n"
+          "    return",
+          "        : _roundRatio(_numberRatio(Number(this._raw) * 2 ** delta), method);\n"
+          "    return")
+    _edit(JS_PORT,
+          "function _checkFmt(width, binpnt) {\n",
+          "function _roundRatio({ num, den }, method) {\n"
+          "  return _roundDiv(num, den, method);\n"
+          "}\n\n"
+          "function _checkFmt(width, binpnt) {\n")
+
+
+def b2_js_decimals_through_number() -> None:
+    """The JavaScript port reads a decimal string as the double nearest to it
+    again, as 0.1.0 did, once its grammar is checked."""
+    _edit(JS_PORT,
+          "  const [, sign, whole = \"\"",
+          "  return _numberRatio(Number(_asciiDigits(literal).replace(/_/g, \"\")));\n"
+          "  const [, sign, whole = \"\"")
 
 
 # ---------------------------------------------------------------------------
@@ -811,15 +898,27 @@ GATE_MUTATIONS = [
                         r"raw\(19277627625489, 45,45,True\) -> 12,5,True, "
                         r"\{'rounding': 'trunc_zero', 'overflow': 'saturate'\}")))),
     # TAP names the failing test on its "not ok" line, matched with the test's
-    # full name. The judge requires the replay to report vector #354 by id - a
-    # tie at +0.5 that nearest-even must round to the even 0 - and the
-    # provenance test must still pass.
+    # full name. M14, B1 and B2 all fail the replay, so each judge requires the
+    # vectors its own fault reaches, by id and with both values, and forbids a
+    # failure of any other test of the file. toFloat() rounds by the same
+    # nearest-even rule, so under M14 its test must fail too, on the tie
+    # between zero and the smallest double.
     Mutation("M14", "the JavaScript port rounds every nearest-even tie up",
              "js-golden", m14_js_round_even_ties_up,
-             [("golden vectors reproduce the Python/fxpmath model bit-for-bit", "not ok 2 - ")],
-             Judge(require=(r"^\s*#354 \(quantize, round nearest_even signed=True\): "
-                            r"bits 000001 != 000000;",),
-                   forbid=(r"not ok \d+ - golden vectors provenance",))),
+             [(JS_REPLAY, "not ok 2 - ")],
+             Judge(require=(M14_TIE, rf"^not ok \d+ - {re.escape(JS_TO_FLOAT)}$",
+                            r"^\s*5e-324 !== 0$"),
+                   forbid=(js_failures_other_than(JS_REPLAY, JS_TO_FLOAT),))),
+    Mutation("B1", "the JavaScript port narrows through float64 again",
+             "js-golden", b1_js_narrowing_through_float64,
+             [(JS_REPLAY, "not ok 2 - ")],
+             Judge(require=(B1_TRUNC_PAIR, B1_ROUND_PAIR),
+                   forbid=(js_failures_other_than(JS_REPLAY),))),
+    Mutation("B2", "the JavaScript port parses decimal strings through Number()",
+             "js-golden", b2_js_decimals_through_number,
+             [(JS_REPLAY, "not ok 2 - ")],
+             Judge(require=(B2_TENTH, B2_ABOVE_HALF, B2_BELOW_ONE),
+                   forbid=(js_failures_other_than(JS_REPLAY),))),
     # The hygiene check lists a failing file by its repository-relative path,
     # as "- <path>: <reason>". The judge matches that line whole, so a file
     # elsewhere whose path merely ends in the same name does not count.
@@ -1318,7 +1417,7 @@ VECTOR_MUTATIONS = [
 # The mutations that fail the same check and are told apart only by what the
 # check says about them. Each one's judge is fed every one of these outputs.
 CROSS_JUDGED = ["V6", "V7", "M11", "E1", "E3", "M6", "D1", "D2", "D3", "D4",
-                "D5", "D6", "D7", "A1", "A2", "A3"]
+                "D5", "D6", "D7", "A1", "A2", "A3", "M14", "B1", "B2"]
 
 
 # ---------------------------------------------------------------------------
