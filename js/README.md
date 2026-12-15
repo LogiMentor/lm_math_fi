@@ -71,7 +71,7 @@ take `{ rounding, overflow }`; `mult_add` also takes `{ subtract }`.
 
 - `Number` — the exact value of the double it holds, as a Python `float` is. So
   `fi(0.1, ...)` is the double nearest to one tenth, not one tenth. `Infinity`,
-  `-Infinity` and `NaN` throw.
+  `-Infinity` and `NaN` throw a `domain_error`.
 - `BigInt` — an exact integer, as a Python `int` is. Use it for integers above
   2**53, which a `Number` cannot always hold.
 - decimal string (`"1.5"`, `"-2.5e-3"`) — the exact rational number it spells:
@@ -95,6 +95,8 @@ The string grammar is the Python model's:
   a point.
 - An underscore stands between two digits, or right after the binary prefix as in
   `"0b_1"`, and is not a bit: `"0b1111_1111"` and `"0xF_F"` fit 8 bits.
+- `"inf"`, `"infinity"` and `"nan"`, in any case and with either sign, throw a
+  `domain_error`, as the `Number`s do.
 - A decimal string with no decimal point, read into a format with no fractional
   bits, is read by the integer parser, which takes no exponent: at `binpnt` 0,
   `"1e3"` throws and `"1.0e3"` is one thousand.
@@ -111,7 +113,7 @@ A rejected input throws an `FiError`, whose `category` (also `code`) is one of:
 | Category | Thrown for |
 |---|---|
 | `parse_error` | a string that is not a literal, or does not fit the format |
-| `domain_error` | `Infinity`, `-Infinity` or `NaN` as a `Number` input to `fi`, and nothing else |
+| `domain_error` | infinity or NaN as an input to `fi`, as a `Number` or as a string, and nothing else |
 | `config_error` | an unknown rounding or overflow mode, a bad format, an input of an unsupported type, a Boolean or non-integer `Number` given to `raw` |
 
 The one exception is `raw`: it also accepts a string that `BigInt()` accepts, and
@@ -136,16 +138,19 @@ have no JavaScript counterpart:
   `BigInt`. A `float16`, `float32` or `float64` converts to a `Number` exactly; a
   `longdouble` wider than a double does not.
 
-**Where the port and the model differ on purpose, or through their runtimes:**
+**Deliberate differences from the model:**
+
+- `toFloat()` gives an infinity beyond the largest double; the model's
+  `to_float()` raises `OverflowError`.
+- `raw` also accepts a string that `BigInt()` accepts, such as `"5"` or `"0x10"`;
+  the model's `raw` rejects every string.
+- `bits` converts its argument to a string first, so `bits(101, ...)` reads
+  `"101"`; the model's `bits` rejects anything but a string.
+
+**Differences that come from the runtimes:**
 
 - A `Number` does not say whether it is an integer or a float, so `raw(5)` and
   `raw(5.0)` are one call, where the model rejects `raw(5.0, fmt)`.
-- The strings `"inf"`, `"infinity"` and `"nan"` throw a `parse_error`; the model
-  raises `OverflowError` for them, as for a non-finite float.
-- `toFloat()` gives an infinity beyond the largest double; the model's
-  `to_float()` raises `OverflowError`.
-- `raw` accepts an integer string and `bits` converts its argument to a string;
-  the model rejects both.
 - Python limits the integer parser to 4300 digits by default
   (`sys.set_int_max_str_digits`), so the model rejects a longer decimal string
   with no point at `binpnt` 0. The port has no such limit.
@@ -178,8 +183,10 @@ are `raw_signed`.
 4. **Integers and results beyond 64 bits are values.** Under `wrap`, at a width
    below 64, 0.1.0 threw a `domain_error`, for a `BigInt` input and for a result
    of `quantize`, `add`, `sub`, `mul` and `mult_add` alike. A `domain_error` now
-   means a non-finite `Number` input and nothing else.
+   means a non-finite input and nothing else, and a non-finite string throws one
+   too.
    - `fi(2n**64n + 5n, (32, 0, s))`: 5, was a `domain_error`
+   - `fi("inf", (8, 2, s))`: a `domain_error`, was a `parse_error`
 5. **A decimal string is the exact rational number it spells**, where 0.1.0 took
    the double nearest to it. `fi(0.1, ...)` and `fi("0.1", ...)` can therefore
    differ. The exponent is bounded, as [Inputs](#inputs) states.
@@ -302,9 +309,10 @@ with a matching category):
 ```
 
 `category` is derived from the Python exception type, never assigned per case:
-`ValueError → "parse_error"`, the only one a vector carries, since JSON cannot hold
-a non-finite number. The library throws an `FiError` whose `.category` (and
-`.code`) carries the same value; `py_type` is informational provenance.
+`ValueError → "parse_error"`, `OverflowError → "domain_error"`. The second is
+carried by non-finite strings only, since JSON cannot hold a non-finite number. The
+library throws an `FiError` whose `.category` (and `.code`) carries the same value;
+`py_type` is informational provenance.
 
 **Worked example — value vector**
 

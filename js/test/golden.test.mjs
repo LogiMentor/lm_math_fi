@@ -167,12 +167,12 @@ test("golden vectors reproduce the exact Python model bit-for-bit", () => {
 
 const category = (wanted) => (err) => err.name === "FiError" && err.category === wanted && err.code === wanted;
 
-test("only a non-finite Number throws a domain_error", () => {
+test("a non-finite input, and nothing else, throws a domain_error", () => {
   for (const fmt of [new FiFormat(8, 0), new FiFormat(8, 2, false), new FiFormat(80, 70)]) {
-    for (const value of [Infinity, -Infinity, NaN]) {
+    for (const value of [Infinity, -Infinity, NaN, "inf", "-InF", "+INF", " +Infinity ", "nan", "+NaN", "-nAn"]) {
       assert.throws(() => fi(value, fmt), category("domain_error"), `${value}`);
     }
-    for (const value of ["inf", "-Infinity", "nan", " +NaN "]) {
+    for (const value of ["infin", "+-inf", "- inf", "i_nf", "nan1", "1e"]) {
       assert.throws(() => fi(value, fmt), category("parse_error"), value);
     }
     for (const value of [true, null, undefined, {}, []]) {
@@ -208,6 +208,12 @@ test("toFloat is the double nearest to the value", () => {
   assert.equal(value(2n ** 60n + 1n, 64, 1135), Number.MIN_VALUE);
   assert.equal(value(2n ** 1024n, 1040, 0), Infinity);
   assert.equal(value(-(2n ** 1024n), 1040, 0), -Infinity);
+});
+
+test("raw and bits are lenient about their argument where the Python model is not", () => {
+  assert.equal(raw("5", new FiFormat(8, 0, true)).raw_signed, 5n);
+  assert.equal(raw("0x10", new FiFormat(8, 0, true)).raw_signed, 16n);
+  assert.equal(bits(101, new FiFormat(3, 0, true)).raw_signed, -3n);
 });
 
 test("raw takes a BigInt or an integer Number", () => {

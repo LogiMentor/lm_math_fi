@@ -18,8 +18,9 @@
  *   - a Number is taken as the exact value of the double it holds;
  *   - a decimal string is the exact rational number it spells, so "0.1" is one
  *     tenth, not the double nearest to it;
- *   - a non-finite Number (Infinity, -Infinity, NaN) throws a "domain_error";
- *     nothing else does, and nothing depends on a 64-bit range.
+ *   - a non-finite input, as a Number (Infinity, -Infinity, NaN) or a string
+ *     ("inf", "infinity", "nan", any case, either sign), throws a
+ *     "domain_error"; nothing else does, and nothing depends on a 64-bit range.
  *
  * CHANGES AGAINST 0.1.0, which reproduced the float64 pipeline of
  * fxpmath==0.4.10. js/README.md lists each with examples:
@@ -29,7 +30,8 @@
  *   3. Requantization that drops fractional bits is exact above 2**53, in
  *      quantize, add, sub, mul and mult_add.
  *   4. Integers and results beyond 64 bits are values under "wrap", where some
- *      threw a "domain_error". Only a non-finite Number throws one now.
+ *      threw a "domain_error". Only a non-finite input throws one now, and the
+ *      strings "inf" and "nan" do too, where they threw a "parse_error".
  *   5. A decimal string is the exact rational number it spells, not the nearest
  *      double, at any size up to the bound on its exponent, beyond which it
  *      throws a "parse_error".
@@ -80,8 +82,9 @@ const OVERFLOW_SET = new Set(["wrap", "saturate"]);
  * Categories:
  *   - "parse_error"  : a literal or digit string was rejected, where the Python
  *                      model raises ValueError.
- *   - "domain_error" : a Number input is Infinity, -Infinity or NaN, where the
- *                      Python model raises OverflowError. Nothing else throws it.
+ *   - "domain_error" : an input to fi is infinity or NaN, as a Number or as a
+ *                      string, where the Python model raises OverflowError.
+ *                      Nothing else throws it.
  *   - "config_error" : invalid API usage (unknown rounding or overflow mode, bad
  *                      format, unsupported input type).
  */
@@ -350,9 +353,7 @@ const _F64_FRACTION = (1n << 52n) - 1n;
 // The exact value of a finite double, as a ratio of BigInts: its 53-bit
 // significand times a power of two, both read from its bits.
 function _numberRatio(value) {
-  if (!Number.isFinite(value)) {
-    throw new FiError(`non-finite input ${value} has no fixed-point value`, "domain_error");
-  }
+  if (!Number.isFinite(value)) throw _nonFinite(value);
   _F64.setFloat64(0, value);
   const word = _F64.getBigUint64(0);
   const field = Number((word >> 52n) & 0x7ffn);
@@ -393,6 +394,13 @@ function _bitLength(magnitude) {
 }
 
 // ---- inputs ---------------------------------------------------------------
+
+function _nonFinite(value) {
+  return new FiError(`non-finite input ${value} has no fixed-point value`, "domain_error");
+}
+
+// Infinity or NaN as a string, in any case and with either sign.
+const _NON_FINITE = /^[+-]?(?:inf|infinity|nan)$/i;
 
 // The exact number an input denotes in the given format, as a ratio of BigInts.
 function _exactValue(value, fmt) {
@@ -454,7 +462,9 @@ function _parseInteger(text, base) {
 // point, read into a format with no fractional bits, goes to the integer parser,
 // which takes no exponent.
 function _parseString(text, fmt) {
-  const literal = text.replace(_STRIP_SPACE, "").replace(/h/g, "x");
+  const stripped = text.replace(_STRIP_SPACE, "");
+  if (_NON_FINITE.test(stripped)) throw _nonFinite(`'${stripped}'`);
+  const literal = stripped.replace(/h/g, "x");
   const head = literal.slice(0, 2);
   if (head.includes("b")) {
     return { num: _binaryRaw(literal, fmt), den: 1n << BigInt(fmt.binpnt) };

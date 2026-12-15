@@ -27,7 +27,7 @@
   "saturate"
  ],
  "rtl_overlap_checked": true,
- "count": 7315,
+ "count": 7343,
  "vectors": [
   {
    "id": 1,
@@ -240207,6 +240207,706 @@
     "fmt": [
      1,
      0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7316,
+   "op": "fi",
+   "note": "non-finite 'inf' fmt=(8, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "inf"
+    },
+    "fmt": [
+     8,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "domain_error",
+     "py_type": "OverflowError"
+    }
+   }
+  },
+  {
+   "id": 7317,
+   "op": "fi",
+   "note": "non-finite 'inf' fmt=(8, 3, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "inf"
+    },
+    "fmt": [
+     8,
+     3,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "domain_error",
+     "py_type": "OverflowError"
+    }
+   }
+  },
+  {
+   "id": 7318,
+   "op": "fi",
+   "note": "non-finite '-inf' fmt=(8, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "-inf"
+    },
+    "fmt": [
+     8,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "domain_error",
+     "py_type": "OverflowError"
+    }
+   }
+  },
+  {
+   "id": 7319,
+   "op": "fi",
+   "note": "non-finite '-inf' fmt=(8, 3, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "-inf"
+    },
+    "fmt": [
+     8,
+     3,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "domain_error",
+     "py_type": "OverflowError"
+    }
+   }
+  },
+  {
+   "id": 7320,
+   "op": "fi",
+   "note": "non-finite '+Inf' fmt=(8, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "+Inf"
+    },
+    "fmt": [
+     8,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "domain_error",
+     "py_type": "OverflowError"
+    }
+   }
+  },
+  {
+   "id": 7321,
+   "op": "fi",
+   "note": "non-finite '+Inf' fmt=(8, 3, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "+Inf"
+    },
+    "fmt": [
+     8,
+     3,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "domain_error",
+     "py_type": "OverflowError"
+    }
+   }
+  },
+  {
+   "id": 7322,
+   "op": "fi",
+   "note": "non-finite 'INFINITY' fmt=(8, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "INFINITY"
+    },
+    "fmt": [
+     8,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "domain_error",
+     "py_type": "OverflowError"
+    }
+   }
+  },
+  {
+   "id": 7323,
+   "op": "fi",
+   "note": "non-finite 'INFINITY' fmt=(8, 3, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "INFINITY"
+    },
+    "fmt": [
+     8,
+     3,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "domain_error",
+     "py_type": "OverflowError"
+    }
+   }
+  },
+  {
+   "id": 7324,
+   "op": "fi",
+   "note": "non-finite '-Infinity' fmt=(8, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "-Infinity"
+    },
+    "fmt": [
+     8,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "domain_error",
+     "py_type": "OverflowError"
+    }
+   }
+  },
+  {
+   "id": 7325,
+   "op": "fi",
+   "note": "non-finite '-Infinity' fmt=(8, 3, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "-Infinity"
+    },
+    "fmt": [
+     8,
+     3,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "domain_error",
+     "py_type": "OverflowError"
+    }
+   }
+  },
+  {
+   "id": 7326,
+   "op": "fi",
+   "note": "non-finite 'nan' fmt=(8, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "nan"
+    },
+    "fmt": [
+     8,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "domain_error",
+     "py_type": "OverflowError"
+    }
+   }
+  },
+  {
+   "id": 7327,
+   "op": "fi",
+   "note": "non-finite 'nan' fmt=(8, 3, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "nan"
+    },
+    "fmt": [
+     8,
+     3,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "domain_error",
+     "py_type": "OverflowError"
+    }
+   }
+  },
+  {
+   "id": 7328,
+   "op": "fi",
+   "note": "non-finite '+NaN' fmt=(8, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "+NaN"
+    },
+    "fmt": [
+     8,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "domain_error",
+     "py_type": "OverflowError"
+    }
+   }
+  },
+  {
+   "id": 7329,
+   "op": "fi",
+   "note": "non-finite '+NaN' fmt=(8, 3, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "+NaN"
+    },
+    "fmt": [
+     8,
+     3,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "domain_error",
+     "py_type": "OverflowError"
+    }
+   }
+  },
+  {
+   "id": 7330,
+   "op": "fi",
+   "note": "non-finite '-nAn' fmt=(8, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "-nAn"
+    },
+    "fmt": [
+     8,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "domain_error",
+     "py_type": "OverflowError"
+    }
+   }
+  },
+  {
+   "id": 7331,
+   "op": "fi",
+   "note": "non-finite '-nAn' fmt=(8, 3, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "-nAn"
+    },
+    "fmt": [
+     8,
+     3,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "domain_error",
+     "py_type": "OverflowError"
+    }
+   }
+  },
+  {
+   "id": 7332,
+   "op": "fi",
+   "note": "non-finite ' inf\\n' fmt=(8, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": " inf\n"
+    },
+    "fmt": [
+     8,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "domain_error",
+     "py_type": "OverflowError"
+    }
+   }
+  },
+  {
+   "id": 7333,
+   "op": "fi",
+   "note": "non-finite ' inf\\n' fmt=(8, 3, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": " inf\n"
+    },
+    "fmt": [
+     8,
+     3,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "domain_error",
+     "py_type": "OverflowError"
+    }
+   }
+  },
+  {
+   "id": 7334,
+   "op": "fi",
+   "note": "non-finite 'infin' fmt=(8, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "infin"
+    },
+    "fmt": [
+     8,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7335,
+   "op": "fi",
+   "note": "non-finite 'infin' fmt=(8, 3, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "infin"
+    },
+    "fmt": [
+     8,
+     3,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7336,
+   "op": "fi",
+   "note": "non-finite '+-inf' fmt=(8, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "+-inf"
+    },
+    "fmt": [
+     8,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7337,
+   "op": "fi",
+   "note": "non-finite '+-inf' fmt=(8, 3, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "+-inf"
+    },
+    "fmt": [
+     8,
+     3,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7338,
+   "op": "fi",
+   "note": "non-finite '- inf' fmt=(8, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "- inf"
+    },
+    "fmt": [
+     8,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7339,
+   "op": "fi",
+   "note": "non-finite '- inf' fmt=(8, 3, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "- inf"
+    },
+    "fmt": [
+     8,
+     3,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7340,
+   "op": "fi",
+   "note": "non-finite 'i_nf' fmt=(8, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "i_nf"
+    },
+    "fmt": [
+     8,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7341,
+   "op": "fi",
+   "note": "non-finite 'i_nf' fmt=(8, 3, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "i_nf"
+    },
+    "fmt": [
+     8,
+     3,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7342,
+   "op": "fi",
+   "note": "non-finite 'nan1' fmt=(8, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "nan1"
+    },
+    "fmt": [
+     8,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7343,
+   "op": "fi",
+   "note": "non-finite 'nan1' fmt=(8, 3, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "nan1"
+    },
+    "fmt": [
+     8,
+     3,
      false
     ],
     "rounding": "trunc_bits",

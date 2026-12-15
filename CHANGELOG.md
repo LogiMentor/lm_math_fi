@@ -98,7 +98,7 @@
   module but the fxpmath cross-check. Without the flag, a missing fxpmath
   fails the run, as before.
 - Golden vectors for the values float64 arithmetic gets wrong, in
-  `js/golden_vectors.json`, which now holds 7315: the two Q1.31 pairs in every
+  `js/golden_vectors.json`, which now holds 7343: the two Q1.31 pairs in every
   rounding mode, 54/4 narrowed to 54/2, products up to 180 bits wide,
   multiply-adds above 53 bits on and beside a tie, decimal strings beside the
   float of the same number, the exponent bound, doubles next to a tie, and the
@@ -204,8 +204,9 @@
   - requantization that drops fractional bits is exact above `2**53`, so the
     two Q1.31 x Q1.31 -> Q1.31 products are no longer one LSB high;
   - integers and results beyond 64 bits are values, where some threw a
-    `domain_error`. That category now means a non-finite `Number` and nothing
-    else: the strings `"inf"` and `"nan"` throw a `parse_error`, as before;
+    `domain_error`. That category now means a non-finite input and nothing
+    else, and the strings `"inf"`, `"infinity"` and `"nan"`, in any case and
+    with either sign, throw it too, where they threw a `parse_error`;
   - a decimal string is the exact rational number it spells, under the same
     exponent bound as the model's;
   - a `Number` is rounded exactly, also one next to a tie, and every finite

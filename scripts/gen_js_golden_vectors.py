@@ -175,13 +175,16 @@ def run_op(entry):
 def _error_category(exc):
     """The JS error category for an exception of the model.
 
-    Every error vector is an input string the model rejects with ValueError, which
-    is "parse_error". The other category an input can cause, "domain_error", is for
-    a non-finite Number, which JSON cannot carry; js/test/golden.test.mjs tests it
-    directly. Any other exception is a fault in this generator or in the model.
+    Derived from the exception type, never assigned per case: ValueError, a string
+    the model cannot read, is "parse_error", and OverflowError, a non-finite input,
+    is "domain_error". The vectors hold non-finite strings only, since JSON cannot
+    carry a non-finite number; js/test/golden.test.mjs tests those directly. Any
+    other exception is a fault in this generator or in the model.
     """
     if type(exc) is ValueError:
         return "parse_error"
+    if type(exc) is OverflowError:
+        return "domain_error"
     raise AssertionError(f"the model raised {type(exc).__name__}, which no vector may") from exc
 
 
@@ -677,6 +680,14 @@ def add_literal_grammar_cases(b):
     for literal in literals:
         for fmt in ((8, 0, True), (8, 0, False), (8, 3, True), (4, 0, True), (1, 0, True), (1, 0, False)):
             b.add_auto("fi", ctor_fi(vstr(literal), *fmt), note=f"grammar {literal!r} fmt={fmt}")
+
+    # Infinity and NaN, in any case and with either sign, and near misses, which
+    # are not literals at all.
+    non_finite = ["inf", "-inf", "+Inf", "INFINITY", "-Infinity", "nan", "+NaN", "-nAn", " inf\n"]
+    near_misses = ["infin", "+-inf", "- inf", "i_nf", "nan1"]
+    for literal in non_finite + near_misses:
+        for fmt in ((8, 0, True), (8, 3, False)):
+            b.add_error("fi", ctor_fi(vstr(literal), *fmt), note=f"non-finite {literal!r} fmt={fmt}")
 
 
 def add_unittest_cases(b):
