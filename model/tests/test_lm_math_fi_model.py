@@ -206,14 +206,31 @@ class ExactModelTest(unittest.TestCase):
                                        ("0b1\n", FiFormat(8, 0, True), -1),
                                        ("\t0b1.1\r\n", FiFormat(8, 1, False), 3),
                                        ("  0xF ", FiFormat(8, 0, True), 15),
-                                       ("\u00a00hF\u2003", FiFormat(8, 4, False), 15),
+                                       ("\v0hF\f", FiFormat(8, 4, False), 15),
                                        (" 12 ", FiFormat(8, 0, True), 12),
-                                       ("\x1c1.5\x85", FiFormat(8, 1, True), 3)):
+                                       ("\x1c1.5\x1f", FiFormat(8, 1, True), 3)):
             with self.subTest(literal=literal, fmt=fmt):
                 self.assertEqual(fi(literal, fmt).raw_signed, expected)
-        for literal in ("", "  ", " 0b ", "\ufeff1"):
+        for literal in ("", "  ", " 0b "):
             with self.subTest(literal=literal), self.assertRaises(ValueError):
                 fi(literal, FiFormat(8, 0, True))
+
+    def test_a_literal_is_ascii(self) -> None:
+        # str.strip(), int() and float() read the whitespace and the decimal
+        # digits of every script, and so did 0.1.0.
+        digits = ("\u0661\u0662", "\uff11\uff10", "\U0001d7d7", "0b1\u0660", "0b1\U0001d7ce",
+                  "0b\U0001d7cf", "0x\u0661f", "0x\U0001d7cff", "1.\U0001d7d3", "1.0e\U0001d7cf", "1\u00b2")
+        prefixes = ("\U0001d7ceb1", "\U0001d7cex1", "\uff10b1", "0\uff421", "0\uff581")
+        signs = ("\u22121", "\uff0b1", "0b\u22121", "1.0e\u22121")
+        spaces = ("\u00a01", "1\u2003", "1\x85", "\ufeff1", "\u00a00b1", "0x\u00a0f", "\u3000 0xf")
+        words = ("inf\u00a0", "\uff49nf", "nan\u2003", "\ud835")
+        for literal in digits + prefixes + signs + spaces + words:
+            for fmt in (FiFormat(8, 0, True), FiFormat(8, 3, False)):
+                with self.subTest(literal=ascii(literal), fmt=fmt), self.assertRaisesRegex(ValueError, "not ASCII"):
+                    fi(literal, fmt)
+        for literal, width in (("1\u0660", 2), ("1\U0001d7ce", 2), ("1\U0001d7ce", 3), ("\u00a01", 1)):
+            with self.subTest(bits=ascii(literal), width=width), self.assertRaises(ValueError):
+                bits(literal, FiFormat(width, 0, False))
 
     def test_underscore_after_the_binary_prefix(self) -> None:
         # One underscore may follow the binary prefix, as 0.1.0 and Python's

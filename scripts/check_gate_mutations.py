@@ -544,7 +544,7 @@ def b2_js_decimals_through_number() -> None:
     again, as 0.1.0 did, once its grammar is checked."""
     _edit(JS_PORT,
           "  const [, sign, whole = \"\"",
-          "  return _numberRatio(Number(_asciiDigits(literal).replace(/_/g, \"\")));\n"
+          "  return _numberRatio(Number(literal.replace(/_/g, \"\")));\n"
           "  const [, sign, whole = \"\"")
 
 

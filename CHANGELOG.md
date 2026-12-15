@@ -98,7 +98,7 @@
   module but the fxpmath cross-check. Without the flag, a missing fxpmath
   fails the run, as before.
 - Golden vectors for the values float64 arithmetic gets wrong, in
-  `js/golden_vectors.json`, which now holds 7343: the two Q1.31 pairs in every
+  `js/golden_vectors.json`, which now holds 7457: the two Q1.31 pairs in every
   rounding mode, 54/4 narrowed to 54/2, products up to 180 bits wide,
   multiply-adds above 53 bits on and beside a tie, decimal strings beside the
   float of the same number, the exponent bound, doubles next to a tie, and the
@@ -153,6 +153,11 @@
     `" 0b1 "` is a binary literal, where 0.1.0 raised `ValueError`, and
     `fi("0b1\n", FiFormat(8, 0, True))` is -1, where 0.1.0 counted the
     newline as a digit and returned -65.
+  - A string is ASCII: any other character in it, as a digit, in a prefix, as
+    a sign or as whitespace, raises `ValueError`. 0.1.0, and the exact model
+    before this change, read the decimal digits of every script and removed
+    Unicode whitespace, so `"\u0661\u0662"` was 12 and `"\u00a01"` was 1. The
+    JavaScript port throws a `parse_error` for the same strings.
   - `fractions.Fraction` and `decimal.Decimal` inputs are exact.
   - NumPy scalars are still accepted, now without importing NumPy: integer
     scalars through `__index__` in `fi` and `raw`, floating scalars of every
@@ -213,8 +218,8 @@
     one is a value at every binary point;
   - literals follow the model's grammar: underscores in a binary literal are
     not bits, a signed one-bit value can be read, and signs, spaces, repeated
-    prefix letters, several binary points, digits of other scripts and
-    surrounding whitespace are treated as the model treats them;
+    prefix letters, several binary points and surrounding whitespace are treated
+    as the model treats them;
   - `toFloat()` is the double nearest to the value in every format;
   - `raw` throws a `config_error` for a Boolean and a non-integer `Number`.
 - `js/golden_vectors.json` is generated from the exact model, and its schema is

@@ -200,6 +200,8 @@ What an input means:
   `ValueError`, while `fi("1.0e3", FiFormat(16, 0, True))` and
   `fi("1e3", FiFormat(16, 1, True))` read one thousand. The zero-mantissa and
   exponent-bound rules above apply only to strings the decimal parser reads.
+- A string is ASCII. Any other character in it, be it a digit of another
+  script, a sign or a space such as U+00A0, raises `ValueError`.
 - Whitespace around a string is removed first, so `" 0b1 "` is a binary
   literal.
 - A `fractions.Fraction` and a `decimal.Decimal` are exact.

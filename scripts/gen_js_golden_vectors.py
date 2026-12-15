@@ -664,16 +664,19 @@ def add_literal_grammar_cases(b):
     """Corners of the string grammar the JS port shares with the Python model."""
     literals = [
         # whitespace around a literal is removed before its prefix is looked for
-        " 0b1 ", "0b1\n", "\t0b101\r\n", "  0xF ", " 0hF", " b1", " 12 ", "\u00a01.5\u2003",
-        "\x1c1\x85", "\ufeff1", " ", " 0b ",
+        " 0b1 ", "0b1\n", "\t0b101\r\n", "  0xF ", " 0hF", " b1", " 12 ", "\v1.5\f",
+        "\x1c1\x1f", " ", " 0b ",
         # prefixes, signs and spaces inside a based literal
         "b101", "1b", "0hF", "0b-1", "-b01", "0b+1", "0b1 0 1", "0x-f", "0x+f", "0x f", "0x\x1cf", "x1", "0b1-0",
         "0b", "b", "0b-", "b-", "0x", "0b2", "0b12", "0b1b", "0b10b1", "0b1j", "0xG", "-0b1", "+0x1",
         # several binary points: the first one counts
         "0b1.0.1", "0b.1", "0b1.", "0b.",
-        # decimal digits of other scripts, as Python's int() and float() read them
+        # a character that is not ASCII, as a digit, on and beyond the basic
+        # multilingual plane; in or before a prefix; as a sign; as whitespace
         "\u0661\u0662", "\u0661.\u0665", "0b1\u0660", "0x\u0661f", "\uff11\uff10", "\U0001d7d7",
-        "0b\u0661", "\u00b2",
+        "0b\u0661", "\u00b2", "0b1\U0001d7ce", "0b\U0001d7cf", "0x\U0001d7cff", "1.\U0001d7d3", "1.0e\U0001d7cf",
+        "\U0001d7ceb1", "\U0001d7cex1", "0\uff421", "\uff10b1", "\u22121", "\uff0b1", "0b\u22121",
+        "\u00a01", "1\u2003", "\x1c1\x85", "\ufeff1", "\u00a00b1", "0x\u00a0f", "inf\u00a0", "\uff49nf",
         # words
         "true", "None", "1,5", "0o7",
     ]

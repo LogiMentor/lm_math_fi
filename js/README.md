@@ -85,6 +85,8 @@ take `{ rounding, overflow }`; `mult_add` also takes `{ subtract }`.
 
 The string grammar is the Python model's:
 
+- A string is ASCII. Any other character in it, be it a digit of another script,
+  a sign or a space such as U+00A0, throws a `parse_error`.
 - Whitespace around a string is removed first. The string is then a binary
   literal if `b` is among its first two characters, a hexadecimal one if `x` or
   `h` is, and otherwise a decimal literal. The prefix is lower case: `"0B1"` and
@@ -154,8 +156,6 @@ have no JavaScript counterpart:
 - Python limits the integer parser to 4300 digits by default
   (`sys.set_int_max_str_digits`), so the model rejects a longer decimal string
   with no point at `binpnt` 0. The port has no such limit.
-- A decimal digit of any script is read, as Python reads it. Which characters
-  those are depends on each runtime's Unicode version.
 
 ## Changes against 0.1.0
 
@@ -223,11 +223,9 @@ are `raw_signed`.
      `fi("0b1.0.1", (8, 1, s))` is -3, was a `parse_error`;
    - a `b` after the prefix is not skipped: `fi("0b1b", (8, 0, s))` is a
      `parse_error`, was -1;
-   - decimal digits of other scripts are digits: `fi("\u0661\u0662", (8, 0, s))`
-     is 12, was a `parse_error`;
-   - the whitespace removed around a string is Python's: U+001C to U+001F and
-     U+0085 are, where 0.1.0 threw; U+FEFF is not, and throws, where 0.1.0
-     removed it.
+   - the whitespace removed around a string is Python's ASCII set: U+001C to
+     U+001F are, where 0.1.0 threw. Whitespace that is not ASCII, such as U+00A0
+     and U+FEFF, throws a `parse_error`, where 0.1.0 removed it.
 10. **`toFloat()` is the double nearest to the value in every format.** 0.1.0
     divided two doubles, which went wrong for a raw value or a `2**binpnt` beyond
     the largest double, and rounded some subnormal results twice.

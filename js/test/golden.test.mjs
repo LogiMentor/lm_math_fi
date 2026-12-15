@@ -189,10 +189,29 @@ test("whitespace around a literal is removed before its prefix is looked for", (
   assert.equal(fi(" 0b1 ", unsigned).raw_signed, 1n);
   assert.equal(fi("0b1\n", signed).raw_signed, -1n);
   assert.equal(fi("  0xF ", signed).raw_signed, 15n);
-  assert.equal(fi("\u00a00hF\u2003", unsigned).raw_signed, 15n);
-  assert.equal(fi("\x1c12\x85", signed).raw_signed, 12n);
-  for (const literal of ["", "  ", " 0b ", "\ufeff1"]) {
+  assert.equal(fi("\v0hF\f", unsigned).raw_signed, 15n);
+  assert.equal(fi("\x1c12\x1f", signed).raw_signed, 12n);
+  for (const literal of ["", "  ", " 0b "]) {
     assert.throws(() => fi(literal, signed), category("parse_error"), JSON.stringify(literal));
+  }
+});
+
+test("a string with a character that is not ASCII throws a parse_error", () => {
+  const digits = [
+    "\u0661\u0662", "\uff11\uff10", "\u{1d7d7}", "0b1\u0660", "0b1\u{1d7ce}", "0b\u{1d7cf}",
+    "0x\u0661f", "0x\u{1d7cf}f", "1.\u{1d7d3}", "1.0e\u{1d7cf}", "1\u00b2",
+  ];
+  const prefixes = ["\u{1d7ce}b1", "\u{1d7ce}x1", "\uff10b1", "0\uff421", "0\uff581"];
+  const signs = ["\u22121", "\uff0b1", "0b\u22121", "1.0e\u22121"];
+  const spaces = ["\u00a01", "1\u2003", "1\x85", "\ufeff1", "\u00a00b1", "0x\u00a0f", "\u3000 0xf"];
+  const words = ["inf\u00a0", "\uff49nf", "nan\u2003", "\ud835"];
+  for (const literal of [...digits, ...prefixes, ...signs, ...spaces, ...words]) {
+    for (const fmt of [new FiFormat(8, 0, true), new FiFormat(8, 3, false)]) {
+      assert.throws(() => fi(literal, fmt), (err) => category("parse_error")(err) && /not ASCII/.test(err.message), literal);
+    }
+  }
+  for (const [literal, width] of [["1\u0660", 2], ["1\u{1d7ce}", 2], ["1\u{1d7ce}", 3], ["\u00a01", 1]]) {
+    assert.throws(() => bits(literal, new FiFormat(width, 0, false)), category("parse_error"), literal);
   }
 });
 

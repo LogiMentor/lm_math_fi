@@ -18,6 +18,7 @@
  *   - a Number is taken as the exact value of the double it holds;
  *   - a decimal string is the exact rational number it spells, so "0.1" is one
  *     tenth, not the double nearest to it;
+ *   - a string is ASCII: any other character in it throws a "parse_error";
  *   - a non-finite input, as a Number (Infinity, -Infinity, NaN) or a string
  *     ("inf", "infinity", "nan", any case, either sign), throws a
  *     "domain_error"; nothing else does, and nothing depends on a 64-bit range.
@@ -41,7 +42,7 @@
  *   8. A signed one-bit value can be read from bits, a raw value or a literal.
  *   9. Literals follow the Python model where 0.1.0 differed: signs and spaces
  *      inside a based literal, a repeated prefix letter, several binary points,
- *      digits of other scripts, and the set of whitespace removed.
+ *      and the set of whitespace removed, which is ASCII only.
  *  10. toFloat() is the double nearest to the value in every format.
  *  11. raw() throws a "config_error" for a Boolean and a non-integer Number.
  *
@@ -416,26 +417,21 @@ function _exactValue(value, fmt) {
   }
 }
 
-// The whitespace Python's str.strip() removes. JavaScript's trim() differs: it
-// also removes U+FEFF, and leaves U+001C to U+001F and U+0085. Python's int(),
-// which reads the digits after a prefix, skips the same characters around them
-// except U+001C to U+001F.
-const _SPACE = "\\t-\\r \\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000";
+// Every string this library reads is ASCII. A digit, sign, letter or space from
+// the rest of Unicode is rejected before anything else looks at the string.
+function _requireAscii(text) {
+  if (/[^\x00-\x7f]/.test(text)) {
+    throw new FiError(`literal '${text}' has a character that is not ASCII`, "parse_error");
+  }
+}
+
+// The ASCII whitespace Python's str.strip() removes. JavaScript's trim() leaves
+// U+001C to U+001F. Python's int(), which reads the digits after a prefix, skips
+// the same characters around them except those four.
+const _SPACE = "\\t-\\r ";
 const _outerSpace = (set) => new RegExp(`^[${set}]+|[${set}]+$`, "g");
 const _STRIP_SPACE = _outerSpace(_SPACE + "\\x1c-\\x1f");
 const _INT_SPACE = _outerSpace(_SPACE);
-
-// Python's int() and float() read a decimal digit of any script. Unicode lays
-// each script's digits out as consecutive code points from zero to nine, so a
-// digit's value is its distance from the start of its run, modulo ten.
-function _asciiDigits(text) {
-  return text.replace(/(?![0-9])\p{Nd}/gu, (digit) => {
-    const code = digit.codePointAt(0);
-    let start = code;
-    while (/\p{Nd}/u.test(String.fromCodePoint(start - 1))) start -= 1;
-    return String((code - start) % 10);
-  });
-}
 
 // The grammar of Python's int(text, base), for the bases a literal uses: an
 // optional sign, the base's own prefix, and single underscores between digits.
@@ -447,7 +443,7 @@ const _INT_GRAMMAR = {
 const _INT_PREFIX = { 2: "0b", 10: "", 16: "0x" };
 
 function _parseInteger(text, base) {
-  const match = _INT_GRAMMAR[base].exec(_asciiDigits(text).replace(_INT_SPACE, ""));
+  const match = _INT_GRAMMAR[base].exec(text.replace(_INT_SPACE, ""));
   if (match === null) {
     throw new FiError(`invalid base-${base} integer literal: ${text}`, "parse_error");
   }
@@ -462,6 +458,7 @@ function _parseInteger(text, base) {
 // point, read into a format with no fractional bits, goes to the integer parser,
 // which takes no exponent.
 function _parseString(text, fmt) {
+  _requireAscii(text);
   const stripped = text.replace(_STRIP_SPACE, "");
   if (_NON_FINITE.test(stripped)) throw _nonFinite(`'${stripped}'`);
   const literal = stripped.replace(/h/g, "x");
@@ -491,7 +488,7 @@ function _binaryRaw(literal, fmt) {
   }
   const point = digits.indexOf(".");
   if (point !== -1) {
-    const fraction = _length(digits.slice(point + 1));
+    const fraction = digits.length - point - 1;
     digits = (digits + "0".repeat(Math.max(0, fmt.binpnt - fraction))).replace(/\./g, "");
   }
   return _binaryInteger(digits, fmt);
@@ -507,7 +504,7 @@ function _binaryInteger(literal, { width, signed }) {
   if (digits[0] !== "0" && digits[0] !== "1") {
     throw new FiError(`binary literal '${literal}' must start with 0 or 1`, "parse_error");
   }
-  const length = _length(digits);
+  const length = digits.length;
   if (length > width) {
     throw new FiError(`binary val has more bits (${length}) than word (${width})!`, "parse_error");
   }
@@ -549,7 +546,7 @@ const _MAX_DECIMAL_POWER = 1_000_000n;
 // removed first: "10e1000000" is within the bound and "1e1000001", the same
 // number, is not.
 function _decimalRatio(literal) {
-  const match = _DECIMAL_GRAMMAR.exec(_asciiDigits(literal));
+  const match = _DECIMAL_GRAMMAR.exec(literal);
   if (match === null) {
     throw new FiError(`invalid decimal literal: ${literal}`, "parse_error");
   }
@@ -565,11 +562,6 @@ function _decimalRatio(literal) {
   }
   const num = sign === "-" ? -magnitude : magnitude;
   return power >= 0n ? { num: num * 10n ** power, den: 1n } : { num, den: 10n ** -power };
-}
-
-// The number of characters in a string, as Python counts them.
-function _length(text) {
-  return [...text].length;
 }
 
 // ---- module-level functions (mirror the Python model API) -----------------

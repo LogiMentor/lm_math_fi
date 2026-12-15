@@ -17,6 +17,7 @@ width:
 * a ``fractions.Fraction`` and a ``decimal.Decimal`` are taken exactly;
 * a decimal string is the exact rational number it spells, so ``"0.1"`` is
   one tenth, not the double nearest to it;
+* a string is ASCII: any other character in it raises ``ValueError``;
 * a non-finite input (infinity or NaN, as a float, a Decimal or a string)
   raises ``OverflowError``; nothing else depends on a 64-bit range.
 
@@ -379,7 +380,11 @@ def _is_boolean(value: Any) -> bool:
 def _parse_string(text: str, fmt: FiFormat) -> Fraction:
     """A string, once the whitespace around it is removed, is a binary or
     hexadecimal literal when 'b' or 'x' ('h' counts as 'x') is among its first
-    two characters; otherwise it is a decimal literal."""
+    two characters; otherwise it is a decimal literal. Only ASCII is read:
+    str.strip(), int() and float() would also take the whitespace and the
+    decimal digits of every other script."""
+    if not text.isascii():
+        raise ValueError(f"literal {text!r} has a character that is not ASCII")
     text = text.strip()
     name = text.lower()
     if name[:1] in ("+", "-"):

@@ -27,7 +27,7 @@
   "saturate"
  ],
  "rtl_overlap_checked": true,
- "count": 7343,
+ "count": 7457,
  "vectors": [
   {
    "id": 1,
@@ -233064,12 +233064,12 @@
   {
    "id": 7034,
    "op": "fi",
-   "note": "grammar '\\xa01.5\\u2003' fmt=(8, 0, True)",
+   "note": "grammar '\\x0b1.5\\x0c' fmt=(8, 0, True)",
    "spec": {
     "ctor": "fi",
     "value": {
      "t": "str",
-     "v": " 1.5 "
+     "v": "\u000b1.5\f"
     },
     "fmt": [
      8,
@@ -233090,12 +233090,12 @@
   {
    "id": 7035,
    "op": "fi",
-   "note": "grammar '\\xa01.5\\u2003' fmt=(8, 0, False)",
+   "note": "grammar '\\x0b1.5\\x0c' fmt=(8, 0, False)",
    "spec": {
     "ctor": "fi",
     "value": {
      "t": "str",
-     "v": " 1.5 "
+     "v": "\u000b1.5\f"
     },
     "fmt": [
      8,
@@ -233116,12 +233116,12 @@
   {
    "id": 7036,
    "op": "fi",
-   "note": "grammar '\\xa01.5\\u2003' fmt=(8, 3, True)",
+   "note": "grammar '\\x0b1.5\\x0c' fmt=(8, 3, True)",
    "spec": {
     "ctor": "fi",
     "value": {
      "t": "str",
-     "v": " 1.5 "
+     "v": "\u000b1.5\f"
     },
     "fmt": [
      8,
@@ -233142,12 +233142,12 @@
   {
    "id": 7037,
    "op": "fi",
-   "note": "grammar '\\xa01.5\\u2003' fmt=(4, 0, True)",
+   "note": "grammar '\\x0b1.5\\x0c' fmt=(4, 0, True)",
    "spec": {
     "ctor": "fi",
     "value": {
      "t": "str",
-     "v": " 1.5 "
+     "v": "\u000b1.5\f"
     },
     "fmt": [
      4,
@@ -233168,12 +233168,12 @@
   {
    "id": 7038,
    "op": "fi",
-   "note": "grammar '\\xa01.5\\u2003' fmt=(1, 0, True)",
+   "note": "grammar '\\x0b1.5\\x0c' fmt=(1, 0, True)",
    "spec": {
     "ctor": "fi",
     "value": {
      "t": "str",
-     "v": " 1.5 "
+     "v": "\u000b1.5\f"
     },
     "fmt": [
      1,
@@ -233194,12 +233194,12 @@
   {
    "id": 7039,
    "op": "fi",
-   "note": "grammar '\\xa01.5\\u2003' fmt=(1, 0, False)",
+   "note": "grammar '\\x0b1.5\\x0c' fmt=(1, 0, False)",
    "spec": {
     "ctor": "fi",
     "value": {
      "t": "str",
-     "v": " 1.5 "
+     "v": "\u000b1.5\f"
     },
     "fmt": [
      1,
@@ -233220,12 +233220,12 @@
   {
    "id": 7040,
    "op": "fi",
-   "note": "grammar '\\x1c1\\x85' fmt=(8, 0, True)",
+   "note": "grammar '\\x1c1\\x1f' fmt=(8, 0, True)",
    "spec": {
     "ctor": "fi",
     "value": {
      "t": "str",
-     "v": "\u001c1"
+     "v": "\u001c1\u001f"
     },
     "fmt": [
      8,
@@ -233246,12 +233246,12 @@
   {
    "id": 7041,
    "op": "fi",
-   "note": "grammar '\\x1c1\\x85' fmt=(8, 0, False)",
+   "note": "grammar '\\x1c1\\x1f' fmt=(8, 0, False)",
    "spec": {
     "ctor": "fi",
     "value": {
      "t": "str",
-     "v": "\u001c1"
+     "v": "\u001c1\u001f"
     },
     "fmt": [
      8,
@@ -233272,12 +233272,12 @@
   {
    "id": 7042,
    "op": "fi",
-   "note": "grammar '\\x1c1\\x85' fmt=(8, 3, True)",
+   "note": "grammar '\\x1c1\\x1f' fmt=(8, 3, True)",
    "spec": {
     "ctor": "fi",
     "value": {
      "t": "str",
-     "v": "\u001c1"
+     "v": "\u001c1\u001f"
     },
     "fmt": [
      8,
@@ -233298,12 +233298,12 @@
   {
    "id": 7043,
    "op": "fi",
-   "note": "grammar '\\x1c1\\x85' fmt=(4, 0, True)",
+   "note": "grammar '\\x1c1\\x1f' fmt=(4, 0, True)",
    "spec": {
     "ctor": "fi",
     "value": {
      "t": "str",
-     "v": "\u001c1"
+     "v": "\u001c1\u001f"
     },
     "fmt": [
      4,
@@ -233324,12 +233324,12 @@
   {
    "id": 7044,
    "op": "fi",
-   "note": "grammar '\\x1c1\\x85' fmt=(1, 0, True)",
+   "note": "grammar '\\x1c1\\x1f' fmt=(1, 0, True)",
    "spec": {
     "ctor": "fi",
     "value": {
      "t": "str",
-     "v": "\u001c1"
+     "v": "\u001c1\u001f"
     },
     "fmt": [
      1,
@@ -233350,12 +233350,12 @@
   {
    "id": 7045,
    "op": "fi",
-   "note": "grammar '\\x1c1\\x85' fmt=(1, 0, False)",
+   "note": "grammar '\\x1c1\\x1f' fmt=(1, 0, False)",
    "spec": {
     "ctor": "fi",
     "value": {
      "t": "str",
-     "v": "\u001c1"
+     "v": "\u001c1\u001f"
     },
     "fmt": [
      1,
@@ -233375,156 +233375,6 @@
   },
   {
    "id": 7046,
-   "op": "fi",
-   "note": "grammar '\\ufeff1' fmt=(8, 0, True)",
-   "spec": {
-    "ctor": "fi",
-    "value": {
-     "t": "str",
-     "v": "﻿1"
-    },
-    "fmt": [
-     8,
-     0,
-     true
-    ],
-    "rounding": "trunc_bits",
-    "overflow": "wrap"
-   },
-   "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
-   }
-  },
-  {
-   "id": 7047,
-   "op": "fi",
-   "note": "grammar '\\ufeff1' fmt=(8, 0, False)",
-   "spec": {
-    "ctor": "fi",
-    "value": {
-     "t": "str",
-     "v": "﻿1"
-    },
-    "fmt": [
-     8,
-     0,
-     false
-    ],
-    "rounding": "trunc_bits",
-    "overflow": "wrap"
-   },
-   "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
-   }
-  },
-  {
-   "id": 7048,
-   "op": "fi",
-   "note": "grammar '\\ufeff1' fmt=(8, 3, True)",
-   "spec": {
-    "ctor": "fi",
-    "value": {
-     "t": "str",
-     "v": "﻿1"
-    },
-    "fmt": [
-     8,
-     3,
-     true
-    ],
-    "rounding": "trunc_bits",
-    "overflow": "wrap"
-   },
-   "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
-   }
-  },
-  {
-   "id": 7049,
-   "op": "fi",
-   "note": "grammar '\\ufeff1' fmt=(4, 0, True)",
-   "spec": {
-    "ctor": "fi",
-    "value": {
-     "t": "str",
-     "v": "﻿1"
-    },
-    "fmt": [
-     4,
-     0,
-     true
-    ],
-    "rounding": "trunc_bits",
-    "overflow": "wrap"
-   },
-   "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
-   }
-  },
-  {
-   "id": 7050,
-   "op": "fi",
-   "note": "grammar '\\ufeff1' fmt=(1, 0, True)",
-   "spec": {
-    "ctor": "fi",
-    "value": {
-     "t": "str",
-     "v": "﻿1"
-    },
-    "fmt": [
-     1,
-     0,
-     true
-    ],
-    "rounding": "trunc_bits",
-    "overflow": "wrap"
-   },
-   "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
-   }
-  },
-  {
-   "id": 7051,
-   "op": "fi",
-   "note": "grammar '\\ufeff1' fmt=(1, 0, False)",
-   "spec": {
-    "ctor": "fi",
-    "value": {
-     "t": "str",
-     "v": "﻿1"
-    },
-    "fmt": [
-     1,
-     0,
-     false
-    ],
-    "rounding": "trunc_bits",
-    "overflow": "wrap"
-   },
-   "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
-   }
-  },
-  {
-   "id": 7052,
    "op": "fi",
    "note": "grammar ' ' fmt=(8, 0, True)",
    "spec": {
@@ -233549,7 +233399,7 @@
    }
   },
   {
-   "id": 7053,
+   "id": 7047,
    "op": "fi",
    "note": "grammar ' ' fmt=(8, 0, False)",
    "spec": {
@@ -233574,7 +233424,7 @@
    }
   },
   {
-   "id": 7054,
+   "id": 7048,
    "op": "fi",
    "note": "grammar ' ' fmt=(8, 3, True)",
    "spec": {
@@ -233599,7 +233449,7 @@
    }
   },
   {
-   "id": 7055,
+   "id": 7049,
    "op": "fi",
    "note": "grammar ' ' fmt=(4, 0, True)",
    "spec": {
@@ -233624,7 +233474,7 @@
    }
   },
   {
-   "id": 7056,
+   "id": 7050,
    "op": "fi",
    "note": "grammar ' ' fmt=(1, 0, True)",
    "spec": {
@@ -233649,7 +233499,7 @@
    }
   },
   {
-   "id": 7057,
+   "id": 7051,
    "op": "fi",
    "note": "grammar ' ' fmt=(1, 0, False)",
    "spec": {
@@ -233674,7 +233524,7 @@
    }
   },
   {
-   "id": 7058,
+   "id": 7052,
    "op": "fi",
    "note": "grammar ' 0b ' fmt=(8, 0, True)",
    "spec": {
@@ -233699,7 +233549,7 @@
    }
   },
   {
-   "id": 7059,
+   "id": 7053,
    "op": "fi",
    "note": "grammar ' 0b ' fmt=(8, 0, False)",
    "spec": {
@@ -233724,7 +233574,7 @@
    }
   },
   {
-   "id": 7060,
+   "id": 7054,
    "op": "fi",
    "note": "grammar ' 0b ' fmt=(8, 3, True)",
    "spec": {
@@ -233749,7 +233599,7 @@
    }
   },
   {
-   "id": 7061,
+   "id": 7055,
    "op": "fi",
    "note": "grammar ' 0b ' fmt=(4, 0, True)",
    "spec": {
@@ -233774,7 +233624,7 @@
    }
   },
   {
-   "id": 7062,
+   "id": 7056,
    "op": "fi",
    "note": "grammar ' 0b ' fmt=(1, 0, True)",
    "spec": {
@@ -233799,7 +233649,7 @@
    }
   },
   {
-   "id": 7063,
+   "id": 7057,
    "op": "fi",
    "note": "grammar ' 0b ' fmt=(1, 0, False)",
    "spec": {
@@ -233824,7 +233674,7 @@
    }
   },
   {
-   "id": 7064,
+   "id": 7058,
    "op": "fi",
    "note": "grammar 'b101' fmt=(8, 0, True)",
    "spec": {
@@ -233850,7 +233700,7 @@
    }
   },
   {
-   "id": 7065,
+   "id": 7059,
    "op": "fi",
    "note": "grammar 'b101' fmt=(8, 0, False)",
    "spec": {
@@ -233876,7 +233726,7 @@
    }
   },
   {
-   "id": 7066,
+   "id": 7060,
    "op": "fi",
    "note": "grammar 'b101' fmt=(8, 3, True)",
    "spec": {
@@ -233902,7 +233752,7 @@
    }
   },
   {
-   "id": 7067,
+   "id": 7061,
    "op": "fi",
    "note": "grammar 'b101' fmt=(4, 0, True)",
    "spec": {
@@ -233928,7 +233778,7 @@
    }
   },
   {
-   "id": 7068,
+   "id": 7062,
    "op": "fi",
    "note": "grammar 'b101' fmt=(1, 0, True)",
    "spec": {
@@ -233953,7 +233803,7 @@
    }
   },
   {
-   "id": 7069,
+   "id": 7063,
    "op": "fi",
    "note": "grammar 'b101' fmt=(1, 0, False)",
    "spec": {
@@ -233978,7 +233828,7 @@
    }
   },
   {
-   "id": 7070,
+   "id": 7064,
    "op": "fi",
    "note": "grammar '1b' fmt=(8, 0, True)",
    "spec": {
@@ -234004,7 +233854,7 @@
    }
   },
   {
-   "id": 7071,
+   "id": 7065,
    "op": "fi",
    "note": "grammar '1b' fmt=(8, 0, False)",
    "spec": {
@@ -234030,7 +233880,7 @@
    }
   },
   {
-   "id": 7072,
+   "id": 7066,
    "op": "fi",
    "note": "grammar '1b' fmt=(8, 3, True)",
    "spec": {
@@ -234056,7 +233906,7 @@
    }
   },
   {
-   "id": 7073,
+   "id": 7067,
    "op": "fi",
    "note": "grammar '1b' fmt=(4, 0, True)",
    "spec": {
@@ -234082,7 +233932,7 @@
    }
   },
   {
-   "id": 7074,
+   "id": 7068,
    "op": "fi",
    "note": "grammar '1b' fmt=(1, 0, True)",
    "spec": {
@@ -234108,7 +233958,7 @@
    }
   },
   {
-   "id": 7075,
+   "id": 7069,
    "op": "fi",
    "note": "grammar '1b' fmt=(1, 0, False)",
    "spec": {
@@ -234134,7 +233984,7 @@
    }
   },
   {
-   "id": 7076,
+   "id": 7070,
    "op": "fi",
    "note": "grammar '0hF' fmt=(8, 0, True)",
    "spec": {
@@ -234160,7 +234010,7 @@
    }
   },
   {
-   "id": 7077,
+   "id": 7071,
    "op": "fi",
    "note": "grammar '0hF' fmt=(8, 0, False)",
    "spec": {
@@ -234186,7 +234036,7 @@
    }
   },
   {
-   "id": 7078,
+   "id": 7072,
    "op": "fi",
    "note": "grammar '0hF' fmt=(8, 3, True)",
    "spec": {
@@ -234212,7 +234062,7 @@
    }
   },
   {
-   "id": 7079,
+   "id": 7073,
    "op": "fi",
    "note": "grammar '0hF' fmt=(4, 0, True)",
    "spec": {
@@ -234238,7 +234088,7 @@
    }
   },
   {
-   "id": 7080,
+   "id": 7074,
    "op": "fi",
    "note": "grammar '0hF' fmt=(1, 0, True)",
    "spec": {
@@ -234263,7 +234113,7 @@
    }
   },
   {
-   "id": 7081,
+   "id": 7075,
    "op": "fi",
    "note": "grammar '0hF' fmt=(1, 0, False)",
    "spec": {
@@ -234288,7 +234138,7 @@
    }
   },
   {
-   "id": 7082,
+   "id": 7076,
    "op": "fi",
    "note": "grammar '0b-1' fmt=(8, 0, True)",
    "spec": {
@@ -234314,7 +234164,7 @@
    }
   },
   {
-   "id": 7083,
+   "id": 7077,
    "op": "fi",
    "note": "grammar '0b-1' fmt=(8, 0, False)",
    "spec": {
@@ -234340,7 +234190,7 @@
    }
   },
   {
-   "id": 7084,
+   "id": 7078,
    "op": "fi",
    "note": "grammar '0b-1' fmt=(8, 3, True)",
    "spec": {
@@ -234366,7 +234216,7 @@
    }
   },
   {
-   "id": 7085,
+   "id": 7079,
    "op": "fi",
    "note": "grammar '0b-1' fmt=(4, 0, True)",
    "spec": {
@@ -234392,7 +234242,7 @@
    }
   },
   {
-   "id": 7086,
+   "id": 7080,
    "op": "fi",
    "note": "grammar '0b-1' fmt=(1, 0, True)",
    "spec": {
@@ -234418,7 +234268,7 @@
    }
   },
   {
-   "id": 7087,
+   "id": 7081,
    "op": "fi",
    "note": "grammar '0b-1' fmt=(1, 0, False)",
    "spec": {
@@ -234444,7 +234294,7 @@
    }
   },
   {
-   "id": 7088,
+   "id": 7082,
    "op": "fi",
    "note": "grammar '-b01' fmt=(8, 0, True)",
    "spec": {
@@ -234470,7 +234320,7 @@
    }
   },
   {
-   "id": 7089,
+   "id": 7083,
    "op": "fi",
    "note": "grammar '-b01' fmt=(8, 0, False)",
    "spec": {
@@ -234496,7 +234346,7 @@
    }
   },
   {
-   "id": 7090,
+   "id": 7084,
    "op": "fi",
    "note": "grammar '-b01' fmt=(8, 3, True)",
    "spec": {
@@ -234522,7 +234372,7 @@
    }
   },
   {
-   "id": 7091,
+   "id": 7085,
    "op": "fi",
    "note": "grammar '-b01' fmt=(4, 0, True)",
    "spec": {
@@ -234548,7 +234398,7 @@
    }
   },
   {
-   "id": 7092,
+   "id": 7086,
    "op": "fi",
    "note": "grammar '-b01' fmt=(1, 0, True)",
    "spec": {
@@ -234573,7 +234423,7 @@
    }
   },
   {
-   "id": 7093,
+   "id": 7087,
    "op": "fi",
    "note": "grammar '-b01' fmt=(1, 0, False)",
    "spec": {
@@ -234598,7 +234448,7 @@
    }
   },
   {
-   "id": 7094,
+   "id": 7088,
    "op": "fi",
    "note": "grammar '0b+1' fmt=(8, 0, True)",
    "spec": {
@@ -234624,7 +234474,7 @@
    }
   },
   {
-   "id": 7095,
+   "id": 7089,
    "op": "fi",
    "note": "grammar '0b+1' fmt=(8, 0, False)",
    "spec": {
@@ -234650,7 +234500,7 @@
    }
   },
   {
-   "id": 7096,
+   "id": 7090,
    "op": "fi",
    "note": "grammar '0b+1' fmt=(8, 3, True)",
    "spec": {
@@ -234676,7 +234526,7 @@
    }
   },
   {
-   "id": 7097,
+   "id": 7091,
    "op": "fi",
    "note": "grammar '0b+1' fmt=(4, 0, True)",
    "spec": {
@@ -234702,7 +234552,7 @@
    }
   },
   {
-   "id": 7098,
+   "id": 7092,
    "op": "fi",
    "note": "grammar '0b+1' fmt=(1, 0, True)",
    "spec": {
@@ -234728,7 +234578,7 @@
    }
   },
   {
-   "id": 7099,
+   "id": 7093,
    "op": "fi",
    "note": "grammar '0b+1' fmt=(1, 0, False)",
    "spec": {
@@ -234754,7 +234604,7 @@
    }
   },
   {
-   "id": 7100,
+   "id": 7094,
    "op": "fi",
    "note": "grammar '0b1 0 1' fmt=(8, 0, True)",
    "spec": {
@@ -234780,7 +234630,7 @@
    }
   },
   {
-   "id": 7101,
+   "id": 7095,
    "op": "fi",
    "note": "grammar '0b1 0 1' fmt=(8, 0, False)",
    "spec": {
@@ -234806,7 +234656,7 @@
    }
   },
   {
-   "id": 7102,
+   "id": 7096,
    "op": "fi",
    "note": "grammar '0b1 0 1' fmt=(8, 3, True)",
    "spec": {
@@ -234832,7 +234682,7 @@
    }
   },
   {
-   "id": 7103,
+   "id": 7097,
    "op": "fi",
    "note": "grammar '0b1 0 1' fmt=(4, 0, True)",
    "spec": {
@@ -234858,7 +234708,7 @@
    }
   },
   {
-   "id": 7104,
+   "id": 7098,
    "op": "fi",
    "note": "grammar '0b1 0 1' fmt=(1, 0, True)",
    "spec": {
@@ -234883,7 +234733,7 @@
    }
   },
   {
-   "id": 7105,
+   "id": 7099,
    "op": "fi",
    "note": "grammar '0b1 0 1' fmt=(1, 0, False)",
    "spec": {
@@ -234908,7 +234758,7 @@
    }
   },
   {
-   "id": 7106,
+   "id": 7100,
    "op": "fi",
    "note": "grammar '0x-f' fmt=(8, 0, True)",
    "spec": {
@@ -234933,7 +234783,7 @@
    }
   },
   {
-   "id": 7107,
+   "id": 7101,
    "op": "fi",
    "note": "grammar '0x-f' fmt=(8, 0, False)",
    "spec": {
@@ -234958,7 +234808,7 @@
    }
   },
   {
-   "id": 7108,
+   "id": 7102,
    "op": "fi",
    "note": "grammar '0x-f' fmt=(8, 3, True)",
    "spec": {
@@ -234983,7 +234833,7 @@
    }
   },
   {
-   "id": 7109,
+   "id": 7103,
    "op": "fi",
    "note": "grammar '0x-f' fmt=(4, 0, True)",
    "spec": {
@@ -235009,7 +234859,7 @@
    }
   },
   {
-   "id": 7110,
+   "id": 7104,
    "op": "fi",
    "note": "grammar '0x-f' fmt=(1, 0, True)",
    "spec": {
@@ -235034,7 +234884,7 @@
    }
   },
   {
-   "id": 7111,
+   "id": 7105,
    "op": "fi",
    "note": "grammar '0x-f' fmt=(1, 0, False)",
    "spec": {
@@ -235059,7 +234909,7 @@
    }
   },
   {
-   "id": 7112,
+   "id": 7106,
    "op": "fi",
    "note": "grammar '0x+f' fmt=(8, 0, True)",
    "spec": {
@@ -235085,7 +234935,7 @@
    }
   },
   {
-   "id": 7113,
+   "id": 7107,
    "op": "fi",
    "note": "grammar '0x+f' fmt=(8, 0, False)",
    "spec": {
@@ -235111,7 +234961,7 @@
    }
   },
   {
-   "id": 7114,
+   "id": 7108,
    "op": "fi",
    "note": "grammar '0x+f' fmt=(8, 3, True)",
    "spec": {
@@ -235137,7 +234987,7 @@
    }
   },
   {
-   "id": 7115,
+   "id": 7109,
    "op": "fi",
    "note": "grammar '0x+f' fmt=(4, 0, True)",
    "spec": {
@@ -235163,7 +235013,7 @@
    }
   },
   {
-   "id": 7116,
+   "id": 7110,
    "op": "fi",
    "note": "grammar '0x+f' fmt=(1, 0, True)",
    "spec": {
@@ -235188,7 +235038,7 @@
    }
   },
   {
-   "id": 7117,
+   "id": 7111,
    "op": "fi",
    "note": "grammar '0x+f' fmt=(1, 0, False)",
    "spec": {
@@ -235213,7 +235063,7 @@
    }
   },
   {
-   "id": 7118,
+   "id": 7112,
    "op": "fi",
    "note": "grammar '0x f' fmt=(8, 0, True)",
    "spec": {
@@ -235239,7 +235089,7 @@
    }
   },
   {
-   "id": 7119,
+   "id": 7113,
    "op": "fi",
    "note": "grammar '0x f' fmt=(8, 0, False)",
    "spec": {
@@ -235265,7 +235115,7 @@
    }
   },
   {
-   "id": 7120,
+   "id": 7114,
    "op": "fi",
    "note": "grammar '0x f' fmt=(8, 3, True)",
    "spec": {
@@ -235291,7 +235141,7 @@
    }
   },
   {
-   "id": 7121,
+   "id": 7115,
    "op": "fi",
    "note": "grammar '0x f' fmt=(4, 0, True)",
    "spec": {
@@ -235317,7 +235167,7 @@
    }
   },
   {
-   "id": 7122,
+   "id": 7116,
    "op": "fi",
    "note": "grammar '0x f' fmt=(1, 0, True)",
    "spec": {
@@ -235342,7 +235192,7 @@
    }
   },
   {
-   "id": 7123,
+   "id": 7117,
    "op": "fi",
    "note": "grammar '0x f' fmt=(1, 0, False)",
    "spec": {
@@ -235367,7 +235217,7 @@
    }
   },
   {
-   "id": 7124,
+   "id": 7118,
    "op": "fi",
    "note": "grammar '0x\\x1cf' fmt=(8, 0, True)",
    "spec": {
@@ -235392,7 +235242,7 @@
    }
   },
   {
-   "id": 7125,
+   "id": 7119,
    "op": "fi",
    "note": "grammar '0x\\x1cf' fmt=(8, 0, False)",
    "spec": {
@@ -235417,7 +235267,7 @@
    }
   },
   {
-   "id": 7126,
+   "id": 7120,
    "op": "fi",
    "note": "grammar '0x\\x1cf' fmt=(8, 3, True)",
    "spec": {
@@ -235442,7 +235292,7 @@
    }
   },
   {
-   "id": 7127,
+   "id": 7121,
    "op": "fi",
    "note": "grammar '0x\\x1cf' fmt=(4, 0, True)",
    "spec": {
@@ -235467,7 +235317,7 @@
    }
   },
   {
-   "id": 7128,
+   "id": 7122,
    "op": "fi",
    "note": "grammar '0x\\x1cf' fmt=(1, 0, True)",
    "spec": {
@@ -235492,7 +235342,7 @@
    }
   },
   {
-   "id": 7129,
+   "id": 7123,
    "op": "fi",
    "note": "grammar '0x\\x1cf' fmt=(1, 0, False)",
    "spec": {
@@ -235517,7 +235367,7 @@
    }
   },
   {
-   "id": 7130,
+   "id": 7124,
    "op": "fi",
    "note": "grammar 'x1' fmt=(8, 0, True)",
    "spec": {
@@ -235542,7 +235392,7 @@
    }
   },
   {
-   "id": 7131,
+   "id": 7125,
    "op": "fi",
    "note": "grammar 'x1' fmt=(8, 0, False)",
    "spec": {
@@ -235567,7 +235417,7 @@
    }
   },
   {
-   "id": 7132,
+   "id": 7126,
    "op": "fi",
    "note": "grammar 'x1' fmt=(8, 3, True)",
    "spec": {
@@ -235592,7 +235442,7 @@
    }
   },
   {
-   "id": 7133,
+   "id": 7127,
    "op": "fi",
    "note": "grammar 'x1' fmt=(4, 0, True)",
    "spec": {
@@ -235617,7 +235467,7 @@
    }
   },
   {
-   "id": 7134,
+   "id": 7128,
    "op": "fi",
    "note": "grammar 'x1' fmt=(1, 0, True)",
    "spec": {
@@ -235642,7 +235492,7 @@
    }
   },
   {
-   "id": 7135,
+   "id": 7129,
    "op": "fi",
    "note": "grammar 'x1' fmt=(1, 0, False)",
    "spec": {
@@ -235667,7 +235517,7 @@
    }
   },
   {
-   "id": 7136,
+   "id": 7130,
    "op": "fi",
    "note": "grammar '0b1-0' fmt=(8, 0, True)",
    "spec": {
@@ -235693,7 +235543,7 @@
    }
   },
   {
-   "id": 7137,
+   "id": 7131,
    "op": "fi",
    "note": "grammar '0b1-0' fmt=(8, 0, False)",
    "spec": {
@@ -235719,7 +235569,7 @@
    }
   },
   {
-   "id": 7138,
+   "id": 7132,
    "op": "fi",
    "note": "grammar '0b1-0' fmt=(8, 3, True)",
    "spec": {
@@ -235745,7 +235595,7 @@
    }
   },
   {
-   "id": 7139,
+   "id": 7133,
    "op": "fi",
    "note": "grammar '0b1-0' fmt=(4, 0, True)",
    "spec": {
@@ -235771,7 +235621,7 @@
    }
   },
   {
-   "id": 7140,
+   "id": 7134,
    "op": "fi",
    "note": "grammar '0b1-0' fmt=(1, 0, True)",
    "spec": {
@@ -235796,7 +235646,7 @@
    }
   },
   {
-   "id": 7141,
+   "id": 7135,
    "op": "fi",
    "note": "grammar '0b1-0' fmt=(1, 0, False)",
    "spec": {
@@ -235821,7 +235671,7 @@
    }
   },
   {
-   "id": 7142,
+   "id": 7136,
    "op": "fi",
    "note": "grammar '0b' fmt=(8, 0, True)",
    "spec": {
@@ -235846,7 +235696,7 @@
    }
   },
   {
-   "id": 7143,
+   "id": 7137,
    "op": "fi",
    "note": "grammar '0b' fmt=(8, 0, False)",
    "spec": {
@@ -235871,7 +235721,7 @@
    }
   },
   {
-   "id": 7144,
+   "id": 7138,
    "op": "fi",
    "note": "grammar '0b' fmt=(8, 3, True)",
    "spec": {
@@ -235896,7 +235746,7 @@
    }
   },
   {
-   "id": 7145,
+   "id": 7139,
    "op": "fi",
    "note": "grammar '0b' fmt=(4, 0, True)",
    "spec": {
@@ -235921,7 +235771,7 @@
    }
   },
   {
-   "id": 7146,
+   "id": 7140,
    "op": "fi",
    "note": "grammar '0b' fmt=(1, 0, True)",
    "spec": {
@@ -235946,7 +235796,7 @@
    }
   },
   {
-   "id": 7147,
+   "id": 7141,
    "op": "fi",
    "note": "grammar '0b' fmt=(1, 0, False)",
    "spec": {
@@ -235971,7 +235821,7 @@
    }
   },
   {
-   "id": 7148,
+   "id": 7142,
    "op": "fi",
    "note": "grammar 'b' fmt=(8, 0, True)",
    "spec": {
@@ -235996,7 +235846,7 @@
    }
   },
   {
-   "id": 7149,
+   "id": 7143,
    "op": "fi",
    "note": "grammar 'b' fmt=(8, 0, False)",
    "spec": {
@@ -236021,7 +235871,7 @@
    }
   },
   {
-   "id": 7150,
+   "id": 7144,
    "op": "fi",
    "note": "grammar 'b' fmt=(8, 3, True)",
    "spec": {
@@ -236046,7 +235896,7 @@
    }
   },
   {
-   "id": 7151,
+   "id": 7145,
    "op": "fi",
    "note": "grammar 'b' fmt=(4, 0, True)",
    "spec": {
@@ -236071,7 +235921,7 @@
    }
   },
   {
-   "id": 7152,
+   "id": 7146,
    "op": "fi",
    "note": "grammar 'b' fmt=(1, 0, True)",
    "spec": {
@@ -236096,7 +235946,7 @@
    }
   },
   {
-   "id": 7153,
+   "id": 7147,
    "op": "fi",
    "note": "grammar 'b' fmt=(1, 0, False)",
    "spec": {
@@ -236121,7 +235971,7 @@
    }
   },
   {
-   "id": 7154,
+   "id": 7148,
    "op": "fi",
    "note": "grammar '0b-' fmt=(8, 0, True)",
    "spec": {
@@ -236146,7 +235996,7 @@
    }
   },
   {
-   "id": 7155,
+   "id": 7149,
    "op": "fi",
    "note": "grammar '0b-' fmt=(8, 0, False)",
    "spec": {
@@ -236171,7 +236021,7 @@
    }
   },
   {
-   "id": 7156,
+   "id": 7150,
    "op": "fi",
    "note": "grammar '0b-' fmt=(8, 3, True)",
    "spec": {
@@ -236196,7 +236046,7 @@
    }
   },
   {
-   "id": 7157,
+   "id": 7151,
    "op": "fi",
    "note": "grammar '0b-' fmt=(4, 0, True)",
    "spec": {
@@ -236221,7 +236071,7 @@
    }
   },
   {
-   "id": 7158,
+   "id": 7152,
    "op": "fi",
    "note": "grammar '0b-' fmt=(1, 0, True)",
    "spec": {
@@ -236246,7 +236096,7 @@
    }
   },
   {
-   "id": 7159,
+   "id": 7153,
    "op": "fi",
    "note": "grammar '0b-' fmt=(1, 0, False)",
    "spec": {
@@ -236271,7 +236121,7 @@
    }
   },
   {
-   "id": 7160,
+   "id": 7154,
    "op": "fi",
    "note": "grammar 'b-' fmt=(8, 0, True)",
    "spec": {
@@ -236296,7 +236146,7 @@
    }
   },
   {
-   "id": 7161,
+   "id": 7155,
    "op": "fi",
    "note": "grammar 'b-' fmt=(8, 0, False)",
    "spec": {
@@ -236321,7 +236171,7 @@
    }
   },
   {
-   "id": 7162,
+   "id": 7156,
    "op": "fi",
    "note": "grammar 'b-' fmt=(8, 3, True)",
    "spec": {
@@ -236346,7 +236196,7 @@
    }
   },
   {
-   "id": 7163,
+   "id": 7157,
    "op": "fi",
    "note": "grammar 'b-' fmt=(4, 0, True)",
    "spec": {
@@ -236371,7 +236221,7 @@
    }
   },
   {
-   "id": 7164,
+   "id": 7158,
    "op": "fi",
    "note": "grammar 'b-' fmt=(1, 0, True)",
    "spec": {
@@ -236396,7 +236246,7 @@
    }
   },
   {
-   "id": 7165,
+   "id": 7159,
    "op": "fi",
    "note": "grammar 'b-' fmt=(1, 0, False)",
    "spec": {
@@ -236421,7 +236271,7 @@
    }
   },
   {
-   "id": 7166,
+   "id": 7160,
    "op": "fi",
    "note": "grammar '0x' fmt=(8, 0, True)",
    "spec": {
@@ -236446,7 +236296,7 @@
    }
   },
   {
-   "id": 7167,
+   "id": 7161,
    "op": "fi",
    "note": "grammar '0x' fmt=(8, 0, False)",
    "spec": {
@@ -236471,7 +236321,7 @@
    }
   },
   {
-   "id": 7168,
+   "id": 7162,
    "op": "fi",
    "note": "grammar '0x' fmt=(8, 3, True)",
    "spec": {
@@ -236496,7 +236346,7 @@
    }
   },
   {
-   "id": 7169,
+   "id": 7163,
    "op": "fi",
    "note": "grammar '0x' fmt=(4, 0, True)",
    "spec": {
@@ -236521,7 +236371,7 @@
    }
   },
   {
-   "id": 7170,
+   "id": 7164,
    "op": "fi",
    "note": "grammar '0x' fmt=(1, 0, True)",
    "spec": {
@@ -236546,7 +236396,7 @@
    }
   },
   {
-   "id": 7171,
+   "id": 7165,
    "op": "fi",
    "note": "grammar '0x' fmt=(1, 0, False)",
    "spec": {
@@ -236571,7 +236421,7 @@
    }
   },
   {
-   "id": 7172,
+   "id": 7166,
    "op": "fi",
    "note": "grammar '0b2' fmt=(8, 0, True)",
    "spec": {
@@ -236596,7 +236446,7 @@
    }
   },
   {
-   "id": 7173,
+   "id": 7167,
    "op": "fi",
    "note": "grammar '0b2' fmt=(8, 0, False)",
    "spec": {
@@ -236621,7 +236471,7 @@
    }
   },
   {
-   "id": 7174,
+   "id": 7168,
    "op": "fi",
    "note": "grammar '0b2' fmt=(8, 3, True)",
    "spec": {
@@ -236646,7 +236496,7 @@
    }
   },
   {
-   "id": 7175,
+   "id": 7169,
    "op": "fi",
    "note": "grammar '0b2' fmt=(4, 0, True)",
    "spec": {
@@ -236671,7 +236521,7 @@
    }
   },
   {
-   "id": 7176,
+   "id": 7170,
    "op": "fi",
    "note": "grammar '0b2' fmt=(1, 0, True)",
    "spec": {
@@ -236696,7 +236546,7 @@
    }
   },
   {
-   "id": 7177,
+   "id": 7171,
    "op": "fi",
    "note": "grammar '0b2' fmt=(1, 0, False)",
    "spec": {
@@ -236721,7 +236571,7 @@
    }
   },
   {
-   "id": 7178,
+   "id": 7172,
    "op": "fi",
    "note": "grammar '0b12' fmt=(8, 0, True)",
    "spec": {
@@ -236746,7 +236596,7 @@
    }
   },
   {
-   "id": 7179,
+   "id": 7173,
    "op": "fi",
    "note": "grammar '0b12' fmt=(8, 0, False)",
    "spec": {
@@ -236771,7 +236621,7 @@
    }
   },
   {
-   "id": 7180,
+   "id": 7174,
    "op": "fi",
    "note": "grammar '0b12' fmt=(8, 3, True)",
    "spec": {
@@ -236796,7 +236646,7 @@
    }
   },
   {
-   "id": 7181,
+   "id": 7175,
    "op": "fi",
    "note": "grammar '0b12' fmt=(4, 0, True)",
    "spec": {
@@ -236821,7 +236671,7 @@
    }
   },
   {
-   "id": 7182,
+   "id": 7176,
    "op": "fi",
    "note": "grammar '0b12' fmt=(1, 0, True)",
    "spec": {
@@ -236846,7 +236696,7 @@
    }
   },
   {
-   "id": 7183,
+   "id": 7177,
    "op": "fi",
    "note": "grammar '0b12' fmt=(1, 0, False)",
    "spec": {
@@ -236871,7 +236721,7 @@
    }
   },
   {
-   "id": 7184,
+   "id": 7178,
    "op": "fi",
    "note": "grammar '0b1b' fmt=(8, 0, True)",
    "spec": {
@@ -236896,7 +236746,7 @@
    }
   },
   {
-   "id": 7185,
+   "id": 7179,
    "op": "fi",
    "note": "grammar '0b1b' fmt=(8, 0, False)",
    "spec": {
@@ -236921,7 +236771,7 @@
    }
   },
   {
-   "id": 7186,
+   "id": 7180,
    "op": "fi",
    "note": "grammar '0b1b' fmt=(8, 3, True)",
    "spec": {
@@ -236946,7 +236796,7 @@
    }
   },
   {
-   "id": 7187,
+   "id": 7181,
    "op": "fi",
    "note": "grammar '0b1b' fmt=(4, 0, True)",
    "spec": {
@@ -236971,7 +236821,7 @@
    }
   },
   {
-   "id": 7188,
+   "id": 7182,
    "op": "fi",
    "note": "grammar '0b1b' fmt=(1, 0, True)",
    "spec": {
@@ -236996,7 +236846,7 @@
    }
   },
   {
-   "id": 7189,
+   "id": 7183,
    "op": "fi",
    "note": "grammar '0b1b' fmt=(1, 0, False)",
    "spec": {
@@ -237021,7 +236871,7 @@
    }
   },
   {
-   "id": 7190,
+   "id": 7184,
    "op": "fi",
    "note": "grammar '0b10b1' fmt=(8, 0, True)",
    "spec": {
@@ -237046,7 +236896,7 @@
    }
   },
   {
-   "id": 7191,
+   "id": 7185,
    "op": "fi",
    "note": "grammar '0b10b1' fmt=(8, 0, False)",
    "spec": {
@@ -237071,7 +236921,7 @@
    }
   },
   {
-   "id": 7192,
+   "id": 7186,
    "op": "fi",
    "note": "grammar '0b10b1' fmt=(8, 3, True)",
    "spec": {
@@ -237096,7 +236946,7 @@
    }
   },
   {
-   "id": 7193,
+   "id": 7187,
    "op": "fi",
    "note": "grammar '0b10b1' fmt=(4, 0, True)",
    "spec": {
@@ -237122,7 +236972,7 @@
    }
   },
   {
-   "id": 7194,
+   "id": 7188,
    "op": "fi",
    "note": "grammar '0b10b1' fmt=(1, 0, True)",
    "spec": {
@@ -237147,7 +236997,7 @@
    }
   },
   {
-   "id": 7195,
+   "id": 7189,
    "op": "fi",
    "note": "grammar '0b10b1' fmt=(1, 0, False)",
    "spec": {
@@ -237172,7 +237022,7 @@
    }
   },
   {
-   "id": 7196,
+   "id": 7190,
    "op": "fi",
    "note": "grammar '0b1j' fmt=(8, 0, True)",
    "spec": {
@@ -237197,7 +237047,7 @@
    }
   },
   {
-   "id": 7197,
+   "id": 7191,
    "op": "fi",
    "note": "grammar '0b1j' fmt=(8, 0, False)",
    "spec": {
@@ -237222,7 +237072,7 @@
    }
   },
   {
-   "id": 7198,
+   "id": 7192,
    "op": "fi",
    "note": "grammar '0b1j' fmt=(8, 3, True)",
    "spec": {
@@ -237247,7 +237097,7 @@
    }
   },
   {
-   "id": 7199,
+   "id": 7193,
    "op": "fi",
    "note": "grammar '0b1j' fmt=(4, 0, True)",
    "spec": {
@@ -237272,7 +237122,7 @@
    }
   },
   {
-   "id": 7200,
+   "id": 7194,
    "op": "fi",
    "note": "grammar '0b1j' fmt=(1, 0, True)",
    "spec": {
@@ -237297,7 +237147,7 @@
    }
   },
   {
-   "id": 7201,
+   "id": 7195,
    "op": "fi",
    "note": "grammar '0b1j' fmt=(1, 0, False)",
    "spec": {
@@ -237322,7 +237172,7 @@
    }
   },
   {
-   "id": 7202,
+   "id": 7196,
    "op": "fi",
    "note": "grammar '0xG' fmt=(8, 0, True)",
    "spec": {
@@ -237347,7 +237197,7 @@
    }
   },
   {
-   "id": 7203,
+   "id": 7197,
    "op": "fi",
    "note": "grammar '0xG' fmt=(8, 0, False)",
    "spec": {
@@ -237372,7 +237222,7 @@
    }
   },
   {
-   "id": 7204,
+   "id": 7198,
    "op": "fi",
    "note": "grammar '0xG' fmt=(8, 3, True)",
    "spec": {
@@ -237397,7 +237247,7 @@
    }
   },
   {
-   "id": 7205,
+   "id": 7199,
    "op": "fi",
    "note": "grammar '0xG' fmt=(4, 0, True)",
    "spec": {
@@ -237422,7 +237272,7 @@
    }
   },
   {
-   "id": 7206,
+   "id": 7200,
    "op": "fi",
    "note": "grammar '0xG' fmt=(1, 0, True)",
    "spec": {
@@ -237447,7 +237297,7 @@
    }
   },
   {
-   "id": 7207,
+   "id": 7201,
    "op": "fi",
    "note": "grammar '0xG' fmt=(1, 0, False)",
    "spec": {
@@ -237472,7 +237322,7 @@
    }
   },
   {
-   "id": 7208,
+   "id": 7202,
    "op": "fi",
    "note": "grammar '-0b1' fmt=(8, 0, True)",
    "spec": {
@@ -237497,7 +237347,7 @@
    }
   },
   {
-   "id": 7209,
+   "id": 7203,
    "op": "fi",
    "note": "grammar '-0b1' fmt=(8, 0, False)",
    "spec": {
@@ -237522,7 +237372,7 @@
    }
   },
   {
-   "id": 7210,
+   "id": 7204,
    "op": "fi",
    "note": "grammar '-0b1' fmt=(8, 3, True)",
    "spec": {
@@ -237547,7 +237397,7 @@
    }
   },
   {
-   "id": 7211,
+   "id": 7205,
    "op": "fi",
    "note": "grammar '-0b1' fmt=(4, 0, True)",
    "spec": {
@@ -237572,7 +237422,7 @@
    }
   },
   {
-   "id": 7212,
+   "id": 7206,
    "op": "fi",
    "note": "grammar '-0b1' fmt=(1, 0, True)",
    "spec": {
@@ -237597,7 +237447,7 @@
    }
   },
   {
-   "id": 7213,
+   "id": 7207,
    "op": "fi",
    "note": "grammar '-0b1' fmt=(1, 0, False)",
    "spec": {
@@ -237622,7 +237472,7 @@
    }
   },
   {
-   "id": 7214,
+   "id": 7208,
    "op": "fi",
    "note": "grammar '+0x1' fmt=(8, 0, True)",
    "spec": {
@@ -237647,7 +237497,7 @@
    }
   },
   {
-   "id": 7215,
+   "id": 7209,
    "op": "fi",
    "note": "grammar '+0x1' fmt=(8, 0, False)",
    "spec": {
@@ -237672,7 +237522,7 @@
    }
   },
   {
-   "id": 7216,
+   "id": 7210,
    "op": "fi",
    "note": "grammar '+0x1' fmt=(8, 3, True)",
    "spec": {
@@ -237697,7 +237547,7 @@
    }
   },
   {
-   "id": 7217,
+   "id": 7211,
    "op": "fi",
    "note": "grammar '+0x1' fmt=(4, 0, True)",
    "spec": {
@@ -237722,7 +237572,7 @@
    }
   },
   {
-   "id": 7218,
+   "id": 7212,
    "op": "fi",
    "note": "grammar '+0x1' fmt=(1, 0, True)",
    "spec": {
@@ -237747,7 +237597,7 @@
    }
   },
   {
-   "id": 7219,
+   "id": 7213,
    "op": "fi",
    "note": "grammar '+0x1' fmt=(1, 0, False)",
    "spec": {
@@ -237772,7 +237622,7 @@
    }
   },
   {
-   "id": 7220,
+   "id": 7214,
    "op": "fi",
    "note": "grammar '0b1.0.1' fmt=(8, 0, True)",
    "spec": {
@@ -237798,7 +237648,7 @@
    }
   },
   {
-   "id": 7221,
+   "id": 7215,
    "op": "fi",
    "note": "grammar '0b1.0.1' fmt=(8, 0, False)",
    "spec": {
@@ -237824,7 +237674,7 @@
    }
   },
   {
-   "id": 7222,
+   "id": 7216,
    "op": "fi",
    "note": "grammar '0b1.0.1' fmt=(8, 3, True)",
    "spec": {
@@ -237850,7 +237700,7 @@
    }
   },
   {
-   "id": 7223,
+   "id": 7217,
    "op": "fi",
    "note": "grammar '0b1.0.1' fmt=(4, 0, True)",
    "spec": {
@@ -237876,7 +237726,7 @@
    }
   },
   {
-   "id": 7224,
+   "id": 7218,
    "op": "fi",
    "note": "grammar '0b1.0.1' fmt=(1, 0, True)",
    "spec": {
@@ -237901,7 +237751,7 @@
    }
   },
   {
-   "id": 7225,
+   "id": 7219,
    "op": "fi",
    "note": "grammar '0b1.0.1' fmt=(1, 0, False)",
    "spec": {
@@ -237926,7 +237776,7 @@
    }
   },
   {
-   "id": 7226,
+   "id": 7220,
    "op": "fi",
    "note": "grammar '0b.1' fmt=(8, 0, True)",
    "spec": {
@@ -237952,7 +237802,7 @@
    }
   },
   {
-   "id": 7227,
+   "id": 7221,
    "op": "fi",
    "note": "grammar '0b.1' fmt=(8, 0, False)",
    "spec": {
@@ -237978,7 +237828,7 @@
    }
   },
   {
-   "id": 7228,
+   "id": 7222,
    "op": "fi",
    "note": "grammar '0b.1' fmt=(8, 3, True)",
    "spec": {
@@ -238004,7 +237854,7 @@
    }
   },
   {
-   "id": 7229,
+   "id": 7223,
    "op": "fi",
    "note": "grammar '0b.1' fmt=(4, 0, True)",
    "spec": {
@@ -238030,7 +237880,7 @@
    }
   },
   {
-   "id": 7230,
+   "id": 7224,
    "op": "fi",
    "note": "grammar '0b.1' fmt=(1, 0, True)",
    "spec": {
@@ -238056,7 +237906,7 @@
    }
   },
   {
-   "id": 7231,
+   "id": 7225,
    "op": "fi",
    "note": "grammar '0b.1' fmt=(1, 0, False)",
    "spec": {
@@ -238082,7 +237932,7 @@
    }
   },
   {
-   "id": 7232,
+   "id": 7226,
    "op": "fi",
    "note": "grammar '0b1.' fmt=(8, 0, True)",
    "spec": {
@@ -238108,7 +237958,7 @@
    }
   },
   {
-   "id": 7233,
+   "id": 7227,
    "op": "fi",
    "note": "grammar '0b1.' fmt=(8, 0, False)",
    "spec": {
@@ -238134,7 +237984,7 @@
    }
   },
   {
-   "id": 7234,
+   "id": 7228,
    "op": "fi",
    "note": "grammar '0b1.' fmt=(8, 3, True)",
    "spec": {
@@ -238160,7 +238010,7 @@
    }
   },
   {
-   "id": 7235,
+   "id": 7229,
    "op": "fi",
    "note": "grammar '0b1.' fmt=(4, 0, True)",
    "spec": {
@@ -238186,7 +238036,7 @@
    }
   },
   {
-   "id": 7236,
+   "id": 7230,
    "op": "fi",
    "note": "grammar '0b1.' fmt=(1, 0, True)",
    "spec": {
@@ -238212,7 +238062,7 @@
    }
   },
   {
-   "id": 7237,
+   "id": 7231,
    "op": "fi",
    "note": "grammar '0b1.' fmt=(1, 0, False)",
    "spec": {
@@ -238238,7 +238088,7 @@
    }
   },
   {
-   "id": 7238,
+   "id": 7232,
    "op": "fi",
    "note": "grammar '0b.' fmt=(8, 0, True)",
    "spec": {
@@ -238263,7 +238113,7 @@
    }
   },
   {
-   "id": 7239,
+   "id": 7233,
    "op": "fi",
    "note": "grammar '0b.' fmt=(8, 0, False)",
    "spec": {
@@ -238288,7 +238138,7 @@
    }
   },
   {
-   "id": 7240,
+   "id": 7234,
    "op": "fi",
    "note": "grammar '0b.' fmt=(8, 3, True)",
    "spec": {
@@ -238314,7 +238164,7 @@
    }
   },
   {
-   "id": 7241,
+   "id": 7235,
    "op": "fi",
    "note": "grammar '0b.' fmt=(4, 0, True)",
    "spec": {
@@ -238339,7 +238189,7 @@
    }
   },
   {
-   "id": 7242,
+   "id": 7236,
    "op": "fi",
    "note": "grammar '0b.' fmt=(1, 0, True)",
    "spec": {
@@ -238364,7 +238214,7 @@
    }
   },
   {
-   "id": 7243,
+   "id": 7237,
    "op": "fi",
    "note": "grammar '0b.' fmt=(1, 0, False)",
    "spec": {
@@ -238389,7 +238239,7 @@
    }
   },
   {
-   "id": 7244,
+   "id": 7238,
    "op": "fi",
    "note": "grammar '١٢' fmt=(8, 0, True)",
    "spec": {
@@ -238407,15 +238257,14 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "00001100",
-    "raw_signed": "12",
-    "raw_unsigned": "12",
-    "hex": "0x0C",
-    "float": 12.0
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
-   "id": 7245,
+   "id": 7239,
    "op": "fi",
    "note": "grammar '١٢' fmt=(8, 0, False)",
    "spec": {
@@ -238433,15 +238282,14 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "00001100",
-    "raw_signed": "12",
-    "raw_unsigned": "12",
-    "hex": "0x0C",
-    "float": 12.0
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
-   "id": 7246,
+   "id": 7240,
    "op": "fi",
    "note": "grammar '١٢' fmt=(8, 3, True)",
    "spec": {
@@ -238459,15 +238307,14 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "01100000",
-    "raw_signed": "96",
-    "raw_unsigned": "96",
-    "hex": "0x60",
-    "float": 12.0
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
-   "id": 7247,
+   "id": 7241,
    "op": "fi",
    "note": "grammar '١٢' fmt=(4, 0, True)",
    "spec": {
@@ -238485,15 +238332,14 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "1100",
-    "raw_signed": "-4",
-    "raw_unsigned": "12",
-    "hex": "0xC",
-    "float": -4.0
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
-   "id": 7248,
+   "id": 7242,
    "op": "fi",
    "note": "grammar '١٢' fmt=(1, 0, True)",
    "spec": {
@@ -238511,15 +238357,14 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "0",
-    "raw_signed": "0",
-    "raw_unsigned": "0",
-    "hex": "0x0",
-    "float": 0.0
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
-   "id": 7249,
+   "id": 7243,
    "op": "fi",
    "note": "grammar '١٢' fmt=(1, 0, False)",
    "spec": {
@@ -238537,15 +238382,14 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "0",
-    "raw_signed": "0",
-    "raw_unsigned": "0",
-    "hex": "0x0",
-    "float": 0.0
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
-   "id": 7250,
+   "id": 7244,
    "op": "fi",
    "note": "grammar '١.٥' fmt=(8, 0, True)",
    "spec": {
@@ -238563,15 +238407,14 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "00000001",
-    "raw_signed": "1",
-    "raw_unsigned": "1",
-    "hex": "0x01",
-    "float": 1.0
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
-   "id": 7251,
+   "id": 7245,
    "op": "fi",
    "note": "grammar '١.٥' fmt=(8, 0, False)",
    "spec": {
@@ -238589,15 +238432,14 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "00000001",
-    "raw_signed": "1",
-    "raw_unsigned": "1",
-    "hex": "0x01",
-    "float": 1.0
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
-   "id": 7252,
+   "id": 7246,
    "op": "fi",
    "note": "grammar '١.٥' fmt=(8, 3, True)",
    "spec": {
@@ -238615,15 +238457,14 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "00001100",
-    "raw_signed": "12",
-    "raw_unsigned": "12",
-    "hex": "0x0C",
-    "float": 1.5
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
-   "id": 7253,
+   "id": 7247,
    "op": "fi",
    "note": "grammar '١.٥' fmt=(4, 0, True)",
    "spec": {
@@ -238641,15 +238482,14 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "0001",
-    "raw_signed": "1",
-    "raw_unsigned": "1",
-    "hex": "0x1",
-    "float": 1.0
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
-   "id": 7254,
+   "id": 7248,
    "op": "fi",
    "note": "grammar '١.٥' fmt=(1, 0, True)",
    "spec": {
@@ -238667,15 +238507,14 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "1",
-    "raw_signed": "-1",
-    "raw_unsigned": "1",
-    "hex": "0x1",
-    "float": -1.0
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
-   "id": 7255,
+   "id": 7249,
    "op": "fi",
    "note": "grammar '١.٥' fmt=(1, 0, False)",
    "spec": {
@@ -238693,15 +238532,14 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "1",
-    "raw_signed": "1",
-    "raw_unsigned": "1",
-    "hex": "0x1",
-    "float": 1.0
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
-   "id": 7256,
+   "id": 7250,
    "op": "fi",
    "note": "grammar '0b1٠' fmt=(8, 0, True)",
    "spec": {
@@ -238719,15 +238557,14 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "11111110",
-    "raw_signed": "-2",
-    "raw_unsigned": "254",
-    "hex": "0xFE",
-    "float": -2.0
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
-   "id": 7257,
+   "id": 7251,
    "op": "fi",
    "note": "grammar '0b1٠' fmt=(8, 0, False)",
    "spec": {
@@ -238745,15 +238582,14 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "00000010",
-    "raw_signed": "2",
-    "raw_unsigned": "2",
-    "hex": "0x02",
-    "float": 2.0
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
-   "id": 7258,
+   "id": 7252,
    "op": "fi",
    "note": "grammar '0b1٠' fmt=(8, 3, True)",
    "spec": {
@@ -238771,15 +238607,14 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "11111110",
-    "raw_signed": "-2",
-    "raw_unsigned": "254",
-    "hex": "0xFE",
-    "float": -0.25
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
-   "id": 7259,
+   "id": 7253,
    "op": "fi",
    "note": "grammar '0b1٠' fmt=(4, 0, True)",
    "spec": {
@@ -238797,15 +238632,14 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "1110",
-    "raw_signed": "-2",
-    "raw_unsigned": "14",
-    "hex": "0xE",
-    "float": -2.0
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
-   "id": 7260,
+   "id": 7254,
    "op": "fi",
    "note": "grammar '0b1٠' fmt=(1, 0, True)",
    "spec": {
@@ -238830,7 +238664,7 @@
    }
   },
   {
-   "id": 7261,
+   "id": 7255,
    "op": "fi",
    "note": "grammar '0b1٠' fmt=(1, 0, False)",
    "spec": {
@@ -238855,7 +238689,7 @@
    }
   },
   {
-   "id": 7262,
+   "id": 7256,
    "op": "fi",
    "note": "grammar '0x١f' fmt=(8, 0, True)",
    "spec": {
@@ -238873,15 +238707,14 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "00011111",
-    "raw_signed": "31",
-    "raw_unsigned": "31",
-    "hex": "0x1F",
-    "float": 31.0
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
-   "id": 7263,
+   "id": 7257,
    "op": "fi",
    "note": "grammar '0x١f' fmt=(8, 0, False)",
    "spec": {
@@ -238899,15 +238732,14 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "00011111",
-    "raw_signed": "31",
-    "raw_unsigned": "31",
-    "hex": "0x1F",
-    "float": 31.0
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
-   "id": 7264,
+   "id": 7258,
    "op": "fi",
    "note": "grammar '0x١f' fmt=(8, 3, True)",
    "spec": {
@@ -238925,15 +238757,14 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "00011111",
-    "raw_signed": "31",
-    "raw_unsigned": "31",
-    "hex": "0x1F",
-    "float": 3.875
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
-   "id": 7265,
+   "id": 7259,
    "op": "fi",
    "note": "grammar '0x١f' fmt=(4, 0, True)",
    "spec": {
@@ -238958,7 +238789,7 @@
    }
   },
   {
-   "id": 7266,
+   "id": 7260,
    "op": "fi",
    "note": "grammar '0x١f' fmt=(1, 0, True)",
    "spec": {
@@ -238983,7 +238814,7 @@
    }
   },
   {
-   "id": 7267,
+   "id": 7261,
    "op": "fi",
    "note": "grammar '0x١f' fmt=(1, 0, False)",
    "spec": {
@@ -239008,7 +238839,7 @@
    }
   },
   {
-   "id": 7268,
+   "id": 7262,
    "op": "fi",
    "note": "grammar '１０' fmt=(8, 0, True)",
    "spec": {
@@ -239026,15 +238857,14 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "00001010",
-    "raw_signed": "10",
-    "raw_unsigned": "10",
-    "hex": "0x0A",
-    "float": 10.0
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
-   "id": 7269,
+   "id": 7263,
    "op": "fi",
    "note": "grammar '１０' fmt=(8, 0, False)",
    "spec": {
@@ -239052,15 +238882,14 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "00001010",
-    "raw_signed": "10",
-    "raw_unsigned": "10",
-    "hex": "0x0A",
-    "float": 10.0
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
-   "id": 7270,
+   "id": 7264,
    "op": "fi",
    "note": "grammar '１０' fmt=(8, 3, True)",
    "spec": {
@@ -239078,15 +238907,14 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "01010000",
-    "raw_signed": "80",
-    "raw_unsigned": "80",
-    "hex": "0x50",
-    "float": 10.0
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
-   "id": 7271,
+   "id": 7265,
    "op": "fi",
    "note": "grammar '１０' fmt=(4, 0, True)",
    "spec": {
@@ -239104,15 +238932,14 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "1010",
-    "raw_signed": "-6",
-    "raw_unsigned": "10",
-    "hex": "0xA",
-    "float": -6.0
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
-   "id": 7272,
+   "id": 7266,
    "op": "fi",
    "note": "grammar '１０' fmt=(1, 0, True)",
    "spec": {
@@ -239130,15 +238957,14 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "0",
-    "raw_signed": "0",
-    "raw_unsigned": "0",
-    "hex": "0x0",
-    "float": 0.0
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
-   "id": 7273,
+   "id": 7267,
    "op": "fi",
    "note": "grammar '１０' fmt=(1, 0, False)",
    "spec": {
@@ -239156,15 +238982,14 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "0",
-    "raw_signed": "0",
-    "raw_unsigned": "0",
-    "hex": "0x0",
-    "float": 0.0
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
-   "id": 7274,
+   "id": 7268,
    "op": "fi",
    "note": "grammar '𝟗' fmt=(8, 0, True)",
    "spec": {
@@ -239182,15 +239007,14 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "00001001",
-    "raw_signed": "9",
-    "raw_unsigned": "9",
-    "hex": "0x09",
-    "float": 9.0
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
-   "id": 7275,
+   "id": 7269,
    "op": "fi",
    "note": "grammar '𝟗' fmt=(8, 0, False)",
    "spec": {
@@ -239208,15 +239032,14 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "00001001",
-    "raw_signed": "9",
-    "raw_unsigned": "9",
-    "hex": "0x09",
-    "float": 9.0
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
-   "id": 7276,
+   "id": 7270,
    "op": "fi",
    "note": "grammar '𝟗' fmt=(8, 3, True)",
    "spec": {
@@ -239234,15 +239057,14 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "01001000",
-    "raw_signed": "72",
-    "raw_unsigned": "72",
-    "hex": "0x48",
-    "float": 9.0
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
-   "id": 7277,
+   "id": 7271,
    "op": "fi",
    "note": "grammar '𝟗' fmt=(4, 0, True)",
    "spec": {
@@ -239260,15 +239082,14 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "1001",
-    "raw_signed": "-7",
-    "raw_unsigned": "9",
-    "hex": "0x9",
-    "float": -7.0
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
-   "id": 7278,
+   "id": 7272,
    "op": "fi",
    "note": "grammar '𝟗' fmt=(1, 0, True)",
    "spec": {
@@ -239286,15 +239107,14 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "1",
-    "raw_signed": "-1",
-    "raw_unsigned": "1",
-    "hex": "0x1",
-    "float": -1.0
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
-   "id": 7279,
+   "id": 7273,
    "op": "fi",
    "note": "grammar '𝟗' fmt=(1, 0, False)",
    "spec": {
@@ -239312,15 +239132,14 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "1",
-    "raw_signed": "1",
-    "raw_unsigned": "1",
-    "hex": "0x1",
-    "float": 1.0
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
-   "id": 7280,
+   "id": 7274,
    "op": "fi",
    "note": "grammar '0b١' fmt=(8, 0, True)",
    "spec": {
@@ -239345,7 +239164,7 @@
    }
   },
   {
-   "id": 7281,
+   "id": 7275,
    "op": "fi",
    "note": "grammar '0b١' fmt=(8, 0, False)",
    "spec": {
@@ -239370,7 +239189,7 @@
    }
   },
   {
-   "id": 7282,
+   "id": 7276,
    "op": "fi",
    "note": "grammar '0b١' fmt=(8, 3, True)",
    "spec": {
@@ -239395,7 +239214,7 @@
    }
   },
   {
-   "id": 7283,
+   "id": 7277,
    "op": "fi",
    "note": "grammar '0b١' fmt=(4, 0, True)",
    "spec": {
@@ -239420,7 +239239,7 @@
    }
   },
   {
-   "id": 7284,
+   "id": 7278,
    "op": "fi",
    "note": "grammar '0b١' fmt=(1, 0, True)",
    "spec": {
@@ -239445,7 +239264,7 @@
    }
   },
   {
-   "id": 7285,
+   "id": 7279,
    "op": "fi",
    "note": "grammar '0b١' fmt=(1, 0, False)",
    "spec": {
@@ -239470,7 +239289,7 @@
    }
   },
   {
-   "id": 7286,
+   "id": 7280,
    "op": "fi",
    "note": "grammar '²' fmt=(8, 0, True)",
    "spec": {
@@ -239495,7 +239314,7 @@
    }
   },
   {
-   "id": 7287,
+   "id": 7281,
    "op": "fi",
    "note": "grammar '²' fmt=(8, 0, False)",
    "spec": {
@@ -239520,7 +239339,7 @@
    }
   },
   {
-   "id": 7288,
+   "id": 7282,
    "op": "fi",
    "note": "grammar '²' fmt=(8, 3, True)",
    "spec": {
@@ -239545,7 +239364,7 @@
    }
   },
   {
-   "id": 7289,
+   "id": 7283,
    "op": "fi",
    "note": "grammar '²' fmt=(4, 0, True)",
    "spec": {
@@ -239570,7 +239389,7 @@
    }
   },
   {
-   "id": 7290,
+   "id": 7284,
    "op": "fi",
    "note": "grammar '²' fmt=(1, 0, True)",
    "spec": {
@@ -239595,7 +239414,7 @@
    }
   },
   {
-   "id": 7291,
+   "id": 7285,
    "op": "fi",
    "note": "grammar '²' fmt=(1, 0, False)",
    "spec": {
@@ -239620,7 +239439,3007 @@
    }
   },
   {
+   "id": 7286,
+   "op": "fi",
+   "note": "grammar '0b1𝟎' fmt=(8, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1𝟎"
+    },
+    "fmt": [
+     8,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7287,
+   "op": "fi",
+   "note": "grammar '0b1𝟎' fmt=(8, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1𝟎"
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7288,
+   "op": "fi",
+   "note": "grammar '0b1𝟎' fmt=(8, 3, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1𝟎"
+    },
+    "fmt": [
+     8,
+     3,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7289,
+   "op": "fi",
+   "note": "grammar '0b1𝟎' fmt=(4, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1𝟎"
+    },
+    "fmt": [
+     4,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7290,
+   "op": "fi",
+   "note": "grammar '0b1𝟎' fmt=(1, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1𝟎"
+    },
+    "fmt": [
+     1,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7291,
+   "op": "fi",
+   "note": "grammar '0b1𝟎' fmt=(1, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1𝟎"
+    },
+    "fmt": [
+     1,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
    "id": 7292,
+   "op": "fi",
+   "note": "grammar '0b𝟏' fmt=(8, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b𝟏"
+    },
+    "fmt": [
+     8,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7293,
+   "op": "fi",
+   "note": "grammar '0b𝟏' fmt=(8, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b𝟏"
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7294,
+   "op": "fi",
+   "note": "grammar '0b𝟏' fmt=(8, 3, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b𝟏"
+    },
+    "fmt": [
+     8,
+     3,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7295,
+   "op": "fi",
+   "note": "grammar '0b𝟏' fmt=(4, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b𝟏"
+    },
+    "fmt": [
+     4,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7296,
+   "op": "fi",
+   "note": "grammar '0b𝟏' fmt=(1, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b𝟏"
+    },
+    "fmt": [
+     1,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7297,
+   "op": "fi",
+   "note": "grammar '0b𝟏' fmt=(1, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b𝟏"
+    },
+    "fmt": [
+     1,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7298,
+   "op": "fi",
+   "note": "grammar '0x𝟏f' fmt=(8, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0x𝟏f"
+    },
+    "fmt": [
+     8,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7299,
+   "op": "fi",
+   "note": "grammar '0x𝟏f' fmt=(8, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0x𝟏f"
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7300,
+   "op": "fi",
+   "note": "grammar '0x𝟏f' fmt=(8, 3, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0x𝟏f"
+    },
+    "fmt": [
+     8,
+     3,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7301,
+   "op": "fi",
+   "note": "grammar '0x𝟏f' fmt=(4, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0x𝟏f"
+    },
+    "fmt": [
+     4,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7302,
+   "op": "fi",
+   "note": "grammar '0x𝟏f' fmt=(1, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0x𝟏f"
+    },
+    "fmt": [
+     1,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7303,
+   "op": "fi",
+   "note": "grammar '0x𝟏f' fmt=(1, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0x𝟏f"
+    },
+    "fmt": [
+     1,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7304,
+   "op": "fi",
+   "note": "grammar '1.𝟓' fmt=(8, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "1.𝟓"
+    },
+    "fmt": [
+     8,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7305,
+   "op": "fi",
+   "note": "grammar '1.𝟓' fmt=(8, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "1.𝟓"
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7306,
+   "op": "fi",
+   "note": "grammar '1.𝟓' fmt=(8, 3, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "1.𝟓"
+    },
+    "fmt": [
+     8,
+     3,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7307,
+   "op": "fi",
+   "note": "grammar '1.𝟓' fmt=(4, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "1.𝟓"
+    },
+    "fmt": [
+     4,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7308,
+   "op": "fi",
+   "note": "grammar '1.𝟓' fmt=(1, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "1.𝟓"
+    },
+    "fmt": [
+     1,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7309,
+   "op": "fi",
+   "note": "grammar '1.𝟓' fmt=(1, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "1.𝟓"
+    },
+    "fmt": [
+     1,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7310,
+   "op": "fi",
+   "note": "grammar '1.0e𝟏' fmt=(8, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "1.0e𝟏"
+    },
+    "fmt": [
+     8,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7311,
+   "op": "fi",
+   "note": "grammar '1.0e𝟏' fmt=(8, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "1.0e𝟏"
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7312,
+   "op": "fi",
+   "note": "grammar '1.0e𝟏' fmt=(8, 3, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "1.0e𝟏"
+    },
+    "fmt": [
+     8,
+     3,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7313,
+   "op": "fi",
+   "note": "grammar '1.0e𝟏' fmt=(4, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "1.0e𝟏"
+    },
+    "fmt": [
+     4,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7314,
+   "op": "fi",
+   "note": "grammar '1.0e𝟏' fmt=(1, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "1.0e𝟏"
+    },
+    "fmt": [
+     1,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7315,
+   "op": "fi",
+   "note": "grammar '1.0e𝟏' fmt=(1, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "1.0e𝟏"
+    },
+    "fmt": [
+     1,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7316,
+   "op": "fi",
+   "note": "grammar '𝟎b1' fmt=(8, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "𝟎b1"
+    },
+    "fmt": [
+     8,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7317,
+   "op": "fi",
+   "note": "grammar '𝟎b1' fmt=(8, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "𝟎b1"
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7318,
+   "op": "fi",
+   "note": "grammar '𝟎b1' fmt=(8, 3, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "𝟎b1"
+    },
+    "fmt": [
+     8,
+     3,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7319,
+   "op": "fi",
+   "note": "grammar '𝟎b1' fmt=(4, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "𝟎b1"
+    },
+    "fmt": [
+     4,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7320,
+   "op": "fi",
+   "note": "grammar '𝟎b1' fmt=(1, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "𝟎b1"
+    },
+    "fmt": [
+     1,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7321,
+   "op": "fi",
+   "note": "grammar '𝟎b1' fmt=(1, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "𝟎b1"
+    },
+    "fmt": [
+     1,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7322,
+   "op": "fi",
+   "note": "grammar '𝟎x1' fmt=(8, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "𝟎x1"
+    },
+    "fmt": [
+     8,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7323,
+   "op": "fi",
+   "note": "grammar '𝟎x1' fmt=(8, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "𝟎x1"
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7324,
+   "op": "fi",
+   "note": "grammar '𝟎x1' fmt=(8, 3, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "𝟎x1"
+    },
+    "fmt": [
+     8,
+     3,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7325,
+   "op": "fi",
+   "note": "grammar '𝟎x1' fmt=(4, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "𝟎x1"
+    },
+    "fmt": [
+     4,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7326,
+   "op": "fi",
+   "note": "grammar '𝟎x1' fmt=(1, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "𝟎x1"
+    },
+    "fmt": [
+     1,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7327,
+   "op": "fi",
+   "note": "grammar '𝟎x1' fmt=(1, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "𝟎x1"
+    },
+    "fmt": [
+     1,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7328,
+   "op": "fi",
+   "note": "grammar '0ｂ1' fmt=(8, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0ｂ1"
+    },
+    "fmt": [
+     8,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7329,
+   "op": "fi",
+   "note": "grammar '0ｂ1' fmt=(8, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0ｂ1"
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7330,
+   "op": "fi",
+   "note": "grammar '0ｂ1' fmt=(8, 3, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0ｂ1"
+    },
+    "fmt": [
+     8,
+     3,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7331,
+   "op": "fi",
+   "note": "grammar '0ｂ1' fmt=(4, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0ｂ1"
+    },
+    "fmt": [
+     4,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7332,
+   "op": "fi",
+   "note": "grammar '0ｂ1' fmt=(1, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0ｂ1"
+    },
+    "fmt": [
+     1,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7333,
+   "op": "fi",
+   "note": "grammar '0ｂ1' fmt=(1, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0ｂ1"
+    },
+    "fmt": [
+     1,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7334,
+   "op": "fi",
+   "note": "grammar '０b1' fmt=(8, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "０b1"
+    },
+    "fmt": [
+     8,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7335,
+   "op": "fi",
+   "note": "grammar '０b1' fmt=(8, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "０b1"
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7336,
+   "op": "fi",
+   "note": "grammar '０b1' fmt=(8, 3, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "０b1"
+    },
+    "fmt": [
+     8,
+     3,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7337,
+   "op": "fi",
+   "note": "grammar '０b1' fmt=(4, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "０b1"
+    },
+    "fmt": [
+     4,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7338,
+   "op": "fi",
+   "note": "grammar '０b1' fmt=(1, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "０b1"
+    },
+    "fmt": [
+     1,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7339,
+   "op": "fi",
+   "note": "grammar '０b1' fmt=(1, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "０b1"
+    },
+    "fmt": [
+     1,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7340,
+   "op": "fi",
+   "note": "grammar '−1' fmt=(8, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "−1"
+    },
+    "fmt": [
+     8,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7341,
+   "op": "fi",
+   "note": "grammar '−1' fmt=(8, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "−1"
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7342,
+   "op": "fi",
+   "note": "grammar '−1' fmt=(8, 3, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "−1"
+    },
+    "fmt": [
+     8,
+     3,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7343,
+   "op": "fi",
+   "note": "grammar '−1' fmt=(4, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "−1"
+    },
+    "fmt": [
+     4,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7344,
+   "op": "fi",
+   "note": "grammar '−1' fmt=(1, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "−1"
+    },
+    "fmt": [
+     1,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7345,
+   "op": "fi",
+   "note": "grammar '−1' fmt=(1, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "−1"
+    },
+    "fmt": [
+     1,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7346,
+   "op": "fi",
+   "note": "grammar '＋1' fmt=(8, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "＋1"
+    },
+    "fmt": [
+     8,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7347,
+   "op": "fi",
+   "note": "grammar '＋1' fmt=(8, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "＋1"
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7348,
+   "op": "fi",
+   "note": "grammar '＋1' fmt=(8, 3, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "＋1"
+    },
+    "fmt": [
+     8,
+     3,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7349,
+   "op": "fi",
+   "note": "grammar '＋1' fmt=(4, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "＋1"
+    },
+    "fmt": [
+     4,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7350,
+   "op": "fi",
+   "note": "grammar '＋1' fmt=(1, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "＋1"
+    },
+    "fmt": [
+     1,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7351,
+   "op": "fi",
+   "note": "grammar '＋1' fmt=(1, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "＋1"
+    },
+    "fmt": [
+     1,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7352,
+   "op": "fi",
+   "note": "grammar '0b−1' fmt=(8, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b−1"
+    },
+    "fmt": [
+     8,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7353,
+   "op": "fi",
+   "note": "grammar '0b−1' fmt=(8, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b−1"
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7354,
+   "op": "fi",
+   "note": "grammar '0b−1' fmt=(8, 3, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b−1"
+    },
+    "fmt": [
+     8,
+     3,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7355,
+   "op": "fi",
+   "note": "grammar '0b−1' fmt=(4, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b−1"
+    },
+    "fmt": [
+     4,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7356,
+   "op": "fi",
+   "note": "grammar '0b−1' fmt=(1, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b−1"
+    },
+    "fmt": [
+     1,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7357,
+   "op": "fi",
+   "note": "grammar '0b−1' fmt=(1, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b−1"
+    },
+    "fmt": [
+     1,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7358,
+   "op": "fi",
+   "note": "grammar '\\xa01' fmt=(8, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": " 1"
+    },
+    "fmt": [
+     8,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7359,
+   "op": "fi",
+   "note": "grammar '\\xa01' fmt=(8, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": " 1"
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7360,
+   "op": "fi",
+   "note": "grammar '\\xa01' fmt=(8, 3, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": " 1"
+    },
+    "fmt": [
+     8,
+     3,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7361,
+   "op": "fi",
+   "note": "grammar '\\xa01' fmt=(4, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": " 1"
+    },
+    "fmt": [
+     4,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7362,
+   "op": "fi",
+   "note": "grammar '\\xa01' fmt=(1, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": " 1"
+    },
+    "fmt": [
+     1,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7363,
+   "op": "fi",
+   "note": "grammar '\\xa01' fmt=(1, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": " 1"
+    },
+    "fmt": [
+     1,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7364,
+   "op": "fi",
+   "note": "grammar '1\\u2003' fmt=(8, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "1 "
+    },
+    "fmt": [
+     8,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7365,
+   "op": "fi",
+   "note": "grammar '1\\u2003' fmt=(8, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "1 "
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7366,
+   "op": "fi",
+   "note": "grammar '1\\u2003' fmt=(8, 3, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "1 "
+    },
+    "fmt": [
+     8,
+     3,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7367,
+   "op": "fi",
+   "note": "grammar '1\\u2003' fmt=(4, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "1 "
+    },
+    "fmt": [
+     4,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7368,
+   "op": "fi",
+   "note": "grammar '1\\u2003' fmt=(1, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "1 "
+    },
+    "fmt": [
+     1,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7369,
+   "op": "fi",
+   "note": "grammar '1\\u2003' fmt=(1, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "1 "
+    },
+    "fmt": [
+     1,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7370,
+   "op": "fi",
+   "note": "grammar '\\x1c1\\x85' fmt=(8, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "\u001c1"
+    },
+    "fmt": [
+     8,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7371,
+   "op": "fi",
+   "note": "grammar '\\x1c1\\x85' fmt=(8, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "\u001c1"
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7372,
+   "op": "fi",
+   "note": "grammar '\\x1c1\\x85' fmt=(8, 3, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "\u001c1"
+    },
+    "fmt": [
+     8,
+     3,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7373,
+   "op": "fi",
+   "note": "grammar '\\x1c1\\x85' fmt=(4, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "\u001c1"
+    },
+    "fmt": [
+     4,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7374,
+   "op": "fi",
+   "note": "grammar '\\x1c1\\x85' fmt=(1, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "\u001c1"
+    },
+    "fmt": [
+     1,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7375,
+   "op": "fi",
+   "note": "grammar '\\x1c1\\x85' fmt=(1, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "\u001c1"
+    },
+    "fmt": [
+     1,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7376,
+   "op": "fi",
+   "note": "grammar '\\ufeff1' fmt=(8, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "﻿1"
+    },
+    "fmt": [
+     8,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7377,
+   "op": "fi",
+   "note": "grammar '\\ufeff1' fmt=(8, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "﻿1"
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7378,
+   "op": "fi",
+   "note": "grammar '\\ufeff1' fmt=(8, 3, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "﻿1"
+    },
+    "fmt": [
+     8,
+     3,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7379,
+   "op": "fi",
+   "note": "grammar '\\ufeff1' fmt=(4, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "﻿1"
+    },
+    "fmt": [
+     4,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7380,
+   "op": "fi",
+   "note": "grammar '\\ufeff1' fmt=(1, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "﻿1"
+    },
+    "fmt": [
+     1,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7381,
+   "op": "fi",
+   "note": "grammar '\\ufeff1' fmt=(1, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "﻿1"
+    },
+    "fmt": [
+     1,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7382,
+   "op": "fi",
+   "note": "grammar '\\xa00b1' fmt=(8, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": " 0b1"
+    },
+    "fmt": [
+     8,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7383,
+   "op": "fi",
+   "note": "grammar '\\xa00b1' fmt=(8, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": " 0b1"
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7384,
+   "op": "fi",
+   "note": "grammar '\\xa00b1' fmt=(8, 3, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": " 0b1"
+    },
+    "fmt": [
+     8,
+     3,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7385,
+   "op": "fi",
+   "note": "grammar '\\xa00b1' fmt=(4, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": " 0b1"
+    },
+    "fmt": [
+     4,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7386,
+   "op": "fi",
+   "note": "grammar '\\xa00b1' fmt=(1, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": " 0b1"
+    },
+    "fmt": [
+     1,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7387,
+   "op": "fi",
+   "note": "grammar '\\xa00b1' fmt=(1, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": " 0b1"
+    },
+    "fmt": [
+     1,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7388,
+   "op": "fi",
+   "note": "grammar '0x\\xa0f' fmt=(8, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0x f"
+    },
+    "fmt": [
+     8,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7389,
+   "op": "fi",
+   "note": "grammar '0x\\xa0f' fmt=(8, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0x f"
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7390,
+   "op": "fi",
+   "note": "grammar '0x\\xa0f' fmt=(8, 3, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0x f"
+    },
+    "fmt": [
+     8,
+     3,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7391,
+   "op": "fi",
+   "note": "grammar '0x\\xa0f' fmt=(4, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0x f"
+    },
+    "fmt": [
+     4,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7392,
+   "op": "fi",
+   "note": "grammar '0x\\xa0f' fmt=(1, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0x f"
+    },
+    "fmt": [
+     1,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7393,
+   "op": "fi",
+   "note": "grammar '0x\\xa0f' fmt=(1, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0x f"
+    },
+    "fmt": [
+     1,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7394,
+   "op": "fi",
+   "note": "grammar 'inf\\xa0' fmt=(8, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "inf "
+    },
+    "fmt": [
+     8,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7395,
+   "op": "fi",
+   "note": "grammar 'inf\\xa0' fmt=(8, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "inf "
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7396,
+   "op": "fi",
+   "note": "grammar 'inf\\xa0' fmt=(8, 3, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "inf "
+    },
+    "fmt": [
+     8,
+     3,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7397,
+   "op": "fi",
+   "note": "grammar 'inf\\xa0' fmt=(4, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "inf "
+    },
+    "fmt": [
+     4,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7398,
+   "op": "fi",
+   "note": "grammar 'inf\\xa0' fmt=(1, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "inf "
+    },
+    "fmt": [
+     1,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7399,
+   "op": "fi",
+   "note": "grammar 'inf\\xa0' fmt=(1, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "inf "
+    },
+    "fmt": [
+     1,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7400,
+   "op": "fi",
+   "note": "grammar 'ｉnf' fmt=(8, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "ｉnf"
+    },
+    "fmt": [
+     8,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7401,
+   "op": "fi",
+   "note": "grammar 'ｉnf' fmt=(8, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "ｉnf"
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7402,
+   "op": "fi",
+   "note": "grammar 'ｉnf' fmt=(8, 3, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "ｉnf"
+    },
+    "fmt": [
+     8,
+     3,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7403,
+   "op": "fi",
+   "note": "grammar 'ｉnf' fmt=(4, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "ｉnf"
+    },
+    "fmt": [
+     4,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7404,
+   "op": "fi",
+   "note": "grammar 'ｉnf' fmt=(1, 0, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "ｉnf"
+    },
+    "fmt": [
+     1,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7405,
+   "op": "fi",
+   "note": "grammar 'ｉnf' fmt=(1, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "ｉnf"
+    },
+    "fmt": [
+     1,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7406,
    "op": "fi",
    "note": "grammar 'true' fmt=(8, 0, True)",
    "spec": {
@@ -239645,7 +242464,7 @@
    }
   },
   {
-   "id": 7293,
+   "id": 7407,
    "op": "fi",
    "note": "grammar 'true' fmt=(8, 0, False)",
    "spec": {
@@ -239670,7 +242489,7 @@
    }
   },
   {
-   "id": 7294,
+   "id": 7408,
    "op": "fi",
    "note": "grammar 'true' fmt=(8, 3, True)",
    "spec": {
@@ -239695,7 +242514,7 @@
    }
   },
   {
-   "id": 7295,
+   "id": 7409,
    "op": "fi",
    "note": "grammar 'true' fmt=(4, 0, True)",
    "spec": {
@@ -239720,7 +242539,7 @@
    }
   },
   {
-   "id": 7296,
+   "id": 7410,
    "op": "fi",
    "note": "grammar 'true' fmt=(1, 0, True)",
    "spec": {
@@ -239745,7 +242564,7 @@
    }
   },
   {
-   "id": 7297,
+   "id": 7411,
    "op": "fi",
    "note": "grammar 'true' fmt=(1, 0, False)",
    "spec": {
@@ -239770,7 +242589,7 @@
    }
   },
   {
-   "id": 7298,
+   "id": 7412,
    "op": "fi",
    "note": "grammar 'None' fmt=(8, 0, True)",
    "spec": {
@@ -239795,7 +242614,7 @@
    }
   },
   {
-   "id": 7299,
+   "id": 7413,
    "op": "fi",
    "note": "grammar 'None' fmt=(8, 0, False)",
    "spec": {
@@ -239820,7 +242639,7 @@
    }
   },
   {
-   "id": 7300,
+   "id": 7414,
    "op": "fi",
    "note": "grammar 'None' fmt=(8, 3, True)",
    "spec": {
@@ -239845,7 +242664,7 @@
    }
   },
   {
-   "id": 7301,
+   "id": 7415,
    "op": "fi",
    "note": "grammar 'None' fmt=(4, 0, True)",
    "spec": {
@@ -239870,7 +242689,7 @@
    }
   },
   {
-   "id": 7302,
+   "id": 7416,
    "op": "fi",
    "note": "grammar 'None' fmt=(1, 0, True)",
    "spec": {
@@ -239895,7 +242714,7 @@
    }
   },
   {
-   "id": 7303,
+   "id": 7417,
    "op": "fi",
    "note": "grammar 'None' fmt=(1, 0, False)",
    "spec": {
@@ -239920,7 +242739,7 @@
    }
   },
   {
-   "id": 7304,
+   "id": 7418,
    "op": "fi",
    "note": "grammar '1,5' fmt=(8, 0, True)",
    "spec": {
@@ -239945,7 +242764,7 @@
    }
   },
   {
-   "id": 7305,
+   "id": 7419,
    "op": "fi",
    "note": "grammar '1,5' fmt=(8, 0, False)",
    "spec": {
@@ -239970,7 +242789,7 @@
    }
   },
   {
-   "id": 7306,
+   "id": 7420,
    "op": "fi",
    "note": "grammar '1,5' fmt=(8, 3, True)",
    "spec": {
@@ -239995,7 +242814,7 @@
    }
   },
   {
-   "id": 7307,
+   "id": 7421,
    "op": "fi",
    "note": "grammar '1,5' fmt=(4, 0, True)",
    "spec": {
@@ -240020,7 +242839,7 @@
    }
   },
   {
-   "id": 7308,
+   "id": 7422,
    "op": "fi",
    "note": "grammar '1,5' fmt=(1, 0, True)",
    "spec": {
@@ -240045,7 +242864,7 @@
    }
   },
   {
-   "id": 7309,
+   "id": 7423,
    "op": "fi",
    "note": "grammar '1,5' fmt=(1, 0, False)",
    "spec": {
@@ -240070,7 +242889,7 @@
    }
   },
   {
-   "id": 7310,
+   "id": 7424,
    "op": "fi",
    "note": "grammar '0o7' fmt=(8, 0, True)",
    "spec": {
@@ -240095,7 +242914,7 @@
    }
   },
   {
-   "id": 7311,
+   "id": 7425,
    "op": "fi",
    "note": "grammar '0o7' fmt=(8, 0, False)",
    "spec": {
@@ -240120,7 +242939,7 @@
    }
   },
   {
-   "id": 7312,
+   "id": 7426,
    "op": "fi",
    "note": "grammar '0o7' fmt=(8, 3, True)",
    "spec": {
@@ -240145,7 +242964,7 @@
    }
   },
   {
-   "id": 7313,
+   "id": 7427,
    "op": "fi",
    "note": "grammar '0o7' fmt=(4, 0, True)",
    "spec": {
@@ -240170,7 +242989,7 @@
    }
   },
   {
-   "id": 7314,
+   "id": 7428,
    "op": "fi",
    "note": "grammar '0o7' fmt=(1, 0, True)",
    "spec": {
@@ -240195,7 +243014,7 @@
    }
   },
   {
-   "id": 7315,
+   "id": 7429,
    "op": "fi",
    "note": "grammar '0o7' fmt=(1, 0, False)",
    "spec": {
@@ -240220,7 +243039,7 @@
    }
   },
   {
-   "id": 7316,
+   "id": 7430,
    "op": "fi",
    "note": "non-finite 'inf' fmt=(8, 0, True)",
    "spec": {
@@ -240245,7 +243064,7 @@
    }
   },
   {
-   "id": 7317,
+   "id": 7431,
    "op": "fi",
    "note": "non-finite 'inf' fmt=(8, 3, False)",
    "spec": {
@@ -240270,7 +243089,7 @@
    }
   },
   {
-   "id": 7318,
+   "id": 7432,
    "op": "fi",
    "note": "non-finite '-inf' fmt=(8, 0, True)",
    "spec": {
@@ -240295,7 +243114,7 @@
    }
   },
   {
-   "id": 7319,
+   "id": 7433,
    "op": "fi",
    "note": "non-finite '-inf' fmt=(8, 3, False)",
    "spec": {
@@ -240320,7 +243139,7 @@
    }
   },
   {
-   "id": 7320,
+   "id": 7434,
    "op": "fi",
    "note": "non-finite '+Inf' fmt=(8, 0, True)",
    "spec": {
@@ -240345,7 +243164,7 @@
    }
   },
   {
-   "id": 7321,
+   "id": 7435,
    "op": "fi",
    "note": "non-finite '+Inf' fmt=(8, 3, False)",
    "spec": {
@@ -240370,7 +243189,7 @@
    }
   },
   {
-   "id": 7322,
+   "id": 7436,
    "op": "fi",
    "note": "non-finite 'INFINITY' fmt=(8, 0, True)",
    "spec": {
@@ -240395,7 +243214,7 @@
    }
   },
   {
-   "id": 7323,
+   "id": 7437,
    "op": "fi",
    "note": "non-finite 'INFINITY' fmt=(8, 3, False)",
    "spec": {
@@ -240420,7 +243239,7 @@
    }
   },
   {
-   "id": 7324,
+   "id": 7438,
    "op": "fi",
    "note": "non-finite '-Infinity' fmt=(8, 0, True)",
    "spec": {
@@ -240445,7 +243264,7 @@
    }
   },
   {
-   "id": 7325,
+   "id": 7439,
    "op": "fi",
    "note": "non-finite '-Infinity' fmt=(8, 3, False)",
    "spec": {
@@ -240470,7 +243289,7 @@
    }
   },
   {
-   "id": 7326,
+   "id": 7440,
    "op": "fi",
    "note": "non-finite 'nan' fmt=(8, 0, True)",
    "spec": {
@@ -240495,7 +243314,7 @@
    }
   },
   {
-   "id": 7327,
+   "id": 7441,
    "op": "fi",
    "note": "non-finite 'nan' fmt=(8, 3, False)",
    "spec": {
@@ -240520,7 +243339,7 @@
    }
   },
   {
-   "id": 7328,
+   "id": 7442,
    "op": "fi",
    "note": "non-finite '+NaN' fmt=(8, 0, True)",
    "spec": {
@@ -240545,7 +243364,7 @@
    }
   },
   {
-   "id": 7329,
+   "id": 7443,
    "op": "fi",
    "note": "non-finite '+NaN' fmt=(8, 3, False)",
    "spec": {
@@ -240570,7 +243389,7 @@
    }
   },
   {
-   "id": 7330,
+   "id": 7444,
    "op": "fi",
    "note": "non-finite '-nAn' fmt=(8, 0, True)",
    "spec": {
@@ -240595,7 +243414,7 @@
    }
   },
   {
-   "id": 7331,
+   "id": 7445,
    "op": "fi",
    "note": "non-finite '-nAn' fmt=(8, 3, False)",
    "spec": {
@@ -240620,7 +243439,7 @@
    }
   },
   {
-   "id": 7332,
+   "id": 7446,
    "op": "fi",
    "note": "non-finite ' inf\\n' fmt=(8, 0, True)",
    "spec": {
@@ -240645,7 +243464,7 @@
    }
   },
   {
-   "id": 7333,
+   "id": 7447,
    "op": "fi",
    "note": "non-finite ' inf\\n' fmt=(8, 3, False)",
    "spec": {
@@ -240670,7 +243489,7 @@
    }
   },
   {
-   "id": 7334,
+   "id": 7448,
    "op": "fi",
    "note": "non-finite 'infin' fmt=(8, 0, True)",
    "spec": {
@@ -240695,7 +243514,7 @@
    }
   },
   {
-   "id": 7335,
+   "id": 7449,
    "op": "fi",
    "note": "non-finite 'infin' fmt=(8, 3, False)",
    "spec": {
@@ -240720,7 +243539,7 @@
    }
   },
   {
-   "id": 7336,
+   "id": 7450,
    "op": "fi",
    "note": "non-finite '+-inf' fmt=(8, 0, True)",
    "spec": {
@@ -240745,7 +243564,7 @@
    }
   },
   {
-   "id": 7337,
+   "id": 7451,
    "op": "fi",
    "note": "non-finite '+-inf' fmt=(8, 3, False)",
    "spec": {
@@ -240770,7 +243589,7 @@
    }
   },
   {
-   "id": 7338,
+   "id": 7452,
    "op": "fi",
    "note": "non-finite '- inf' fmt=(8, 0, True)",
    "spec": {
@@ -240795,7 +243614,7 @@
    }
   },
   {
-   "id": 7339,
+   "id": 7453,
    "op": "fi",
    "note": "non-finite '- inf' fmt=(8, 3, False)",
    "spec": {
@@ -240820,7 +243639,7 @@
    }
   },
   {
-   "id": 7340,
+   "id": 7454,
    "op": "fi",
    "note": "non-finite 'i_nf' fmt=(8, 0, True)",
    "spec": {
@@ -240845,7 +243664,7 @@
    }
   },
   {
-   "id": 7341,
+   "id": 7455,
    "op": "fi",
    "note": "non-finite 'i_nf' fmt=(8, 3, False)",
    "spec": {
@@ -240870,7 +243689,7 @@
    }
   },
   {
-   "id": 7342,
+   "id": 7456,
    "op": "fi",
    "note": "non-finite 'nan1' fmt=(8, 0, True)",
    "spec": {
@@ -240895,7 +243714,7 @@
    }
   },
   {
-   "id": 7343,
+   "id": 7457,
    "op": "fi",
    "note": "non-finite 'nan1' fmt=(8, 3, False)",
    "spec": {
