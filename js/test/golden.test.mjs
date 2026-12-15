@@ -113,7 +113,6 @@ test(`golden vectors provenance (reference ${doc.reference})`, () => {
 });
 
 test("golden vectors reproduce the exact Python model bit-for-bit", () => {
-  let checked = 0;
   const failures = [];
   for (const entry of doc.vectors) {
     const e = entry.expect;
@@ -135,7 +134,6 @@ test("golden vectors reproduce the exact Python model bit-for-bit", () => {
           `#${entry.id} (${entry.op}, ${entry.note}): threw category '${caught.category}' (${caught.message}) but expected '${wantCategory}'`
         );
       }
-      checked++;
       continue;
     }
     let value;
@@ -157,11 +155,11 @@ test("golden vectors reproduce the exact Python model bit-for-bit", () => {
     if (mismatches.length) {
       failures.push(`#${entry.id} (${entry.op}, ${entry.note}): ${mismatches.join("; ")}`);
     }
-    checked++;
   }
+  // Every failing vector is listed: scripts/check_gate_mutations.py requires a
+  // mutation to fail exactly the vectors its fault reaches.
   if (failures.length) {
-    const shown = failures.slice(0, 40).join("\n");
-    assert.fail(`${failures.length}/${checked} vectors mismatched:\n${shown}`);
+    assert.fail(`${failures.length}/${doc.vectors.length} vectors mismatched:\n${failures.join("\n")}`);
   }
 });
 

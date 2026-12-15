@@ -109,7 +109,10 @@
   again, and the replay must report both Q1.31 pairs; B2 parses decimal
   strings through `Number()`, and the replay must report three of them. Both,
   and M14, name their vectors by what they compute rather than by id, and the
-  three are cross-judged.
+  three are cross-judged. Each must fail exactly the vectors its fault reaches,
+  found by applying the same fault to the exact Python model, so a replay in
+  which any other vector also fails is rejected. The replay lists every failing
+  vector, where it stopped at 40.
 - Mutations A1-A3 prove the model's tests. A1 narrows through float64 again,
   and the Q1.31 unit tests and the wide agreement tests must fail. A2 widens
   the cross-check's domain to 54 bits, and the pinned 54/4 case must report
