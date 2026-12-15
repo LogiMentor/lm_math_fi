@@ -80,8 +80,10 @@ take `{ rounding, overflow }`; `mult_add` also takes `{ subtract }`.
   value.
 - `FiValue` — requantized to the format.
 
-`raw` takes a `BigInt` or an integer `Number`; `bits` takes a bit string of exactly
-`width` digits.
+`raw` takes a `BigInt`, an integer `Number` or an integer string; `bits` takes a bit
+string of exactly `width` digits. A `FiValue` can also be built directly, from a
+`BigInt` that its format holds: `new FiValue(128n, new FiFormat(8, 0, true))` throws,
+where `raw` wraps.
 
 The string grammar is the Python model's:
 
@@ -114,13 +116,9 @@ A rejected input throws an `FiError`, whose `category` (also `code`) is one of:
 
 | Category | Thrown for |
 |---|---|
-| `parse_error` | a string that is not a literal, or does not fit the format |
+| `parse_error` | a string that is not a literal, or does not fit the format, or is not an integer where `raw` takes one |
 | `domain_error` | infinity or NaN as an input to `fi`, as a `Number` or as a string, and nothing else |
-| `config_error` | an unknown rounding or overflow mode, a bad format, an input of an unsupported type, a Boolean or non-integer `Number` given to `raw` |
-
-The one exception is `raw`: it also accepts a string that `BigInt()` accepts, and
-throws `BigInt()`'s own `SyntaxError` or `TypeError` for anything else it cannot
-convert, as in 0.1.0.
+| `config_error` | a rounding or overflow mode that is unknown or not a string, a bad format, an input of an unsupported type, a Boolean, a non-integer `Number`, an array or another object given to `raw`, a `FiValue` built from anything but a `BigInt` in the range of its format |
 
 ## Supported domain
 
@@ -144,8 +142,8 @@ have no JavaScript counterpart:
 
 - `toFloat()` gives an infinity beyond the largest double; the model's
   `to_float()` raises `OverflowError`.
-- `raw` also accepts a string that `BigInt()` accepts, such as `"5"` or `"0x10"`;
-  the model's `raw` rejects every string.
+- `raw` also accepts an integer string, one that `BigInt()` reads such as `"5"` or
+  `"0x10"`; the model's `raw` rejects every string.
 - `bits` converts its argument to a string first, so `bits(101, ...)` reads
   `"101"`; the model's `bits` rejects anything but a string.
 
@@ -229,8 +227,16 @@ are `raw_signed`.
 10. **`toFloat()` is the double nearest to the value in every format.** 0.1.0
     divided two doubles, which went wrong for a raw value or a `2**binpnt` beyond
     the largest double, and rounded some subnormal results twice.
-11. **`raw` throws a `config_error` for a Boolean and for a `Number` that is not
-    an integer.** 0.1.0 read `true` as 1 and threw a `RangeError` for `1.5`.
+11. **Arguments are not coerced**, where 0.1.0 took whatever JavaScript would
+    convert.
+    - `raw` takes a `BigInt`, an integer `Number` or an integer string. `true`,
+      `[5]` and `new Number(5)` throw a `config_error`, were 1, 5 and 5; `1.5`
+      throws one too, was a `RangeError`. `""` throws a `parse_error`, was 0, and
+      so does `"abc"`, was a `SyntaxError`.
+    - A rounding or overflow mode is a string: `{ rounding: ["round"] }` throws a
+      `config_error`, was read as `"round"`.
+    - `new FiValue(128n, (8, 0, s))` throws a `config_error`, where 0.1.0 built a
+      value outside its format; so does a raw value that is not a `BigInt`.
 12. **`golden_vectors.json` has a new schema**, `lm_math_fi.golden.v2`: the field
     `reference` replaces `fxpmath_version`, and the vectors come from the exact
     model.

@@ -221,7 +221,11 @@
     prefix letters, several binary points and surrounding whitespace are treated
     as the model treats them;
   - `toFloat()` is the double nearest to the value in every format;
-  - `raw` throws a `config_error` for a Boolean and a non-integer `Number`.
+  - arguments are not coerced: `raw` takes a `BigInt`, an integer `Number` or an
+    integer string, a rounding or overflow mode is a string, and a `FiValue` is
+    built only from a `BigInt` its format holds. A Boolean, a non-integer
+    `Number`, an array or another object throws a `config_error`, and a string
+    that is not an integer, the empty one included, a `parse_error`.
 - `js/golden_vectors.json` is generated from the exact model, and its schema is
   `lm_math_fi.golden.v2`: the field `reference`, which names the model, replaces
   `fxpmath_version`. Its content, and so any hash pinned on it, changes.

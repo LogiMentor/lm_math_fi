@@ -235,12 +235,77 @@ test("raw and bits are lenient about their argument where the Python model is no
   assert.equal(bits(101, new FiFormat(3, 0, true)).raw_signed, -3n);
 });
 
-test("raw takes a BigInt or an integer Number", () => {
+// What an implicit conversion would turn into the string or number given.
+const disguises = (value) => [
+  [value],
+  [[value]],
+  Object(value),
+  { toString: () => String(value) },
+  { valueOf: () => value },
+  { [Symbol.toPrimitive]: () => value },
+];
+const notScalars = [null, {}, [], Object.create(null), Symbol("5"), () => 5, new Date(5)];
+
+test("raw takes a BigInt, an integer Number or an integer string", () => {
   const fmt = new FiFormat(8, 4, true);
   assert.equal(raw(-3n, fmt).raw_signed, -3n);
   assert.equal(raw(-3, fmt).raw_signed, -3n);
+  assert.equal(raw(-0, fmt).raw_signed, 0n);
   assert.equal(raw(259, fmt).raw_signed, 3n);
-  for (const value of [true, false, 1.5, NaN, Infinity]) {
-    assert.throws(() => raw(value, fmt), category("config_error"), String(value));
+  for (const text of ["-3", " -3\n", "253", "0xFD", "0b11111101", "0o375"]) {
+    assert.equal(raw(text, fmt).raw_signed, -3n, text);
   }
+  for (const value of [true, false, 1.5, NaN, Infinity, undefined, fi(5n, fmt), ...notScalars]) {
+    assert.throws(() => raw(value, fmt), category("config_error"), typeof value);
+  }
+  for (const value of [...disguises(5), ...disguises(5n), ...disguises("5")]) {
+    assert.throws(() => raw(value, fmt), category("config_error"));
+  }
+  for (const text of ["", " ", "\n", "1.5", "1e3", "1_0", "five", "0xG", "-0x1", "5n", "\u00a05", "\u0665", "\u{1d7d3}"]) {
+    assert.throws(() => raw(text, fmt), category("parse_error"), JSON.stringify(text));
+  }
+});
+
+test("a rounding or overflow mode is a string", () => {
+  const fmt = new FiFormat(8, 0, true);
+  const source = fi(1.5, new FiFormat(8, 1, true));
+  const operations = [
+    (opts) => fi(1.5, fmt, opts),
+    (opts) => fi(source, fmt, opts),
+    (opts) => quantize(source, fmt, opts),
+    (opts) => add(source, source, fmt, opts),
+    (opts) => sub(source, source, fmt, opts),
+    (opts) => mul(source, source, fmt, opts),
+    (opts) => mult_add(source, source, source, fmt, opts),
+  ];
+  for (const operation of operations) {
+    operation({ rounding: "round", overflow: "saturate" });
+    operation({ rounding: undefined, overflow: undefined }); // the defaults
+    for (const rounding of [...disguises("round"), ...notScalars, 5, true, "bogus", "toString", ""]) {
+      assert.throws(() => operation({ rounding }), category("config_error"));
+    }
+    for (const overflow of [...disguises("wrap"), ...notScalars, 5, true, "bogus", ""]) {
+      assert.throws(() => operation({ overflow }), category("config_error"));
+    }
+  }
+});
+
+test("a FiValue is built only from a BigInt its format holds", () => {
+  const signed = new FiFormat(8, 4, true);
+  const unsigned = new FiFormat(8, 4, false);
+  for (const [value, fmt] of [[-128n, signed], [127n, signed], [0n, unsigned], [255n, unsigned],
+                              [-1n, new FiFormat(1, 0, true)], [0n, new FiFormat(1, 0, true)]]) {
+    assert.equal(new FiValue(value, fmt).raw_signed, value);
+  }
+  for (const [value, fmt] of [[-129n, signed], [128n, signed], [255n, signed], [-1n, unsigned], [256n, unsigned],
+                              [1n, new FiFormat(1, 0, true)], [2n, new FiFormat(1, 0, false)]]) {
+    assert.throws(() => new FiValue(value, fmt), category("config_error"), `${value}`);
+  }
+  for (const value of [5, "5", true, undefined, ...disguises(5n), ...notScalars]) {
+    assert.throws(() => new FiValue(value, signed), category("config_error"));
+  }
+  for (const fmt of [undefined, null, 8, {}, { width: 8 }, { width: 0, binpnt: 0 }]) {
+    assert.throws(() => new FiValue(5n, fmt), category("config_error"));
+  }
+  assert.ok(new FiValue(5n, { width: 8, binpnt: 4 }).fmt instanceof FiFormat);
 });

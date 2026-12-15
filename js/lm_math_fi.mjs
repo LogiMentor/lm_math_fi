@@ -44,7 +44,10 @@
  *      inside a based literal, a repeated prefix letter, several binary points,
  *      and the set of whitespace removed, which is ASCII only.
  *  10. toFloat() is the double nearest to the value in every format.
- *  11. raw() throws a "config_error" for a Boolean and a non-integer Number.
+ *  11. Arguments are not coerced: raw() takes a BigInt, an integer Number or an
+ *      integer string, a rounding or overflow mode is a string, and a FiValue is
+ *      built only from a BigInt its format holds. Anything else throws a
+ *      "config_error", and a string that is not an integer a "parse_error".
  *
  * raw_signed / raw_unsigned return BigInt to preserve exactness for raws wider
  * than 53 bits. `bits` and `hex` are strings; `toFloat()` returns a Number.
@@ -87,7 +90,8 @@ const OVERFLOW_SET = new Set(["wrap", "saturate"]);
  *                      string, where the Python model raises OverflowError.
  *                      Nothing else throws it.
  *   - "config_error" : invalid API usage (unknown rounding or overflow mode, bad
- *                      format, unsupported input type).
+ *                      format, unsupported input type, a FiValue built from a raw
+ *                      value its format does not hold).
  */
 export class FiError extends Error {
   constructor(message, category) {
@@ -98,7 +102,21 @@ export class FiError extends Error {
   }
 }
 
+// An array or an object with a toString() would otherwise pass for the key it
+// converts to.
+function _requireModeName(kind, mode) {
+  if (typeof mode !== "string") {
+    throw new FiError(`${kind} mode must be a string, not ${_typeName(mode)}`, "config_error");
+  }
+}
+
+function _typeName(value) {
+  if (value === null) return "null";
+  return Array.isArray(value) ? "array" : typeof value;
+}
+
 function _mapRounding(rounding) {
+  _requireModeName("rounding", rounding);
   if (!Object.prototype.hasOwnProperty.call(ROUNDING_MAP, rounding)) {
     const allowed = Object.keys(ROUNDING_MAP).sort().join(", ");
     throw new FiError(`unsupported rounding mode '${rounding}'; expected one of: ${allowed}`, "config_error");
@@ -107,6 +125,7 @@ function _mapRounding(rounding) {
 }
 
 function _mapOverflow(overflow) {
+  _requireModeName("overflow", overflow);
   if (!OVERFLOW_SET.has(overflow)) {
     const allowed = Array.from(OVERFLOW_SET).sort().join(", ");
     throw new FiError(`unsupported overflow mode '${overflow}'; expected one of: ${allowed}`, "config_error");
@@ -168,11 +187,16 @@ function _store(candidate, fmt, overflow) {
   if (overflow === "wrap") {
     return signed ? BigInt.asIntN(width, candidate) : BigInt.asUintN(width, candidate);
   }
-  const high = (1n << BigInt(signed ? width - 1 : width)) - 1n;
-  const low = signed ? -high - 1n : 0n;
+  const { low, high } = _range(fmt);
   if (candidate > high) return high;
   if (candidate < low) return low;
   return candidate;
+}
+
+// The smallest and the largest raw value a format holds.
+function _range({ width, signed }) {
+  const high = (1n << BigInt(signed ? width - 1 : width)) - 1n;
+  return { low: signed ? -high - 1n : 0n, high };
 }
 
 function _checkFmt(width, binpnt) {
@@ -207,10 +231,19 @@ function _asFmt(fmt) {
 export class FiValue {
   /**
    * @param {bigint} rawSigned Stored raw value in the format's natural form
-   *   (signed two's-complement value for signed; non-negative for unsigned).
+   *   (signed two's-complement value for signed; non-negative for unsigned). It
+   *   must lie in the format's range; raw() wraps a value that does not.
    * @param {FiFormat} fmt
    */
   constructor(rawSigned, fmt) {
+    fmt = _asFmt(fmt);
+    if (typeof rawSigned !== "bigint") {
+      throw new FiError(`rawSigned must be a BigInt, not ${_typeName(rawSigned)}`, "config_error");
+    }
+    const { low, high } = _range(fmt);
+    if (rawSigned < low || rawSigned > high) {
+      throw new FiError(`raw value ${rawSigned} is outside the format [${low}, ${high}]`, "config_error");
+    }
     this._raw = rawSigned; // BigInt
     this.fmt = fmt;
     Object.freeze(this);
@@ -245,10 +278,7 @@ export class FiValue {
 
   static fromRaw(rawValue, fmt) {
     fmt = _asFmt(fmt);
-    if (typeof rawValue === "boolean" || (typeof rawValue === "number" && !Number.isInteger(rawValue))) {
-      throw new FiError(`raw value must be an integer, not ${rawValue}`, "config_error");
-    }
-    return new FiValue(_store(BigInt(rawValue), fmt, "wrap"), fmt);
+    return new FiValue(_store(_rawInteger(rawValue), fmt, "wrap"), fmt);
   }
 
   // ---- accessors ----------------------------------------------------------
@@ -422,6 +452,29 @@ function _exactValue(value, fmt) {
 function _requireAscii(text) {
   if (/[^\x00-\x7f]/.test(text)) {
     throw new FiError(`literal '${text}' has a character that is not ASCII`, "parse_error");
+  }
+}
+
+// The integer raw() is given: a BigInt, an integer Number, or a string BigInt()
+// reads as an integer. BigInt() also reads an empty string, as 0, and converts an
+// array or an object to a string first; neither is an integer.
+function _rawInteger(value) {
+  switch (typeof value) {
+    case "bigint":
+      return value;
+    case "number":
+      if (Number.isInteger(value)) return BigInt(value);
+      throw new FiError(`raw value must be an integer, not ${value}`, "config_error");
+    case "string":
+      _requireAscii(value);
+      try {
+        if (value.trim() !== "") return BigInt(value);
+      } catch (err) {
+        if (!(err instanceof SyntaxError)) throw err;
+      }
+      throw new FiError(`raw value '${value}' is not an integer`, "parse_error");
+    default:
+      throw new FiError(`raw value must be an integer, not ${_typeName(value)}`, "config_error");
   }
 }
 
