@@ -159,12 +159,16 @@ class ExactModelTest(unittest.TestCase):
         self.assertEqual(add(raw(2**69, wide), raw(2**69 + 5, wide), FiFormat(32, 0, False)).raw_signed, 5)
 
     def test_decimal_exponent_bound_is_one_million(self) -> None:
-        # The bound applies to the effective power of ten: "0.5e-1000000" is
-        # 5 times 10**-1000001.
+        # The bound applies to the literal as written, the exponent less the
+        # digits after the point: "0.5e-1000000" is 5 times 10**-1000001.
+        # Trailing zeros are not removed first, so "10e1000000" is within the
+        # bound and "1e1000001", the same number, is not.
         fmt = FiFormat(8, 2, True)
         self.assertEqual(fi("1e-1000000", fmt, rounding="ceil").raw_signed, 1)
-        self.assertEqual(fi("7e1000000", fmt, overflow="saturate").raw_signed, 127)
-        for literal in ("1e-1000001", "5e1000001", "0.5e-1000000"):
+        for literal in ("7e1000000", "10e1000000", "5.0e1000001"):
+            with self.subTest(literal=literal):
+                self.assertEqual(fi(literal, fmt, overflow="saturate").raw_signed, 127)
+        for literal in ("1e-1000001", "1e1000001", "5e1000001", "0.5e-1000000", "10e-1000001"):
             with self.subTest(literal=literal), self.assertRaisesRegex(ValueError, "decimal exponent"):
                 fi(literal, fmt)
 
@@ -193,6 +197,24 @@ class ExactModelTest(unittest.TestCase):
                              ("0b11111", FiFormat(4, 0, False)), ("+-inf", FiFormat(8, 2))):
             with self.subTest(literal=literal), self.assertRaises(ValueError):
                 fi(literal, fmt)
+
+    def test_whitespace_around_a_literal_is_removed_first(self) -> None:
+        # 0.1.0 looked for the prefix before removing the whitespace, so
+        # " 0b1 " went to the decimal parser, and "0b1\n" counted the newline
+        # as a digit: -65 in a signed 8-bit format.
+        for literal, fmt, expected in ((" 0b1 ", FiFormat(8, 0, True), -1),
+                                       (" 0b1 ", FiFormat(8, 0, False), 1),
+                                       ("0b1\n", FiFormat(8, 0, True), -1),
+                                       ("\t0b1.1\r\n", FiFormat(8, 1, False), 3),
+                                       ("  0xF ", FiFormat(8, 0, True), 15),
+                                       ("\u00a00hF\u2003", FiFormat(8, 4, False), 15),
+                                       (" 12 ", FiFormat(8, 0, True), 12),
+                                       ("\x1c1.5\x85", FiFormat(8, 1, True), 3)):
+            with self.subTest(literal=literal, fmt=fmt):
+                self.assertEqual(fi(literal, fmt).raw_signed, expected)
+        for literal in ("", "  ", " 0b ", "\ufeff1"):
+            with self.subTest(literal=literal), self.assertRaises(ValueError):
+                fi(literal, FiFormat(8, 0, True))
 
     def test_underscore_after_the_binary_prefix(self) -> None:
         # One underscore may follow the binary prefix, as 0.1.0 and Python's

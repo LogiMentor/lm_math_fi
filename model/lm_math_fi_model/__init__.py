@@ -377,10 +377,11 @@ def _is_boolean(value: Any) -> bool:
 
 
 def _parse_string(text: str, fmt: FiFormat) -> Fraction:
-    """A string is a binary or hexadecimal literal when 'b' or 'x' ('h' counts
-    as 'x') is among its first two characters; otherwise it is a decimal
-    literal."""
-    name = text.strip().lower()
+    """A string, once the whitespace around it is removed, is a binary or
+    hexadecimal literal when 'b' or 'x' ('h' counts as 'x') is among its first
+    two characters; otherwise it is a decimal literal."""
+    text = text.strip()
+    name = text.lower()
     if name[:1] in ("+", "-"):
         name = name[1:]
     if name in _NONFINITE_STRINGS:
@@ -464,9 +465,12 @@ def _hex_integer(literal: str, signed: bool, width: int) -> int:
 
 def _decimal_fraction(literal: str) -> Fraction:
     """A decimal literal in Python's float() grammar, as the exact rational
-    number it spells."""
+    number it spells. The bound on its exponent applies to the literal as it is
+    written, the exponent less the number of digits after the point. Trailing
+    zeros are digits like any other and are not removed first: "10e1000000" is
+    within the bound and "1e1000001", the same number, is not."""
     float(literal)  # the grammar: raises ValueError on anything float() rejects
-    text = literal.strip().replace("_", "").lower()
+    text = literal.replace("_", "").lower()
     mantissa, marker, _ = text.partition("e")
     context = Context(traps=[InvalidOperation])
     try:
