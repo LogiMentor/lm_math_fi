@@ -684,6 +684,11 @@ def add_literal_grammar_cases(b):
         for fmt in ((8, 0, True), (8, 0, False), (8, 3, True), (4, 0, True), (1, 0, True), (1, 0, False)):
             b.add_auto("fi", ctor_fi(vstr(literal), *fmt), note=f"grammar {literal!r} fmt={fmt}")
 
+    # The first digit of a signed literal exactly as long as the width, which
+    # 0.1.0 did not look at, and whitespace right after it, which it rejected.
+    b.add_error("fi", ctor_fi(vstr("0b21"), 2, 0, True), note="first digit outside the radix")
+    b.add("fi", ctor_fi(vstr("0b1\t0"), 3, 0, True), note="whitespace after the first digit")
+
     # Infinity and NaN, in any case and with either sign, and near misses, which
     # are not literals at all.
     non_finite = ["inf", "-inf", "+Inf", "INFINITY", "-Infinity", "nan", "+NaN", "-nAn", " inf\n"]

@@ -41,9 +41,10 @@
  *   7. Underscores in a binary literal are not bits.
  *   8. A signed one-bit value can be read from bits, a raw value or a literal.
  *   9. Literals follow the Python model where 0.1.0 differed: signs and spaces
- *      inside a based literal, a repeated prefix letter, several binary points,
- *      and the set of whitespace removed, which is ASCII only.
- *  10. toFloat() is the double nearest to the value in every format.
+ *      inside a based literal, a first digit outside the radix, a repeated prefix
+ *      letter, several binary points, and the set of whitespace removed, which is
+ *      ASCII only.
+ *  10. toFloat() is the exact value rounded to the nearest double in every format.
  *  11. Arguments are not coerced: raw() takes a BigInt, an integer Number or an
  *      integer string, a rounding or overflow mode is a string, and a FiValue is
  *      built only from a BigInt its format holds. Anything else throws a
@@ -301,8 +302,9 @@ export class FiValue {
   }
 
   /**
-   * The value as the nearest double, ties to even. A value beyond the largest
-   * double gives an infinity.
+   * The exact value rounded to the nearest double, ties to even. The result is an
+   * infinity only when that rounding exceeds Number.MAX_VALUE: a value above it by
+   * less than half a unit in its last place still gives Number.MAX_VALUE.
    */
   toFloat() {
     return _nearestDouble(this._raw, this.fmt.binpnt);
@@ -397,7 +399,7 @@ function _numberRatio(value) {
     : { num, den: 1n << BigInt(-exponent) };
 }
 
-// raw / 2**binpnt as the nearest double, ties to even, rounded once.
+// raw / 2**binpnt rounded once to the nearest double, ties to even.
 function _nearestDouble(raw, binpnt) {
   if (raw === 0n) return 0;
   const negative = raw < 0n;

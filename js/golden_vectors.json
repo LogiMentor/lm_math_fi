@@ -27,7 +27,7 @@
   "saturate"
  ],
  "rtl_overlap_checked": true,
- "count": 7457,
+ "count": 7459,
  "vectors": [
   {
    "id": 1,
@@ -243041,6 +243041,57 @@
   {
    "id": 7430,
    "op": "fi",
+   "note": "first digit outside the radix",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b21"
+    },
+    "fmt": [
+     2,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7431,
+   "op": "fi",
+   "note": "whitespace after the first digit",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1\t0"
+    },
+    "fmt": [
+     3,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "100",
+    "raw_signed": "-4",
+    "raw_unsigned": "4",
+    "hex": "0x4",
+    "float": -4.0
+   }
+  },
+  {
+   "id": 7432,
+   "op": "fi",
    "note": "non-finite 'inf' fmt=(8, 0, True)",
    "spec": {
     "ctor": "fi",
@@ -243064,7 +243115,7 @@
    }
   },
   {
-   "id": 7431,
+   "id": 7433,
    "op": "fi",
    "note": "non-finite 'inf' fmt=(8, 3, False)",
    "spec": {
@@ -243089,7 +243140,7 @@
    }
   },
   {
-   "id": 7432,
+   "id": 7434,
    "op": "fi",
    "note": "non-finite '-inf' fmt=(8, 0, True)",
    "spec": {
@@ -243114,7 +243165,7 @@
    }
   },
   {
-   "id": 7433,
+   "id": 7435,
    "op": "fi",
    "note": "non-finite '-inf' fmt=(8, 3, False)",
    "spec": {
@@ -243139,7 +243190,7 @@
    }
   },
   {
-   "id": 7434,
+   "id": 7436,
    "op": "fi",
    "note": "non-finite '+Inf' fmt=(8, 0, True)",
    "spec": {
@@ -243164,7 +243215,7 @@
    }
   },
   {
-   "id": 7435,
+   "id": 7437,
    "op": "fi",
    "note": "non-finite '+Inf' fmt=(8, 3, False)",
    "spec": {
@@ -243189,7 +243240,7 @@
    }
   },
   {
-   "id": 7436,
+   "id": 7438,
    "op": "fi",
    "note": "non-finite 'INFINITY' fmt=(8, 0, True)",
    "spec": {
@@ -243214,7 +243265,7 @@
    }
   },
   {
-   "id": 7437,
+   "id": 7439,
    "op": "fi",
    "note": "non-finite 'INFINITY' fmt=(8, 3, False)",
    "spec": {
@@ -243239,7 +243290,7 @@
    }
   },
   {
-   "id": 7438,
+   "id": 7440,
    "op": "fi",
    "note": "non-finite '-Infinity' fmt=(8, 0, True)",
    "spec": {
@@ -243264,7 +243315,7 @@
    }
   },
   {
-   "id": 7439,
+   "id": 7441,
    "op": "fi",
    "note": "non-finite '-Infinity' fmt=(8, 3, False)",
    "spec": {
@@ -243289,7 +243340,7 @@
    }
   },
   {
-   "id": 7440,
+   "id": 7442,
    "op": "fi",
    "note": "non-finite 'nan' fmt=(8, 0, True)",
    "spec": {
@@ -243314,7 +243365,7 @@
    }
   },
   {
-   "id": 7441,
+   "id": 7443,
    "op": "fi",
    "note": "non-finite 'nan' fmt=(8, 3, False)",
    "spec": {
@@ -243339,7 +243390,7 @@
    }
   },
   {
-   "id": 7442,
+   "id": 7444,
    "op": "fi",
    "note": "non-finite '+NaN' fmt=(8, 0, True)",
    "spec": {
@@ -243364,7 +243415,7 @@
    }
   },
   {
-   "id": 7443,
+   "id": 7445,
    "op": "fi",
    "note": "non-finite '+NaN' fmt=(8, 3, False)",
    "spec": {
@@ -243389,7 +243440,7 @@
    }
   },
   {
-   "id": 7444,
+   "id": 7446,
    "op": "fi",
    "note": "non-finite '-nAn' fmt=(8, 0, True)",
    "spec": {
@@ -243414,7 +243465,7 @@
    }
   },
   {
-   "id": 7445,
+   "id": 7447,
    "op": "fi",
    "note": "non-finite '-nAn' fmt=(8, 3, False)",
    "spec": {
@@ -243439,7 +243490,7 @@
    }
   },
   {
-   "id": 7446,
+   "id": 7448,
    "op": "fi",
    "note": "non-finite ' inf\\n' fmt=(8, 0, True)",
    "spec": {
@@ -243464,7 +243515,7 @@
    }
   },
   {
-   "id": 7447,
+   "id": 7449,
    "op": "fi",
    "note": "non-finite ' inf\\n' fmt=(8, 3, False)",
    "spec": {
@@ -243489,7 +243540,7 @@
    }
   },
   {
-   "id": 7448,
+   "id": 7450,
    "op": "fi",
    "note": "non-finite 'infin' fmt=(8, 0, True)",
    "spec": {
@@ -243514,7 +243565,7 @@
    }
   },
   {
-   "id": 7449,
+   "id": 7451,
    "op": "fi",
    "note": "non-finite 'infin' fmt=(8, 3, False)",
    "spec": {
@@ -243539,7 +243590,7 @@
    }
   },
   {
-   "id": 7450,
+   "id": 7452,
    "op": "fi",
    "note": "non-finite '+-inf' fmt=(8, 0, True)",
    "spec": {
@@ -243564,7 +243615,7 @@
    }
   },
   {
-   "id": 7451,
+   "id": 7453,
    "op": "fi",
    "note": "non-finite '+-inf' fmt=(8, 3, False)",
    "spec": {
@@ -243589,7 +243640,7 @@
    }
   },
   {
-   "id": 7452,
+   "id": 7454,
    "op": "fi",
    "note": "non-finite '- inf' fmt=(8, 0, True)",
    "spec": {
@@ -243614,7 +243665,7 @@
    }
   },
   {
-   "id": 7453,
+   "id": 7455,
    "op": "fi",
    "note": "non-finite '- inf' fmt=(8, 3, False)",
    "spec": {
@@ -243639,7 +243690,7 @@
    }
   },
   {
-   "id": 7454,
+   "id": 7456,
    "op": "fi",
    "note": "non-finite 'i_nf' fmt=(8, 0, True)",
    "spec": {
@@ -243664,7 +243715,7 @@
    }
   },
   {
-   "id": 7455,
+   "id": 7457,
    "op": "fi",
    "note": "non-finite 'i_nf' fmt=(8, 3, False)",
    "spec": {
@@ -243689,7 +243740,7 @@
    }
   },
   {
-   "id": 7456,
+   "id": 7458,
    "op": "fi",
    "note": "non-finite 'nan1' fmt=(8, 0, True)",
    "spec": {
@@ -243714,7 +243765,7 @@
    }
   },
   {
-   "id": 7457,
+   "id": 7459,
    "op": "fi",
    "note": "non-finite 'nan1' fmt=(8, 3, False)",
    "spec": {

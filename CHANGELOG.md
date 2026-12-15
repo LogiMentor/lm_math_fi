@@ -98,7 +98,7 @@
   module but the fxpmath cross-check. Without the flag, a missing fxpmath
   fails the run, as before.
 - Golden vectors for the values float64 arithmetic gets wrong, in
-  `js/golden_vectors.json`, which now holds 7457: the two Q1.31 pairs in every
+  `js/golden_vectors.json`, which now holds 7459: the two Q1.31 pairs in every
   rounding mode, 54/4 narrowed to 54/2, products up to 180 bits wide,
   multiply-adds above 53 bits on and beside a tie, decimal strings beside the
   float of the same number, the exponent bound, doubles next to a tie, and the
@@ -200,8 +200,9 @@
     - a sign-only binary literal such as `"0b-"` or `"b-"`, which 0.1.0 read
       as 0 in an unsigned format and failed on with `IndexError` in a signed
       one;
-    - a binary literal with a digit outside its radix, such as `"0b2"`, which
-      0.1.0 failed on with `TypeError` in a signed one-bit format.
+    - a binary literal with a digit outside its radix: 0.1.0 failed on
+      `"0b2"` with `TypeError` in a signed one-bit format, and read `"0b21"`
+      as 1 in a signed two-bit one.
 - The JavaScript port `js/lm_math_fi.mjs` is exact. It computes with `BigInt`
   and rational arithmetic, and gives the exact Python model's result for every
   input the model accepts and JavaScript can express. `js/README.md` lists
@@ -222,8 +223,12 @@
   - literals follow the model's grammar: underscores in a binary literal are
     not bits, a signed one-bit value can be read, and signs, spaces, repeated
     prefix letters, several binary points and surrounding whitespace are treated
-    as the model treats them;
-  - `toFloat()` is the double nearest to the value in every format;
+    as the model treats them. So is the first digit of a signed literal exactly
+    as long as the width, and whitespace after it: `fi("0b21", (2, 0, signed))`
+    throws a `parse_error`, where 0.1.0 gave 1, and
+    `fi("0b1\t0", (3, 0, signed))` is -4, where 0.1.0 threw one;
+  - `toFloat()` is the exact value rounded to the nearest double in every format,
+    and an infinity only when that rounding exceeds `Number.MAX_VALUE`;
   - arguments are not coerced: `raw` takes a `BigInt`, an integer `Number` or an
     integer string, a rounding or overflow mode is a string, and a `FiValue` is
     built only from a `BigInt` its format holds. A Boolean, a non-integer

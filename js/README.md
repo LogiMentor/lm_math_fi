@@ -64,8 +64,9 @@ take `{ rounding, overflow }`; `mult_add` also takes `{ subtract }`.
 - `bits` — two's-complement bit string of length `width`
 - `raw_signed` / `raw_unsigned` — **BigInt** raw values (exact beyond 53 bits)
 - `hex` — `0x`-prefixed, zero-padded to `ceil(width/4)` digits, from the unsigned raw
-- `toFloat()` — Number, the double nearest to `raw / 2**binpnt`, ties to even; an
-  infinity when the value lies beyond the largest double
+- `toFloat()` — Number, the exact value `raw / 2**binpnt` rounded to the nearest
+  double, ties to even; `Infinity` or `-Infinity` only when that rounding exceeds
+  `Number.MAX_VALUE` in magnitude
 
 ### Inputs
 
@@ -140,8 +141,9 @@ have no JavaScript counterpart:
 
 **Deliberate differences from the model:**
 
-- `toFloat()` gives an infinity beyond the largest double; the model's
-  `to_float()` raises `OverflowError`.
+- `toFloat()` gives an infinity when the value, rounded to the nearest double,
+  exceeds `Number.MAX_VALUE` in magnitude; the model's `to_float()` raises
+  `OverflowError` for the same values.
 - `raw` also accepts an integer string, one that `BigInt()` reads such as `"5"` or
   `"0x10"`; the model's `raw` rejects every string.
 - `bits` converts its argument to a string first, so `bits(101, ...)` reads
@@ -221,12 +223,19 @@ are `raw_signed`.
      `fi("0b1.0.1", (8, 1, s))` is -3, was a `parse_error`;
    - a `b` after the prefix is not skipped: `fi("0b1b", (8, 0, s))` is a
      `parse_error`, was -1;
+   - a first digit outside the radix is rejected. 0.1.0 did not look at the first
+     digit of a signed literal exactly as long as the width:
+     `fi("0b21", (2, 0, s))` is a `parse_error`, was 1;
+   - in a signed literal exactly as long as the width, a whitespace character
+     other than a space, right after the first digit, takes up a place but is no
+     digit: `fi("0b1\t0", (3, 0, s))` is -4, was a `parse_error`;
    - the whitespace removed around a string is Python's ASCII set: U+001C to
      U+001F are, where 0.1.0 threw. Whitespace that is not ASCII, such as U+00A0
      and U+FEFF, throws a `parse_error`, where 0.1.0 removed it.
-10. **`toFloat()` is the double nearest to the value in every format.** 0.1.0
-    divided two doubles, which went wrong for a raw value or a `2**binpnt` beyond
-    the largest double, and rounded some subnormal results twice.
+10. **`toFloat()` is the exact value rounded to the nearest double in every
+    format**, and an infinity only when that rounding exceeds `Number.MAX_VALUE`.
+    0.1.0 divided two doubles, which went wrong for a raw value or a `2**binpnt`
+    beyond the largest double, and rounded some subnormal results twice.
 11. **Arguments are not coerced**, where 0.1.0 took whatever JavaScript would
     convert.
     - `raw` takes a `BigInt`, an integer `Number` or an integer string. `true`,

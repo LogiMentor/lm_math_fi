@@ -208,6 +208,7 @@ class ExactModelTest(unittest.TestCase):
                                        ("  0xF ", FiFormat(8, 0, True), 15),
                                        ("\v0hF\f", FiFormat(8, 4, False), 15),
                                        (" 12 ", FiFormat(8, 0, True), 12),
+                                       ("0b1\t0", FiFormat(3, 0, True), -4),
                                        ("\x1c1.5\x1f", FiFormat(8, 1, True), 3)):
             with self.subTest(literal=literal, fmt=fmt):
                 self.assertEqual(fi(literal, fmt).raw_signed, expected)
@@ -276,6 +277,7 @@ class ExactModelTest(unittest.TestCase):
         for literal, fmt in (("0b2", FiFormat(1, 0)), ("0b2", FiFormat(8, 0)),
                              ("0b2", FiFormat(8, 2, False)), ("0b12", FiFormat(8, 0)),
                              ("0b1.2", FiFormat(8, 2)), ("0b1b", FiFormat(8, 0)),
+                             ("0b21", FiFormat(2, 0)),
                              ("0b10b1", FiFormat(8, 2)), ("0xG", FiFormat(8, 0))):
             with self.subTest(literal=literal, fmt=fmt), self.assertRaises(ValueError):
                 fi(literal, fmt)

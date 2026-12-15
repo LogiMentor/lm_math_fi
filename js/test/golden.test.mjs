@@ -223,6 +223,16 @@ test("toFloat is the double nearest to the value", () => {
   assert.equal(value(2n ** 54n - 1n, 64, 1), 2 ** 53); // rounding carries into the exponent
   // Rounding to 53 bits and then to a subnormal would give 0 here.
   assert.equal(value(2n ** 60n + 1n, 64, 1135), Number.MIN_VALUE);
+  // An infinity only when the rounding exceeds the largest double, which is
+  // 2**1024 - 2**971: from the tie 2**1024 - 2**970 on.
+  const largest = 2n ** 1024n - 2n ** 971n;
+  const tie = 2n ** 1024n - 2n ** 970n;
+  for (const [raw, expected] of [[largest, Number.MAX_VALUE], [largest + 1n, Number.MAX_VALUE],
+                                 [tie - 1n, Number.MAX_VALUE], [tie, Infinity], [tie + 1n, Infinity]]) {
+    assert.equal(value(raw, 1040, 0), expected);
+    assert.equal(value(-raw, 1040, 0), -expected);
+    assert.equal(value(raw << 8n, 1040, 8), expected);
+  }
   assert.equal(value(2n ** 1024n, 1040, 0), Infinity);
   assert.equal(value(-(2n ** 1024n), 1040, 0), -Infinity);
 });
