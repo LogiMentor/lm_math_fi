@@ -39,7 +39,7 @@ The regression checks:
 | Overflow | wrap and saturation |
 | Pipeline behavior | declared latencies and clock-enable hold/resume |
 | Delay line behavior | zero, one-cycle, and multi-cycle delays |
-| Python model | vectors aligned with RTL expectations |
+| Python model | exact; agrees with both references of the vector generator on every committed RTL vector, and with `fxpmath` on a seeded sample drawn from the cross-check's sampling domain |
 | Generic domains | every legal value of every discrete-domain generic is accepted, and every out-of-domain value is rejected with a diagnostic naming the generic |
 
 ## Generic Domains
@@ -138,6 +138,76 @@ the same test with the same assertion. Hand-editing a committed golden vector is
 deliberate tampering, outside the scope stated above. It is caught by the
 provenance check, `python scripts/gen_js_golden_vectors.py --check`, which
 regenerates the vectors and compares them byte for byte, not by M14's judge.
+
+## Reference Model
+
+`model/lm_math_fi_model` is exact: it holds every value as an integer and
+rounds with integer and rational arithmetic, with no floating-point step. Its
+tests compare it with two other implementations:
+
+- **The vector generator.** `model/tests/test_against_generator.py` requires
+  the model to give the result of both of the generator's references, RefA and
+  RefB, on every vector the generator writes: the full product of the narrow
+  geometries, the narrow entity cases, the wide geometries and the wide entity
+  cases. The model shares no code with the generator, and composes the
+  arithmetic its own way, in growing formats, where the generator composes it
+  the RTL's way; a test checks that neither imports the other.
+- **fxpmath.** `model/tests/test_fxpmath_crosscheck.py` compares the model
+  with the 0.1.0 model, which wrapped `fxpmath==0.4.10` and is kept as
+  `scripts/fxpmath_reference.py`, on operations drawn from the cross-check's
+  sampling domain. The sampling domain is a deliberately conservative subset
+  of the operations on which fxpmath agrees with exact arithmetic; it does
+  not characterise where fxpmath is exact, and an operation outside it may
+  well agree. It is:
+  - every format involved, the operands, the format an operation grows into
+    and the output, is at most 53 bits wide, has a binary point of at most
+    1023, and is not a signed one-bit format;
+  - every requantization that gains fractional bits keeps its source width
+    plus the bits it gains within 53;
+  - a float input is exactly a value of the format it is read into: finite,
+    a multiple of `2**-binpnt` and within the format's range, so reading it
+    never rounds or overflows. Rounding is exercised by the requantizations
+    of `quantize`, `add`, `sub`, `mul` and `mult_add`;
+  - an integer input is read into a format whose binary point is at most 62,
+    and its value scaled by `2**binpnt` is below `2**63` in magnitude, so
+    `fi(0, FiFormat(20, 100, False))` lies outside;
+  - every input is a Python `int` or `float`, a bit string or a raw value;
+    NumPy inputs are left to the model's own tests, and no string literal
+    is drawn, so the literal grammar lies outside.
+
+  A seeded sample of 4000 operations from the sampling domain must agree bit
+  for bit; it draws one format in five with a binary point between 900 and
+  1100, across the bound. The sampling domain was also checked on 84,000
+  sampled operations, the seeded 4000 and 40,000 from each of two other
+  seeds, with no disagreement.
+
+  Eight known disagreements are pinned, each required to lie outside the
+  sampling domain:
+  - the all-ones 54/4 value narrowed to 54/2, which fxpmath reads as 0;
+  - the two Q1.31 x Q1.31 -> Q1.31 pairs, whose 64-bit product fxpmath
+    narrows one LSB high;
+  - a signed one-bit value, which fxpmath cannot hold;
+  - `raw(1, FiFormat(8, 1024, False))`: the exact model keeps raw value 1,
+    fxpmath raises `OverflowError`;
+  - `math.nextafter(-0.5, 0.0)` in `FiFormat(8, 0, True)`, rounded with
+    `nearest_neginf` and with `nearest_away`: the exact model gives 0,
+    fxpmath -1, as if the value were the tie -0.5;
+  - `numpy.uint64(0)` at binary point 63: the exact model gives 0, fxpmath
+    raises `OverflowError`;
+  - `"0b1_0"` in `FiFormat(8, 0, True)`: the exact model gives -2, fxpmath
+    -66, counting the underscore as a digit that sign extension copies.
+
+The requantization condition is needed. Without it, a requantization between
+two formats of at most 53 bits can shift a raw value past 64 bits before
+storing it, and fxpmath loses that value, under wrap and under saturate alike.
+
+`scripts/run_python_model_tests.py` fails when fxpmath is not installed. With
+`--without-fxpmath` it runs every module but the cross-check and says that the
+cross-check did not run; CI never passes that flag.
+
+The JavaScript port in `js/` still reproduces the 0.1.0 model's float64
+pipeline, so its golden vectors come from `scripts/fxpmath_reference.py`, not
+from the exact model, until the port moves to exact arithmetic.
 
 **Limits of the deprecated-name rule.** The hygiene check requires every
 Markdown line, and every comment line in `src/`, that names

@@ -138,12 +138,13 @@ sim/
   questasim/               QuestaSim / ModelSim scripts
 
 model/
-  lm_math_fi_model/        Python fixed-point reference helpers
+  lm_math_fi_model/        exact Python fixed-point reference model
   tests/                   Python reference-model tests
 
 scripts/
   run_ghdl_tests.py        GHDL compile-and-run regression
   run_python_model_tests.py Python reference-model regression
+  fxpmath_reference.py     the 0.1.0 model over fxpmath, for the JS golden vectors
   run_synth_reports.py     local FPGA synthesis/timing summaries
   check_repo_hygiene.py    repository hygiene checks
 
@@ -211,7 +212,8 @@ Run the repository hygiene checks:
 python scripts/check_repo_hygiene.py --no-history
 ```
 
-Install Python model dependencies and run the reference-model tests:
+Install the test dependencies, `fxpmath` for the model's cross-check, and run
+the reference-model tests:
 
 ```bash
 python -m pip install -r requirements-dev.txt
