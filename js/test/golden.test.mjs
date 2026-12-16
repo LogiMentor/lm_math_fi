@@ -189,6 +189,9 @@ test("whitespace around a literal is removed before its prefix is looked for", (
   assert.equal(fi("  0xF ", signed).raw_signed, 15n);
   assert.equal(fi("\v0hF\f", unsigned).raw_signed, 15n);
   assert.equal(fi("\x1c12\x1f", signed).raw_signed, 12n);
+  // Before a sign at the end it is not removed, and takes up a place of the width.
+  assert.equal(fi("0b1\t-", signed).raw_signed, -65n);
+  assert.equal(fi("0b1\t-", unsigned).raw_signed, 1n);
   for (const literal of ["", "  ", " 0b "]) {
     assert.throws(() => fi(literal, signed), category("parse_error"), JSON.stringify(literal));
   }
@@ -339,18 +342,34 @@ test("a FiValue is built only from a BigInt its format holds", () => {
     for (const [isSigned, low, high] of [[true, -half, half - 1n], [false, 0n, 2n * half - 1n]]) {
       const fmt = new FiFormat(width, 0, isSigned);
       for (const value of [low, high]) assert.equal(new FiValue(value, fmt).raw_signed, value);
-      for (const value of [low - 1n, high + 1n]) {
+      for (const [value, clamped, wrapped] of [[low - 1n, low, high], [high + 1n, high, low]]) {
         assert.throws(() => new FiValue(value, fmt), category("config_error"), `${value} in ${width} bits`);
+        assert.equal(fi(value, fmt, { overflow: "saturate" }).raw_signed, clamped);
+        assert.equal(fi(value, fmt, { overflow: "wrap" }).raw_signed, wrapped);
       }
     }
   }
 });
 
 test("a format may be wider than the largest BigInt", () => {
-  const signed = new FiFormat(2 ** 30, 0, true);
-  const unsigned = new FiFormat(2 ** 30, 0, false);
-  assert.equal(fi(1n, unsigned).raw_signed, 1n);
-  assert.equal(fi(1n, signed).raw_signed, 1n);
-  assert.equal(fi(-1n, signed).raw_signed, -1n);
-  assert.throws(() => new FiValue(-1n, unsigned), category("config_error"));
+  // BigInt.asIntN and BigInt.asUintN take no width above 2**53 - 1.
+  for (const width of [2 ** 30, 2 ** 60]) {
+    const signed = new FiFormat(width, 0, true);
+    const unsigned = new FiFormat(width, 0, false);
+    for (const overflow of ["wrap", "saturate"]) {
+      assert.equal(fi(1n, unsigned, { overflow }).raw_signed, 1n);
+      assert.equal(fi(1n, signed, { overflow }).raw_signed, 1n);
+      assert.equal(fi(-1n, signed, { overflow }).raw_signed, -1n);
+      assert.equal(fi(-3n, new FiFormat(8, 0), { overflow }).quantize(signed, { overflow }).raw_signed, -3n);
+    }
+    assert.equal(fi(-1n, unsigned, { overflow: "saturate" }).raw_signed, 0n);
+    assert.throws(() => new FiValue(-1n, unsigned), category("config_error"));
+    for (const [literal, asSigned, asUnsigned] of [["0b1", -1n, 1n], ["0b01", 1n, 1n], ["0b101", -3n, 5n],
+                                                   ["0b-101", 3n, undefined], ["0x1f", 31n, 31n]]) {
+      assert.equal(fi(literal, signed).raw_signed, asSigned, literal);
+      if (asUnsigned !== undefined) assert.equal(fi(literal, unsigned).raw_signed, asUnsigned, literal);
+    }
+    assert.equal(raw(5n, signed).raw_unsigned, 5n);
+    assert.equal(raw(5n, unsigned).raw_unsigned, 5n);
+  }
 });

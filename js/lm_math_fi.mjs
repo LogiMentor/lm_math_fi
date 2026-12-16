@@ -182,23 +182,20 @@ function _roundDiv(num, den, method) {
 /**
  * Fit an integer into the format: clamp it, or keep its low `width` bits. Returns
  * the raw value in the format's natural form (signed two's-complement value for a
- * signed format, non-negative for an unsigned one).
+ * signed format, non-negative for an unsigned one). An integer the format holds is
+ * returned as it is, so the width costs something only when the result is as wide.
  */
 function _store(candidate, fmt, overflow) {
+  if (_fits(candidate, fmt)) return candidate;
   const { width, signed } = fmt;
   if (overflow === "wrap") {
     return signed ? BigInt.asIntN(width, candidate) : BigInt.asUintN(width, candidate);
   }
-  const { low, high } = _range(fmt);
-  if (candidate > high) return high;
-  if (candidate < low) return low;
-  return candidate;
-}
-
-// The smallest and the largest raw value a format holds.
-function _range({ width, signed }) {
-  const high = (1n << BigInt(signed ? width - 1 : width)) - 1n;
-  return { low: signed ? -high - 1n : 0n, high };
+  if (candidate < 0n && !signed) return 0n;
+  // The largest raw value is all ones. It is built as such, not from 2**width,
+  // which needs one bit more and may be a BigInt the engine cannot build.
+  const high = BigInt.asUintN(signed ? width - 1 : width, -1n);
+  return candidate < 0n ? ~high : high;
 }
 
 // Whether a format holds a raw value. Decided from the value's bit length, so
@@ -303,7 +300,7 @@ export class FiValue {
   }
 
   get raw_unsigned() {
-    return BigInt.asUintN(this.fmt.width, this._raw);
+    return this._raw < 0n ? BigInt.asUintN(this.fmt.width, this._raw) : this._raw;
   }
 
   get hex() {
@@ -574,7 +571,11 @@ function _binaryRaw(literal, fmt) {
 
 // A binary literal as an integer of the format's width. A literal shorter than the
 // width is extended with its first digit when signed and with zeros when unsigned;
-// a longer one is rejected. A leading '-' negates the result.
+// a longer one is rejected. A leading '-' negates the result. Extending by more
+// than two digits changes neither the value nor whether the digits are read, so
+// the rest of the width is left out. The exception is whitespace at the end, as in
+// "0b1\t-": it takes up places without being digits, so the value depends on the
+// width.
 function _binaryInteger(literal, { width, signed }) {
   let digits = literal.replace("0b", "b").replace("b", "").replace(/[ +]/g, "");
   const negative = digits[0] === "-";
@@ -586,11 +587,12 @@ function _binaryInteger(literal, { width, signed }) {
   if (length > width) {
     throw new FiError(`binary val has more bits (${length}) than word (${width})!`, "parse_error");
   }
-  digits = (signed ? digits[0] : "0").repeat(width - length) + digits;
+  const extended = /\s$/.test(digits) ? width : Math.min(width, length + 2);
+  digits = (signed ? digits[0] : "0").repeat(extended - length) + digits;
   let value;
   if (signed) {
     value = digits.length > 1 ? _parseInteger(digits.slice(1), 2) : 0n;
-    if (digits[0] === "1") value -= 1n << BigInt(width - 1);
+    if (digits[0] === "1") value -= 1n << BigInt(extended - 1);
   } else {
     value = _parseInteger(digits, 2);
   }
@@ -598,13 +600,14 @@ function _binaryInteger(literal, { width, signed }) {
 }
 
 // A hexadecimal literal is zero-extended to the width, then read as a binary
-// literal of that width.
+// literal of that width. One zero is enough here: _binaryInteger extends a literal
+// that starts with it with zeros.
 function _hexInteger(literal, fmt) {
   const value = _parseInteger(literal.replace(/0x/g, ""), 16);
   let body = value < 0n ? "-0b" + (-value).toString(2) : "0b" + value.toString(2);
   const digits = body.slice(2);
   if (digits.length < fmt.width) {
-    body = "0b" + "0".repeat(fmt.width - digits.length) + digits;
+    body = "0b0" + digits;
   }
   return _binaryInteger(body, fmt);
 }
