@@ -82,7 +82,8 @@ take `{ rounding, overflow }`; `mult_add` also takes `{ subtract }`.
 - `FiValue` — requantized to the format.
 
 `raw` takes a `BigInt`, an integer `Number` or an integer string; `bits` takes a bit
-string of exactly `width` digits. A `FiValue` can also be built directly, from a
+string of exactly `width` digits, or a `Number` or `BigInt` whose decimal digits are
+one. Both reject an array and any other object. A `FiValue` can also be built directly, from a
 `BigInt` that its format holds: `new FiValue(128n, new FiFormat(8, 0, true))` throws,
 where `raw` wraps.
 
@@ -119,7 +120,7 @@ A rejected input throws an `FiError`, whose `category` (also `code`) is one of:
 |---|---|
 | `parse_error` | a string that is not a literal, or does not fit the format, or is not an integer where `raw` takes one |
 | `domain_error` | infinity or NaN as an input to `fi`, as a `Number` or as a string, and nothing else |
-| `config_error` | a rounding or overflow mode that is unknown or not a string, a bad format, an input of an unsupported type, a Boolean, a non-integer `Number`, an array or another object given to `raw`, a `FiValue` built from anything but a `BigInt` in the range of its format |
+| `config_error` | a rounding or overflow mode that is unknown or not a string, a bad format, an input of an unsupported type, a Boolean, a non-integer `Number` given to `raw`, an array or another object given to `raw` or `bits`, a `FiValue` built from anything but a `BigInt` in the range of its format |
 
 ## Supported domain
 
@@ -146,8 +147,9 @@ have no JavaScript counterpart:
   `OverflowError` for the same values.
 - `raw` also accepts an integer string, one that `BigInt()` reads such as `"5"` or
   `"0x10"`; the model's `raw` rejects every string.
-- `bits` converts its argument to a string first, so `bits(101, ...)` reads
-  `"101"`; the model's `bits` rejects anything but a string.
+- `bits` also accepts a `Number` or a `BigInt` and reads its decimal digits, so
+  `bits(101, ...)` reads `"101"`; the model's `bits` rejects anything but a
+  string.
 
 **Differences that come from the runtimes:**
 
@@ -242,6 +244,8 @@ are `raw_signed`.
       `[5]` and `new Number(5)` throw a `config_error`, were 1, 5 and 5; `1.5`
       throws one too, was a `RangeError`. `""` throws a `parse_error`, was 0, and
       so does `"abc"`, was a `SyntaxError`.
+    - `bits` takes a string, a `Number` or a `BigInt`: `bits(["101"], (3, 0, s))`
+      throws a `config_error`, was -3.
     - A rounding or overflow mode is a string: `{ rounding: ["round"] }` throws a
       `config_error`, was read as `"round"`.
     - `new FiValue(128n, (8, 0, s))` throws a `config_error`, where 0.1.0 built a

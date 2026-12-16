@@ -46,9 +46,10 @@
  *      ASCII only.
  *  10. toFloat() is the exact value rounded to the nearest double in every format.
  *  11. Arguments are not coerced: raw() takes a BigInt, an integer Number or an
- *      integer string, a rounding or overflow mode is a string, and a FiValue is
- *      built only from a BigInt its format holds. Anything else throws a
- *      "config_error", and a string that is not an integer a "parse_error".
+ *      integer string, bits() a string, a Number or a BigInt, a rounding or
+ *      overflow mode is a string, and a FiValue is built only from a BigInt its
+ *      format holds. Anything else throws a "config_error", and a string that is
+ *      not an integer, or not a bit string, a "parse_error".
  *
  * raw_signed / raw_unsigned return BigInt to preserve exactness for raws wider
  * than 53 bits. `bits` and `hex` are strings; `toFloat()` returns a Number.
@@ -267,7 +268,7 @@ export class FiValue {
 
   static fromBits(bitsStr, fmt) {
     fmt = _asFmt(fmt);
-    const clean = String(bitsStr).replace(/_/g, "");
+    const clean = _bitText(bitsStr).replace(/_/g, "");
     if (clean.length !== fmt.width) {
       throw new FiError("bit string length does not match format width", "parse_error");
     }
@@ -477,6 +478,19 @@ function _rawInteger(value) {
       throw new FiError(`raw value '${value}' is not an integer`, "parse_error");
     default:
       throw new FiError(`raw value must be an integer, not ${_typeName(value)}`, "config_error");
+  }
+}
+
+// The text bits() is given: a string, or the decimal digits of a Number or a
+// BigInt. String() would also read an array or an object as what it converts to.
+function _bitText(value) {
+  switch (typeof value) {
+    case "string":
+    case "number":
+    case "bigint":
+      return String(value);
+    default:
+      throw new FiError(`bit string must be a string or a number, not ${_typeName(value)}`, "config_error");
   }
 }
 

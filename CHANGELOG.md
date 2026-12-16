@@ -230,10 +230,11 @@
   - `toFloat()` is the exact value rounded to the nearest double in every format,
     and an infinity only when that rounding exceeds `Number.MAX_VALUE`;
   - arguments are not coerced: `raw` takes a `BigInt`, an integer `Number` or an
-    integer string, a rounding or overflow mode is a string, and a `FiValue` is
-    built only from a `BigInt` its format holds. A Boolean, a non-integer
-    `Number`, an array or another object throws a `config_error`, and a string
-    that is not an integer, the empty one included, a `parse_error`.
+    integer string, `bits` a string, a `Number` or a `BigInt`, a rounding or
+    overflow mode is a string, and a `FiValue` is built only from a `BigInt` its
+    format holds. A Boolean, an array or another object throws a `config_error`,
+    and so does a non-integer `Number` in `raw`; a string that is not an integer,
+    the empty one included, throws a `parse_error` there.
 - `js/golden_vectors.json` is generated from the exact model, and its schema is
   `lm_math_fi.golden.v2`: the field `reference`, which names the model, replaces
   `fxpmath_version`. Its content, and so any hash pinned on it, changes.

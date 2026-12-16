@@ -241,6 +241,7 @@ test("raw and bits are lenient about their argument where the Python model is no
   assert.equal(raw("5", new FiFormat(8, 0, true)).raw_signed, 5n);
   assert.equal(raw("0x10", new FiFormat(8, 0, true)).raw_signed, 16n);
   assert.equal(bits(101, new FiFormat(3, 0, true)).raw_signed, -3n);
+  assert.equal(bits(101n, new FiFormat(3, 0, true)).raw_signed, -3n);
 });
 
 // What an implicit conversion would turn into the string or number given.
@@ -271,6 +272,22 @@ test("raw takes a BigInt, an integer Number or an integer string", () => {
   }
   for (const text of ["", " ", "\n", "1.5", "1e3", "1_0", "five", "0xG", "-0x1", "5n", "\u00a05", "\u0665", "\u{1d7d3}"]) {
     assert.throws(() => raw(text, fmt), category("parse_error"), JSON.stringify(text));
+  }
+});
+
+test("bits takes a string, a Number or a BigInt", () => {
+  const fmt = new FiFormat(3, 1, true);
+  for (const value of ["101", "1_01", 101, 101n]) {
+    assert.equal(bits(value, fmt).raw_signed, -3n, typeof value);
+  }
+  for (const value of [...disguises("101"), ...disguises(101), ...disguises(101n), [1, 0, 1], bits("101", fmt)]) {
+    assert.throws(() => bits(value, fmt), category("config_error"));
+  }
+  for (const value of [true, false, undefined, ...notScalars]) {
+    assert.throws(() => bits(value, fmt), category("config_error"), typeof value);
+  }
+  for (const value of ["", "10", "1010", "102", "1.1", " 101", 11, 1010, 102, 1.1, -10, NaN, -10n]) {
+    assert.throws(() => bits(value, fmt), category("parse_error"), String(value));
   }
 });
 
