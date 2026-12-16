@@ -333,4 +333,24 @@ test("a FiValue is built only from a BigInt its format holds", () => {
     assert.throws(() => new FiValue(5n, fmt), category("config_error"));
   }
   assert.ok(new FiValue(5n, { width: 8, binpnt: 4 }).fmt instanceof FiFormat);
+  // The limits of a format, on both sides of a 4-bit and a 64-bit boundary.
+  for (const width of [2, 3, 4, 5, 31, 32, 33, 63, 64, 65, 1000]) {
+    const half = 2n ** BigInt(width - 1);
+    for (const [isSigned, low, high] of [[true, -half, half - 1n], [false, 0n, 2n * half - 1n]]) {
+      const fmt = new FiFormat(width, 0, isSigned);
+      for (const value of [low, high]) assert.equal(new FiValue(value, fmt).raw_signed, value);
+      for (const value of [low - 1n, high + 1n]) {
+        assert.throws(() => new FiValue(value, fmt), category("config_error"), `${value} in ${width} bits`);
+      }
+    }
+  }
+});
+
+test("a format may be wider than the largest BigInt", () => {
+  const signed = new FiFormat(2 ** 30, 0, true);
+  const unsigned = new FiFormat(2 ** 30, 0, false);
+  assert.equal(fi(1n, unsigned).raw_signed, 1n);
+  assert.equal(fi(1n, signed).raw_signed, 1n);
+  assert.equal(fi(-1n, signed).raw_signed, -1n);
+  assert.throws(() => new FiValue(-1n, unsigned), category("config_error"));
 });

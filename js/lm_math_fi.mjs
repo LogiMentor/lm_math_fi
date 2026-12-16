@@ -201,6 +201,15 @@ function _range({ width, signed }) {
   return { low: signed ? -high - 1n : 0n, high };
 }
 
+// Whether a format holds a raw value. Decided from the value's bit length, so
+// that the cost follows the value and not the width: 2**width may be a BigInt
+// the engine cannot build. A negative value needs the bits of its complement,
+// -raw - 1, and a sign bit.
+function _fits(raw, { width, signed }) {
+  if (!signed) return raw >= 0n && _bitLength(raw) <= width;
+  return _bitLength(raw < 0n ? ~raw : raw) <= width - 1;
+}
+
 function _checkFmt(width, binpnt) {
   if (!Number.isInteger(width) || width <= 0) {
     throw new FiError("width must be a positive integer", "config_error");
@@ -242,9 +251,9 @@ export class FiValue {
     if (typeof rawSigned !== "bigint") {
       throw new FiError(`rawSigned must be a BigInt, not ${_typeName(rawSigned)}`, "config_error");
     }
-    const { low, high } = _range(fmt);
-    if (rawSigned < low || rawSigned > high) {
-      throw new FiError(`raw value ${rawSigned} is outside the format [${low}, ${high}]`, "config_error");
+    if (!_fits(rawSigned, fmt)) {
+      const kind = fmt.signed ? "a signed" : "an unsigned";
+      throw new FiError(`raw value ${rawSigned} is outside the range of ${kind} ${fmt.width}-bit format`, "config_error");
     }
     this._raw = rawSigned; // BigInt
     this.fmt = fmt;
