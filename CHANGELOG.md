@@ -97,6 +97,22 @@
 - `scripts/run_python_model_tests.py --without-fxpmath` runs every test
   module but the fxpmath cross-check. Without the flag, a missing fxpmath
   fails the run, as before.
+- Golden vectors for the values float64 arithmetic gets wrong, in
+  `js/golden_vectors.json`, which now holds 7459: the two Q1.31 pairs in every
+  rounding mode, 54/4 narrowed to 54/2, products up to 180 bits wide,
+  multiply-adds above 53 bits on and beside a tie, decimal strings beside the
+  float of the same number, the exponent bound, doubles next to a tie, and the
+  literal grammar, underscores and surrounding whitespace included.
+  `js/test/golden.test.mjs` also tests what a JSON vector cannot carry, such
+  as a non-finite Number.
+- Mutations B1 and B2 prove the port's tests. B1 narrows through float64
+  again, and the replay must report both Q1.31 pairs; B2 parses decimal
+  strings through `Number()`, and the replay must report three of them. Both,
+  and M14, name their vectors by what they compute rather than by id, and the
+  three are cross-judged. Each must fail exactly the vectors its fault reaches,
+  found by applying the same fault to the exact Python model, so a replay in
+  which any other vector also fails is rejected. The replay lists every failing
+  vector, where it stopped at 40.
 - Mutations A1-A3 prove the model's tests. A1 narrows through float64 again,
   and the Q1.31 unit tests and the wide agreement tests must fail. A2 widens
   the cross-check's domain to 54 bits, and the pinned 54/4 case must report
@@ -127,11 +143,24 @@
     one tenth rather than the double nearest to it, and can differ from the
     float `0.1`. A decimal string with a zero mantissa is zero at any
     syntactically valid exponent.
-  - A nonzero decimal string whose effective power of ten passes one million
-    in magnitude, such as `"5e1000001"` or `"0.5e-1000000"`, raises
+  - The exponent of a nonzero decimal string is bounded, and the bound
+    applies to the exponent as written in the literal, less the number of
+    digits after its point, not to the value's effective exponent once
+    trailing zeros are removed. Past one million in magnitude it raises
     `ValueError` ("decimal exponent is outside the supported range"), where
-    0.1.0, reading it through a double, stored 0. Up to the bound a value
-    takes at most about a third of a second.
+    0.1.0, reading it through a double, stored 0. So `"1e1000001"` and
+    `"0.5e-1000000"` raise, while `"10e1000000"`, the same number as the
+    first, is read. Up to the bound a value takes at most about a third of a
+    second.
+  - Whitespace around a string is removed before its prefix is looked for, so
+    `" 0b1 "` is a binary literal, where 0.1.0 raised `ValueError`, and
+    `fi("0b1\n", FiFormat(8, 0, True))` is -1, where 0.1.0 counted the
+    newline as a digit and returned -65.
+  - A string is ASCII: any other character in it, as a digit, in a prefix, as
+    a sign or as whitespace, raises `ValueError`. 0.1.0, and the exact model
+    before this change, read the decimal digits of every script and removed
+    Unicode whitespace, so `"\u0661\u0662"` was 12 and `"\u00a01"` was 1. The
+    JavaScript port throws a `parse_error` for the same strings.
   - `fractions.Fraction` and `decimal.Decimal` inputs are exact.
   - NumPy scalars are still accepted, now without importing NumPy: integer
     scalars through `__index__` in `fi` and `raw`, floating scalars of every
@@ -171,12 +200,45 @@
     - a sign-only binary literal such as `"0b-"` or `"b-"`, which 0.1.0 read
       as 0 in an unsigned format and failed on with `IndexError` in a signed
       one;
-    - a binary literal with a digit outside its radix, such as `"0b2"`, which
-      0.1.0 failed on with `TypeError` in a signed one-bit format.
-- The 0.1.0 model is kept unchanged as `scripts/fxpmath_reference.py`. The
-  JavaScript port still reproduces it, so `scripts/gen_js_golden_vectors.py`
-  now generates the golden vectors from it; `js/golden_vectors.json` is
-  unchanged.
+    - a binary literal with a digit outside its radix: 0.1.0 failed on
+      `"0b2"` with `TypeError` in a signed one-bit format, and read `"0b21"`
+      as 1 in a signed two-bit one.
+- The JavaScript port `js/lm_math_fi.mjs` is exact. It computes with `BigInt`
+  and rational arithmetic, and gives the exact Python model's result for every
+  input the model accepts and JavaScript can express. `js/README.md` lists
+  those it cannot, and every change with examples; compared with 0.1.0, which
+  reproduced fxpmath's float64 pipeline:
+  - bit strings, raw values and based literals with fractional bits are exact
+    above `2**53`, and can be read at a binary point of 1024 or more;
+  - requantization that drops fractional bits is exact above `2**53`, so the
+    two Q1.31 x Q1.31 -> Q1.31 products are no longer one LSB high;
+  - integers and results beyond 64 bits are values, where some threw a
+    `domain_error`. That category now means a non-finite input and nothing
+    else, and the strings `"inf"`, `"infinity"` and `"nan"`, in any case and
+    with either sign, throw it too, where they threw a `parse_error`;
+  - a decimal string is the exact rational number it spells, under the same
+    exponent bound as the model's;
+  - a `Number` is rounded exactly, also one next to a tie, and every finite
+    one is a value at every binary point;
+  - literals follow the model's grammar: underscores in a binary literal are
+    not bits, a signed one-bit value can be read, and signs, spaces, repeated
+    prefix letters, several binary points and surrounding whitespace are treated
+    as the model treats them. So is the first digit of a signed literal exactly
+    as long as the width, and whitespace after it: `fi("0b21", (2, 0, signed))`
+    throws a `parse_error`, where 0.1.0 gave 1, and
+    `fi("0b1\t0", (3, 0, signed))` is -4, where 0.1.0 threw one;
+  - `toFloat()` is the exact value rounded to the nearest double in every format,
+    and an infinity only when that rounding exceeds `Number.MAX_VALUE`;
+  - arguments are not coerced: `raw` takes a `BigInt`, an integer `Number` or an
+    integer string, `bits` a string, a `Number` or a `BigInt`, a rounding or
+    overflow mode is a string, and a `FiValue` is built only from a `BigInt` its
+    format holds. A Boolean, an array or another object throws a `config_error`,
+    and so does a non-integer `Number` in `raw`; a string that is not an integer,
+    the empty one included, throws a `parse_error` there.
+- `js/golden_vectors.json` is generated from the exact model, and its schema is
+  `lm_math_fi.golden.v2`: the field `reference`, which names the model, replaces
+  `fxpmath_version`. Its content, and so any hash pinned on it, changes.
+  `scripts/gen_js_golden_vectors.py` no longer needs fxpmath.
 
 - `scripts/check_gate_mutations.py` now reaches every gate, not only the
   generic-domain gate. Each mutation names the gate it runs: the generic-domain

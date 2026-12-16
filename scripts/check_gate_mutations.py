@@ -47,8 +47,14 @@ misreports. See the verification strategy note in docs/VERIFICATION.md.
 
 A judge can be too loose as well as too strict: if two mutations fail the same
 check, a judge that only looks for that check's failure would accept either
-mutation's output for the other. So the mutations that share a failing check
-are cross-judged after the run - every judge's required and forbidden
+mutation's output for the other. It can also overlook a failure the mutation does
+not explain. So the judges of the JavaScript port's mutations, M14, B1 and B2,
+require the golden replay to fail on exactly the vectors their fault reaches, no
+fewer and no more: the same fault is applied to the exact Python model, in
+memory, and the vectors whose result it changes are the ones that must fail.
+
+The mutations that share a failing check
+are also cross-judged after the run - every judge's required and forbidden
 patterns are applied to every one of those mutations' outputs, and must accept
 its own output and reject the rest. Only the patterns are applied: the gate's
 structure and completeness checks are left out, so that a cell is decided by
@@ -70,16 +76,25 @@ from __future__ import annotations
 
 import argparse
 import ast
+import functools
 import hashlib
+import json
+import math
 import re
 import subprocess
 import sys
 import time
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field
+from fractions import Fraction
 from pathlib import Path
 from typing import Callable
+from unittest import mock
 
+# The golden-vector generator and the Python model are imported to compute which
+# vectors a fault reaches. A bytecode cache beside them would be generated output
+# outside build/, which the hygiene check rejects.
+sys.dont_write_bytecode = True
 
 ROOT = Path(__file__).resolve().parents[1]
 GENERATOR = ROOT / "scripts" / "gen_format_vectors.py"
@@ -103,6 +118,7 @@ MODEL = "model/lm_math_fi_model/__init__.py"
 MODEL_CROSSCHECK = "model/tests/test_fxpmath_crosscheck.py"
 JS_PORT = "js/lm_math_fi.mjs"
 JS_TEST = "js/test/golden.test.mjs"
+JS_VECTORS = "js/golden_vectors.json"
 SRC_PKG = "src/lm_math_fi_pkg.vhd"
 README = "README.md"
 
@@ -163,10 +179,13 @@ class Judge:
     dimension complete must not be accepted on the strength of a note that
     names an absent one, and the other way round. When `python_failures` is
     set, every listed unittest test must have exactly one failure report
-    with its own assertion pattern, and no other tests may fail."""
+    with its own assertion pattern, and no other tests may fail. When
+    `golden_fault` is set, one of GOLDEN_FAULTS, the golden replay must report
+    every vector that fault reaches and no other."""
     require: tuple[str, ...]
     forbid: tuple[str, ...] = ()
     python_failures: tuple[tuple[str, str], ...] = ()
+    golden_fault: str | None = None
 
     def describe(self) -> str:
         text = " and ".join(f"say {r!r}" for r in self.require)
@@ -175,6 +194,9 @@ class Judge:
         if self.python_failures:
             text += "; unittest failures: " + ", ".join(
                 f"{test}: {pattern!r}" for test, pattern in self.python_failures)
+        if self.golden_fault:
+            text += ("; failing golden vectors: exactly those whose result changes when "
+                     f"the exact model {self.golden_fault}")
         return text
 
 
@@ -204,6 +226,171 @@ def declaration_line(rel: str, text: str) -> int:
         raise SystemExit(f"expected exactly one line of {rel} to contain {text!r}, "
                          f"found {len(hits)}; a judge anchored on it has to be updated")
     return hits[0]
+
+
+def golden_vector(op: str, spec: dict) -> tuple[int, str]:
+    """The id and note of the one golden vector with this operation and, among
+    its spec, these fields. A judge names a vector by what it computes, so that
+    regenerating the file cannot leave it pinned to an id that has moved."""
+    if not _GOLDEN:
+        _GOLDEN.extend(json.loads((ROOT / JS_VECTORS).read_text(encoding="utf-8"))["vectors"])
+    hits = [v for v in _GOLDEN if v["op"] == op and spec.items() <= v["spec"].items()]
+    if len(hits) != 1:
+        raise SystemExit(f"expected exactly one {op} vector of {JS_VECTORS} with {spec}, "
+                         f"found {len(hits)}; a judge anchored on it has to be updated")
+    return hits[0]["id"], hits[0]["note"]
+
+
+_GOLDEN: list[dict] = []
+
+
+def vector_fails(op: str, spec: dict, message: str) -> str:
+    """The line on which the golden replay reports that vector, with this
+    mismatch, as a pattern anchored on its id."""
+    number, note = golden_vector(op, spec)
+    return rf"^\s*#{number} \({op}, {re.escape(note)}\): {message}"
+
+
+# ---------------------------------------------------------------------------
+# Which golden vectors a fault of the JavaScript port reaches. Each fault is
+# applied to the exact Python model, in memory, and the vectors whose result it
+# changes are those the replay must report. The committed vector file is not
+# consulted: a vector that fails because its expectation was altered is not one
+# the fault reaches.
+# ---------------------------------------------------------------------------
+
+def _fault_ties_up(model) -> list:
+    """M14 in the model: a nearest-even tie goes up, and so does a tie between
+    two doubles in to_float(), which the port rounds by the same rule, on the
+    magnitude."""
+    exact_round = model._round
+    exact_to_float = model.FiValue.to_float
+
+    def round_(num, den, method):
+        if method == "nearest_even" and 2 * (num % den) == den:
+            return num // den + 1
+        return exact_round(num, den, method)
+
+    def to_float(value):
+        near = exact_to_float(value)
+        exact = abs(Fraction(value.raw_signed, 1 << value.fmt.binpnt))
+        above = math.nextafter(abs(near), math.inf)
+        tie = exact > abs(near) and exact - Fraction(abs(near)) == Fraction(above) - exact
+        return math.copysign(above, value.raw_signed) if tie else near
+
+    return [mock.patch.object(model, "_round", round_),
+            mock.patch.object(model.FiValue, "to_float", to_float)]
+
+
+def _fault_narrowing_through_float64(model) -> list:
+    """B1 in the model: a quantize that drops fractional bits rounds the raw
+    value times 2**delta as a double."""
+    exact_quantize = model.FiValue.quantize
+
+    def quantize(value, fmt, *, rounding="trunc_bits", overflow="wrap"):
+        delta = fmt.binpnt - value.fmt.binpnt
+        if delta >= 0:
+            return exact_quantize(value, fmt, rounding=rounding, overflow=overflow)
+        scaled = Fraction(float(value.raw_signed) * 2.0 ** delta)
+        integers = model.FiFormat(fmt.width, 0, fmt.signed)
+        stored = model.fi(scaled, integers, rounding=rounding, overflow=overflow)
+        return model.FiValue(stored.raw_signed, fmt)
+
+    return [mock.patch.object(model.FiValue, "quantize", quantize)]
+
+
+def _fault_decimals_through_float64(model) -> list:
+    """B2 in the model: a decimal string is the double nearest to it, and one
+    beyond the largest double is an infinity, which has no value."""
+    return [mock.patch.object(model, "_decimal_fraction", lambda literal: Fraction(float(literal)))]
+
+
+GOLDEN_FAULTS = {
+    "rounds every nearest-even tie up": _fault_ties_up,
+    "narrows through float64": _fault_narrowing_through_float64,
+    "reads a decimal string as a double": _fault_decimals_through_float64,
+}
+
+
+@functools.cache
+def vectors_reached_by(fault: str) -> frozenset[int]:
+    """The ids of the golden vectors whose result the fault changes."""
+    import gen_js_golden_vectors as generator
+    import lm_math_fi_model as model
+
+    def outcome(entry):
+        try:
+            return generator.expect_of(generator.run_op(entry))
+        except (ValueError, OverflowError) as exc:
+            return {"error": {"category": generator._error_category(exc),
+                              "py_type": type(exc).__name__}}
+
+    entries = generator.build_vectors().entries
+    with ExitStack() as applied:
+        for patch in GOLDEN_FAULTS[fault](model):
+            applied.enter_context(patch)
+        reached = frozenset(entry["id"] for entry in entries if outcome(entry) != entry["expect"])
+    if not reached:
+        raise SystemExit(f"no golden vector changes when the exact model {fault}; "
+                         "the vectors or the fault have to be updated")
+    return reached
+
+
+def golden_failure_reasons(out: str, fault: str | None) -> list[str]:
+    """Why the vectors the golden replay reports are not exactly those the fault
+    reaches; empty when they are, or when the judge names no fault."""
+    if fault is None:
+        return []
+    reported = [int(n) for n in re.findall(r"^\s*#(\d+) \(\w+, ", out, re.MULTILINE)]
+    totals = [int(n) for n in re.findall(r"^\s*(\d+)/\d+ vectors mismatched:$", out, re.MULTILINE)]
+    if totals != [len(reported)] or len(set(reported)) != len(reported):
+        return [f"the golden replay lists {len(reported)} failing vectors, "
+                f"where its totals say {totals}"]
+    expected = vectors_reached_by(fault)
+    reasons = []
+    for ids, what in ((expected - set(reported), "the fault reaches but the replay does not report"),
+                      (set(reported) - expected, "the replay reports but the fault does not reach")):
+        if ids:
+            shown = ", ".join(f"#{n}" for n in sorted(ids)[:5]) + (", ..." if len(ids) > 5 else "")
+            reasons.append(f"{len(ids)} golden vector{'' if len(ids) == 1 else 's'} {what}: {shown}")
+    return reasons
+
+
+def _raw(value: int, width: int, binpnt: int, signed: bool) -> dict:
+    return {"ctor": "raw", "value": str(value), "fmt": [width, binpnt, signed]}
+
+
+# The replay test and the toFloat() test as TAP reports their failures, and any
+# test of the file but the ones named.
+JS_REPLAY = "golden vectors reproduce the exact Python model bit-for-bit"
+JS_TO_FLOAT = "toFloat is the double nearest to the value"
+
+
+def js_failures_other_than(*tests: str) -> str:
+    return r"^not ok \d+ - (?!(?:" + "|".join(re.escape(test) for test in tests) + r")$)"
+
+
+# The vectors the three mutations of the JavaScript port are judged by. M14: the
+# tie 0.25 -> 0.0 | 0.5, which nearest-even gives to the even 0. B1: the two
+# Q1.31 pairs whose float64 product is one LSB high. B2: the three decimal
+# strings whose nearest double rounds to another value.
+M14_TIE = vector_fails(
+    "quantize", {"source": _raw(1, 6, 2, True), "fmt": [6, 1, True], "rounding": "nearest_even"},
+    r"bits 000001 != 000000;")
+B1_TRUNC_PAIR, B1_ROUND_PAIR = (
+    vector_fails("mul", {"left": _raw(left, 32, 31, True), "right": _raw(right, 32, 31, True),
+                         "fmt": [32, 31, True], "rounding": rounding},
+                 rf"bits [01]{{32}} != [01]{{32}}; raw_signed {wrong} != {exact};")
+    for left, right, rounding, wrong, exact in (
+        (1501030296, 226166666, "trunc", 158084099, 158084098),
+        (1073754169, 2122434021, "round", 1061229212, 1061229211)))
+B2_TENTH, B2_ABOVE_HALF, B2_BELOW_ONE = (
+    vector_fails("fi", {"value": {"t": "str", "v": text}, "fmt": fmt, "rounding": rounding},
+                 rf"bits [01]+ != [01]+; raw_signed {wrong} != {exact};")
+    for text, fmt, rounding, wrong, exact in (
+        ("0.1", [64, 60, True], "round", 115292150460684704, 115292150460684698),
+        ("0.50000000000000001", [8, 0, True], "round", 0, 1),
+        ("0.99999999999999999", [8, 0, False], "floor", 1, 0)))
 
 
 # The declaration M4 turns into an out-of-range constant, as GHDL attributes it.
@@ -457,8 +644,33 @@ def m14_js_round_even_ties_up() -> None:
     """The JavaScript port resolves every nearest-even tie upwards, so a tie
     whose lower neighbour is even comes out one LSB high."""
     _edit(JS_PORT,
-          "      return f % 2 === 0 ? f : f + 1;",
-          "      return f + 1;  // mutation: ties always round up")
+          "      return floor % 2n === 0n ? floor : floor + 1n;",
+          "      return floor + 1n;  // mutation: ties always round up")
+
+
+def b1_js_narrowing_through_float64() -> None:
+    """The JavaScript port narrows a value through float64 again, as 0.1.0 did:
+    the raw value times 2**delta as a double, then rounded."""
+    _edit(JS_PORT,
+          "        : _roundDiv(this._raw, 1n << BigInt(-delta), method);\n"
+          "    return",
+          "        : _roundRatio(_numberRatio(Number(this._raw) * 2 ** delta), method);\n"
+          "    return")
+    _edit(JS_PORT,
+          "function _checkFmt(width, binpnt) {\n",
+          "function _roundRatio({ num, den }, method) {\n"
+          "  return _roundDiv(num, den, method);\n"
+          "}\n\n"
+          "function _checkFmt(width, binpnt) {\n")
+
+
+def b2_js_decimals_through_number() -> None:
+    """The JavaScript port reads a decimal string as the double nearest to it
+    again, as 0.1.0 did, once its grammar is checked."""
+    _edit(JS_PORT,
+          "  const [, sign, whole = \"\"",
+          "  return _numberRatio(Number(literal.replace(/_/g, \"\")));\n"
+          "  const [, sign, whole = \"\"")
 
 
 # ---------------------------------------------------------------------------
@@ -811,15 +1023,31 @@ GATE_MUTATIONS = [
                         r"raw\(19277627625489, 45,45,True\) -> 12,5,True, "
                         r"\{'rounding': 'trunc_zero', 'overflow': 'saturate'\}")))),
     # TAP names the failing test on its "not ok" line, matched with the test's
-    # full name. The judge requires the replay to report vector #354 by id - a
-    # tie at +0.5 that nearest-even must round to the even 0 - and the
-    # provenance test must still pass.
+    # full name. M14, B1 and B2 all fail the replay, so each judge requires the
+    # replay to fail on exactly the vectors its own fault reaches, names some of
+    # them with both values, and forbids a failure of any other test of the
+    # file. toFloat() rounds by the same
+    # nearest-even rule, so under M14 its test must fail too, on the tie
+    # between zero and the smallest double.
     Mutation("M14", "the JavaScript port rounds every nearest-even tie up",
              "js-golden", m14_js_round_even_ties_up,
-             [("golden vectors reproduce the Python/fxpmath model bit-for-bit", "not ok 2 - ")],
-             Judge(require=(r"^\s*#354 \(quantize, round nearest_even signed=True\): "
-                            r"bits 000001 != 000000;",),
-                   forbid=(r"not ok \d+ - golden vectors provenance",))),
+             [(JS_REPLAY, "not ok 2 - ")],
+             Judge(require=(M14_TIE, rf"^not ok \d+ - {re.escape(JS_TO_FLOAT)}$",
+                            r"^\s*5e-324 !== 0$"),
+                   forbid=(js_failures_other_than(JS_REPLAY, JS_TO_FLOAT),),
+                   golden_fault="rounds every nearest-even tie up")),
+    Mutation("B1", "the JavaScript port narrows through float64 again",
+             "js-golden", b1_js_narrowing_through_float64,
+             [(JS_REPLAY, "not ok 2 - ")],
+             Judge(require=(B1_TRUNC_PAIR, B1_ROUND_PAIR),
+                   forbid=(js_failures_other_than(JS_REPLAY),),
+                   golden_fault="narrows through float64")),
+    Mutation("B2", "the JavaScript port parses decimal strings through Number()",
+             "js-golden", b2_js_decimals_through_number,
+             [(JS_REPLAY, "not ok 2 - ")],
+             Judge(require=(B2_TENTH, B2_ABOVE_HALF, B2_BELOW_ONE),
+                   forbid=(js_failures_other_than(JS_REPLAY),),
+                   golden_fault="reads a decimal string as a double")),
     # The hygiene check lists a failing file by its repository-relative path,
     # as "- <path>: <reason>". The judge matches that line whole, so a file
     # elsewhere whose path merely ends in the same name does not count.
@@ -1318,7 +1546,7 @@ VECTOR_MUTATIONS = [
 # The mutations that fail the same check and are told apart only by what the
 # check says about them. Each one's judge is fed every one of these outputs.
 CROSS_JUDGED = ["V6", "V7", "M11", "E1", "E3", "M6", "D1", "D2", "D3", "D4",
-                "D5", "D6", "D7", "A1", "A2", "A3"]
+                "D5", "D6", "D7", "A1", "A2", "A3", "M14", "B1", "B2"]
 
 
 # ---------------------------------------------------------------------------
@@ -1613,7 +1841,8 @@ def notes_problem(out: str, judge: Judge) -> str | None:
         if hit is not None:
             return (f"the output says {pattern!r}, which this mutation must not"
                     f" provoke: {hit.strip()[:160]}")
-    return next(iter(python_failure_reasons(out, judge.python_failures)), None)
+    return next(iter(python_failure_reasons(out, judge.python_failures)
+                     + golden_failure_reasons(out, judge.golden_fault)), None)
 
 
 def python_failure_reasons(out: str, expected: tuple[tuple[str, str], ...]) -> list[str]:
@@ -1690,14 +1919,15 @@ def judge_bench(rc: int, out: str, judge: Judge):
 
 def pattern_reasons(out: str, judge: Judge) -> list[str]:
     """Every reason the judge's patterns reject the output: each required
-    pattern that no line matches, and each forbidden pattern that some line
-    does. Empty when the patterns accept it."""
+    pattern that no line matches, each forbidden pattern that some line does,
+    and each difference from the failures it lists. Empty when it accepts."""
     lines = out.splitlines()
     reasons = [f"never says {pattern!r}" for pattern in judge.require
                if not any(re.search(pattern, line) for line in lines)]
     reasons += [f"says {pattern!r}" for pattern in judge.forbid
                 if any(re.search(pattern, line) for line in lines)]
-    return reasons + python_failure_reasons(out, judge.python_failures)
+    return (reasons + python_failure_reasons(out, judge.python_failures)
+            + golden_failure_reasons(out, judge.golden_fault))
 
 
 def cross_judge(captured: dict[str, tuple[str, Judge]]) -> bool:
@@ -1799,6 +2029,12 @@ def run_all(args, snapshot: Snapshot) -> int:
     started = time.monotonic()
     results = []
     captured: dict = {}
+
+    # Computed while the model and the generator are the committed ones.
+    for m in GATE_MUTATIONS:
+        if m.judge.golden_fault:
+            print(f"{m.tag} must fail exactly {len(vectors_reached_by(m.judge.golden_fault))} "
+                  "golden vectors")
 
     baselines = take_baselines(args.ghdl, args.node)
     if baselines is None:

@@ -3,11 +3,11 @@
 
 """The exact model against fxpmath, inside the cross-check's sampling domain.
 
-The 0.1.0 model, kept as scripts/fxpmath_reference.py, wraps fxpmath==0.4.10,
-which converts through float64. These tests do not characterise where fxpmath
-is exact. They compare the two models on a seeded sample drawn from the
-cross-check's sampling domain, a deliberately conservative subset of the
-operations on which fxpmath is expected to agree:
+fxpmath==0.4.10, which the 0.1.0 model wrapped, converts through float64. These
+tests do not characterise where fxpmath is exact. They compare the model with
+fxpmath, driven as 0.1.0 drove it by the Fxpmath class below, on a seeded sample
+drawn from the cross-check's sampling domain, a deliberately conservative subset
+of the operations on which fxpmath is expected to agree:
 
 * every format involved - the operands, the format an operation grows into,
   and the output - is at most SAMPLING_DOMAIN_WIDTH bits wide, has a binary
@@ -49,25 +49,16 @@ from __future__ import annotations
 
 import contextlib
 from fractions import Fraction
-import importlib.util
 import io
 import math
-import pathlib
 import random
-import sys
 import unittest
 import warnings
 
+from fxpmath import Fxp
+
 import lm_math_fi_model as exact
-
-ROOT = pathlib.Path(__file__).resolve().parents[2]
-REFERENCE = ROOT / "scripts" / "fxpmath_reference.py"
-
-sys.dont_write_bytecode = True
-_spec = importlib.util.spec_from_file_location("fxpmath_reference", REFERENCE)
-fxp = importlib.util.module_from_spec(_spec)
-sys.modules["fxpmath_reference"] = fxp
-_spec.loader.exec_module(fxp)
+from lm_math_fi_model import FiFormat
 
 # The widest format, in bits, inside the sampling domain.
 SAMPLING_DOMAIN_WIDTH = 53
@@ -122,8 +113,78 @@ def quietly(call):
         return call()
 
 
-def both_formats(width: int, binpnt: int, signed: bool):
-    return exact.FiFormat(width, binpnt, signed), fxp.FiFormat(width, binpnt, signed)
+# fxpmath's name for each rounding key. Written out rather than taken from the
+# model's own map, so that a fault in that map is a disagreement.
+FXPMATH_ROUNDING = {
+    "trunc_bits": "bit_trunc",
+    "trunc": "bit_trunc",
+    "bit_trunc": "bit_trunc",
+    "trunc_zero": "trunc",
+    "fix": "fix",
+    "round": "nearest_even",
+    "round_even": "nearest_even",
+    "nearest_even": "nearest_even",
+    "round_pos_inf": "nearest_posinf",
+    "nearest_posinf": "nearest_posinf",
+    "round_neg_inf": "nearest_neginf",
+    "nearest_neginf": "nearest_neginf",
+    "round_zero": "nearest_zero",
+    "nearest_zero": "nearest_zero",
+    "round_away": "nearest_away",
+    "nearest_away": "nearest_away",
+    "round_inf": "nearest_away",
+    "floor": "floor",
+    "ceil": "ceil",
+}
+
+
+class Fxpmath:
+    """A value held by fxpmath, built and combined as the 0.1.0 model did it: a
+    raw value is read as a bit string, a bit string as a binary literal, and an
+    operation's result, in the format fxpmath grows it to, is read again into
+    the output format. The overflow keys are fxpmath's own names."""
+
+    def __init__(self, value: Fxp):
+        self.value = value
+
+    @property
+    def bits(self) -> str:
+        return self.value.bin(frac_dot=False).replace(".", "")
+
+    @property
+    def raw_signed(self) -> int:
+        return int(self.value.val)
+
+    @classmethod
+    def fi(cls, value, fmt: FiFormat, *, rounding="trunc_bits", overflow="wrap") -> "Fxpmath":
+        return cls(Fxp(value, signed=fmt.signed, n_word=fmt.width, n_frac=fmt.binpnt,
+                       overflow=overflow, rounding=FXPMATH_ROUNDING[rounding]))
+
+    @classmethod
+    def bits_of(cls, pattern: str, fmt: FiFormat) -> "Fxpmath":
+        return cls.fi("0b" + pattern, fmt)
+
+    @classmethod
+    def raw(cls, value: int, fmt: FiFormat) -> "Fxpmath":
+        return cls.bits_of(format(value & ((1 << fmt.width) - 1), f"0{fmt.width}b"), fmt)
+
+    def quantize(self, fmt: FiFormat, **modes) -> "Fxpmath":
+        return self.fi(self.value, fmt, **modes)
+
+    def add(self, other: "Fxpmath", fmt: FiFormat, **modes) -> "Fxpmath":
+        return self.fi(self.value + other.value, fmt, **modes)
+
+    def sub(self, other: "Fxpmath", fmt: FiFormat, **modes) -> "Fxpmath":
+        return self.fi(self.value - other.value, fmt, **modes)
+
+    def mul(self, other: "Fxpmath", fmt: FiFormat, **modes) -> "Fxpmath":
+        return self.fi(self.value * other.value, fmt, **modes)
+
+    def mult_add(self, right: "Fxpmath", addend: "Fxpmath", fmt: FiFormat, *, subtract=False,
+                 **modes) -> "Fxpmath":
+        product = self.value * right.value
+        total = product - addend.value if subtract else product + addend.value
+        return self.fi(total, fmt, **modes)
 
 
 class Sampler:
@@ -156,15 +217,15 @@ class Sampler:
         how to build it in either model, and how to describe it. Nothing is
         built until the operation is known to be inside the sampling domain."""
         width, binpnt, signed = self.format()
-        pair = both_formats(width, binpnt, signed)
+        fmt = FiFormat(width, binpnt, signed)
         if self.rng.random() < 0.5:
             pattern = self.pattern(width)
-            return (pair[0],
-                    (lambda: exact.bits(pattern, pair[0]), lambda: fxp.bits(pattern, pair[1])),
+            return (fmt,
+                    (lambda: exact.bits(pattern, fmt), lambda: Fxpmath.bits_of(pattern, fmt)),
                     f"bits('{pattern}', {width},{binpnt},{signed})")
         value = self.rng.randint(-(1 << width), (1 << width) - 1)
-        return (pair[0],
-                (lambda: exact.raw(value, pair[0]), lambda: fxp.raw(value, pair[1])),
+        return (fmt,
+                (lambda: exact.raw(value, fmt), lambda: Fxpmath.raw(value, fmt)),
                 f"raw({value}, {width},{binpnt},{signed})")
 
     def number(self, width: int, binpnt: int, signed: bool):
@@ -184,46 +245,46 @@ def draw(sampler: Sampler):
     while True:
         kind = sampler.rng.choice(("fi", "fi", "quantize", "add", "sub", "mul", "mult_add"))
         width, binpnt, signed = sampler.format()
-        out = both_formats(width, binpnt, signed)
+        out = FiFormat(width, binpnt, signed)
         modes = sampler.modes()
         if kind == "fi":
             value = sampler.number(width, binpnt, signed)
-            if not in_sampling_domain(out[0], inputs=[(value, out[0])]):
+            if not in_sampling_domain(out, inputs=[(value, out)]):
                 continue
             return (f"fi({value!r}, {width},{binpnt},{signed}, {modes})",
-                    lambda: exact.fi(value, out[0], **modes),
-                    lambda: fxp.fi(value, out[1], **modes))
+                    lambda: exact.fi(value, out, **modes),
+                    lambda: Fxpmath.fi(value, out, **modes))
         left_fmt, left, left_text = sampler.operand()
         if kind == "quantize":
-            if not in_sampling_domain(left_fmt, out[0], requantized=[(left_fmt, out[0])]):
+            if not in_sampling_domain(left_fmt, out, requantized=[(left_fmt, out)]):
                 continue
             return (f"quantize({left_text} -> {width},{binpnt},{signed}, {modes})",
-                    lambda: exact.quantize(left[0](), out[0], **modes),
-                    lambda: fxp.quantize(left[1](), out[1], **modes))
+                    lambda: exact.quantize(left[0](), out, **modes),
+                    lambda: left[1]().quantize(out, **modes))
         right_fmt, right, right_text = sampler.operand()
         if kind in ("add", "sub", "mul"):
             operator = {"add": "__add__", "sub": "__sub__", "mul": "__mul__"}[kind]
             grown = getattr(left[0](), operator)(right[0]())
-            if not in_sampling_domain(left_fmt, right_fmt, grown.fmt, out[0],
-                             requantized=[(grown.fmt, out[0])]):
+            if not in_sampling_domain(left_fmt, right_fmt, grown.fmt, out,
+                                      requantized=[(grown.fmt, out)]):
                 continue
-            exact_op, fxp_op = getattr(exact, kind), getattr(fxp, kind)
+            exact_op, fxp_op = getattr(exact, kind), getattr(Fxpmath, kind)
             return (f"{kind}({left_text}, {right_text} -> {width},{binpnt},{signed}, {modes})",
-                    lambda: exact_op(left[0](), right[0](), out[0], **modes),
-                    lambda: fxp_op(left[1](), right[1](), out[1], **modes))
+                    lambda: exact_op(left[0](), right[0](), out, **modes),
+                    lambda: fxp_op(left[1](), right[1](), out, **modes))
         addend_fmt, addend, addend_text = sampler.operand()
         subtract = sampler.rng.random() < 0.5
         product = left[0]() * right[0]()
         total = product - addend[0]() if subtract else product + addend[0]()
-        if not in_sampling_domain(left_fmt, right_fmt, product.fmt, addend_fmt, total.fmt, out[0],
-                         requantized=[(total.fmt, out[0])]):
+        if not in_sampling_domain(left_fmt, right_fmt, product.fmt, addend_fmt, total.fmt, out,
+                                  requantized=[(total.fmt, out)]):
             continue
         return (f"mult_add({left_text}, {right_text}, {addend_text}, subtract={subtract} -> "
                 f"{width},{binpnt},{signed}, {modes})",
-                lambda: exact.mult_add(left[0](), right[0](), addend[0](), out[0],
+                lambda: exact.mult_add(left[0](), right[0](), addend[0](), out,
                                        subtract=subtract, **modes),
-                lambda: fxp.mult_add(left[1](), right[1](), addend[1](), out[1],
-                                     subtract=subtract, **modes))
+                lambda: left[1]().mult_add(right[1](), addend[1](), out,
+                                           subtract=subtract, **modes))
 
 
 def outcome(call) -> str:
@@ -256,18 +317,18 @@ class FxpmathCrossCheckTest(unittest.TestCase):
     def test_pinned_54_4_boundary(self) -> None:
         # fxpmath reads the 54-bit raw value through a float64 and loses it
         # entirely; the exact model keeps it, and narrows it exactly.
-        source, target = both_formats(54, 4, False), both_formats(54, 2, False)
+        source, target = FiFormat(54, 4, False), FiFormat(54, 2, False)
         ones = "1" * 54
-        self.pinned((source[0], target[0]), 4503599627370495, 0,
-                    exact.quantize(exact.bits(ones, source[0]), target[0]),
-                    quietly(lambda: fxp.quantize(fxp.bits(ones, source[1]), target[1])))
+        self.pinned((source, target), 4503599627370495, 0,
+                    exact.quantize(exact.bits(ones, source), target),
+                    quietly(lambda: Fxpmath.bits_of(ones, source).quantize(target)))
 
     def q1_31_pair(self, a: int, b: int, rounding: str, exact_raw: int, fxpmath_raw: int) -> None:
-        q = both_formats(32, 31, True)
-        ours = exact.mul(exact.raw(a, q[0]), exact.raw(b, q[0]), q[0], rounding=rounding)
-        theirs = quietly(lambda: fxp.mul(fxp.raw(a, q[1]), fxp.raw(b, q[1]), q[1], rounding=rounding))
-        grown = exact.raw(a, q[0]) * exact.raw(b, q[0])
-        self.pinned((q[0], grown.fmt, q[0]), exact_raw, fxpmath_raw, ours, theirs)
+        q = FiFormat(32, 31, True)
+        ours = exact.mul(exact.raw(a, q), exact.raw(b, q), q, rounding=rounding)
+        theirs = quietly(lambda: Fxpmath.raw(a, q).mul(Fxpmath.raw(b, q), q, rounding=rounding))
+        grown = exact.raw(a, q) * exact.raw(b, q)
+        self.pinned((q, grown.fmt, q), exact_raw, fxpmath_raw, ours, theirs)
 
     def test_pinned_q1_31_trunc_pair(self) -> None:
         self.q1_31_pair(1501030296, 226166666, "trunc", 158084098, 158084099)
@@ -276,36 +337,35 @@ class FxpmathCrossCheckTest(unittest.TestCase):
         self.q1_31_pair(1073754169, 2122434021, "round", 1061229211, 1061229212)
 
     def test_pinned_signed_one_bit(self) -> None:
-        one_bit = both_formats(1, 0, True)
-        self.assertFalse(in_sampling_domain(one_bit[0]),
+        one_bit = FiFormat(1, 0, True)
+        self.assertFalse(in_sampling_domain(one_bit),
                          "this pinned disagreement lies inside the sampling domain")
-        self.assertEqual(exact.bits("1", one_bit[0]).raw_signed, -1)
+        self.assertEqual(exact.bits("1", one_bit).raw_signed, -1)
         with self.assertRaisesRegex(TypeError, "exceptions must derive from BaseException"):
-            quietly(lambda: fxp.bits("1", one_bit[1]))
+            quietly(lambda: Fxpmath.bits_of("1", one_bit))
 
     def test_pinned_large_binary_point(self) -> None:
-        inside, inside_legacy = both_formats(8, 1023, False)
-        outside, outside_legacy = both_formats(8, 1024, False)
+        inside, outside = FiFormat(8, 1023, False), FiFormat(8, 1024, False)
         self.assertTrue(in_sampling_domain(inside))
         self.assertEqual(exact.raw(1, inside).raw_signed, 1)
-        self.assertEqual(quietly(lambda: fxp.raw(1, inside_legacy)).raw_signed, 1)
+        self.assertEqual(quietly(lambda: Fxpmath.raw(1, inside)).raw_signed, 1)
         self.assertFalse(in_sampling_domain(outside),
                          "this pinned disagreement lies inside the sampling domain")
         self.assertEqual(exact.raw(1, outside).raw_signed, 1)
         with self.assertRaises(OverflowError):
-            quietly(lambda: fxp.raw(1, outside_legacy))
+            quietly(lambda: Fxpmath.raw(1, outside))
 
     def test_pinned_float_just_above_minus_half(self) -> None:
         # Not a value of the format, so outside the sampling domain. fxpmath
         # rounds it through float arithmetic as if it were the tie -0.5.
         value = math.nextafter(-0.5, 0.0)
-        fmt, legacy = both_formats(8, 0, True)
+        fmt = FiFormat(8, 0, True)
         self.assertFalse(in_sampling_domain(fmt, inputs=[(value, fmt)]),
                          "this pinned disagreement lies inside the sampling domain")
         for rounding in ("nearest_neginf", "nearest_away"):
             with self.subTest(rounding=rounding):
                 self.assertEqual(exact.fi(value, fmt, rounding=rounding).raw_signed, 0)
-                self.assertEqual(quietly(lambda: fxp.fi(value, legacy, rounding=rounding)).raw_signed, -1)
+                self.assertEqual(quietly(lambda: Fxpmath.fi(value, fmt, rounding=rounding)).raw_signed, -1)
 
     def test_pinned_numpy_uint64_at_binary_point_63(self) -> None:
         # A NumPy input, and an integer input above INT_INPUT_BINPNT: fxpmath
@@ -313,25 +373,25 @@ class FxpmathCrossCheckTest(unittest.TestCase):
         import numpy
 
         value = numpy.uint64(0)
-        fmt, legacy = both_formats(8, 63, False)
+        fmt = FiFormat(8, 63, False)
         self.assertFalse(in_sampling_domain(fmt, inputs=[(value, fmt)]),
                          "this pinned disagreement lies inside the sampling domain")
         self.assertEqual(exact.fi(value, fmt).raw_signed, 0)
         with self.assertRaises(OverflowError):
-            quietly(lambda: fxp.fi(value, legacy))
+            quietly(lambda: Fxpmath.fi(value, fmt))
 
     def test_pinned_underscore_between_binary_digits(self) -> None:
-        # A string literal, outside the sampling domain. 0.1.0 counts the
+        # A string literal, outside the sampling domain. fxpmath counts the
         # underscore as a digit, which sign extension copies.
-        fmt, legacy = both_formats(8, 0, True)
+        fmt = FiFormat(8, 0, True)
         self.assertFalse(in_sampling_domain(fmt, inputs=[("0b1_0", fmt)]),
                          "this pinned disagreement lies inside the sampling domain")
         self.assertEqual(exact.fi("0b1_0", fmt).raw_signed, -2)
-        self.assertEqual(quietly(lambda: fxp.fi("0b1_0", legacy)).raw_signed, -66)
+        self.assertEqual(quietly(lambda: Fxpmath.fi("0b1_0", fmt)).raw_signed, -66)
 
     def test_fxp_objects_are_rejected(self) -> None:
-        value = fxp.Fxp(1)
-        fmt = exact.FiFormat(8, 0)
+        value = Fxp(1)
+        fmt = FiFormat(8, 0)
         for constructor in (exact.fi, exact.raw, exact.bits):
             with self.subTest(constructor=constructor), self.assertRaises(ValueError):
                 constructor(value, fmt)

@@ -40,6 +40,7 @@ The regression checks:
 | Pipeline behavior | declared latencies and clock-enable hold/resume |
 | Delay line behavior | zero, one-cycle, and multi-cycle delays |
 | Python model | exact; agrees with both references of the vector generator on every committed RTL vector, and with `fxpmath` on a seeded sample drawn from the cross-check's sampling domain |
+| JavaScript port | exact; gives the Python model's result on every golden vector, narrow, wide and on the literal grammar |
 | Generic domains | every legal value of every discrete-domain generic is accepted, and every out-of-domain value is rejected with a diagnostic naming the generic |
 
 ## Generic Domains
@@ -137,7 +138,15 @@ the same values. M13's judge accepts a Python model that maps `trunc_zero` to
 the same test with the same assertion. Hand-editing a committed golden vector is
 deliberate tampering, outside the scope stated above. It is caught by the
 provenance check, `python scripts/gen_js_golden_vectors.py --check`, which
-regenerates the vectors and compares them byte for byte, not by M14's judge.
+regenerates the vectors and compares them byte for byte.
+
+**Exact failures of the JavaScript port's mutations.** M14, B1 and B2 must make
+the golden replay fail on exactly the vectors their fault reaches. The harness
+finds those by applying the same fault to the exact Python model in memory and
+replaying the generator's vectors: the ones whose result changes must fail, and
+no other may. The committed vector file is not consulted, so a vector that fails
+for another reason, a corrupted expectation included, is rejected. The replay
+lists every failing vector, with no limit, so that none is hidden.
 
 ## Reference Model
 
@@ -153,9 +162,8 @@ tests compare it with two other implementations:
   arithmetic its own way, in growing formats, where the generator composes it
   the RTL's way; a test checks that neither imports the other.
 - **fxpmath.** `model/tests/test_fxpmath_crosscheck.py` compares the model
-  with the 0.1.0 model, which wrapped `fxpmath==0.4.10` and is kept as
-  `scripts/fxpmath_reference.py`, on operations drawn from the cross-check's
-  sampling domain. The sampling domain is a deliberately conservative subset
+  with `fxpmath==0.4.10`, driven as the 0.1.0 model drove it, on operations
+  drawn from the cross-check's sampling domain. The sampling domain is a deliberately conservative subset
   of the operations on which fxpmath agrees with exact arithmetic; it does
   not characterise where fxpmath is exact, and an operation outside it may
   well agree. It is:
@@ -205,9 +213,11 @@ storing it, and fxpmath loses that value, under wrap and under saturate alike.
 `--without-fxpmath` it runs every module but the cross-check and says that the
 cross-check did not run; CI never passes that flag.
 
-The JavaScript port in `js/` still reproduces the 0.1.0 model's float64
-pipeline, so its golden vectors come from `scripts/fxpmath_reference.py`, not
-from the exact model, until the port moves to exact arithmetic.
+The JavaScript port in `js/` computes exactly as well, and its golden vectors
+come from this model: `js/test/golden.test.mjs` requires the port to give the
+model's result, or an error of the matching category, on every vector of
+`js/golden_vectors.json`. `js/README.md` lists the inputs the model accepts that
+JavaScript cannot express, and the few places where the two differ on purpose.
 
 **Limits of the deprecated-name rule.** The hygiene check requires every
 Markdown line, and every comment line in `src/`, that names

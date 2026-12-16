@@ -2,27 +2,25 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 LogiMentor
 
-"""Generate the JS golden-vector file from the fxpmath-based 0.1.0 model.
+"""Generate the JS golden-vector file from the exact Python model.
 
-The JavaScript port reproduces the 0.1.0 Python model, a wrapper over
-fxpmath==0.4.10 kept as scripts/fxpmath_reference.py, including the points
-where its float64 pipeline is lossy. That model is the source of truth for the
-port until the port moves to exact arithmetic; model/lm_math_fi_model, the
-exact reference, differs from it wherever fxpmath is not exact. This script
-exercises the 0.1.0 model across the full mode/format/value cross product and
-emits a JSON file that the Node test runner replays to confirm the JS port
-reproduces every result bit-for-bit.
+model/lm_math_fi_model, the exact reference model, is the source of truth for the
+JavaScript port in js/. This script exercises it across the full mode/format/value
+cross product, and on the values float64 arithmetic gets wrong, and emits a JSON
+file that the Node test runner replays to confirm the JS port reproduces every
+result bit-for-bit.
 
 Each vector records a replayable operation plus the model's exact outputs
-(bits, raw_signed, raw_unsigned, hex, float). raw_signed / raw_unsigned are
-emitted as decimal strings so values wider than 53 bits survive JSON.
+(bits, raw_signed, raw_unsigned, hex, float), or the category of the error the
+model raises. raw_signed / raw_unsigned are emitted as decimal strings so values
+wider than 53 bits survive JSON.
 
-The output is a pure function of this generator and the installed fxpmath version:
-it embeds no git commit, timestamp, or other volatile field, so it is byte-for-byte
-reproducible (and safe to sha256-pin downstream). The only provenance recorded is
-the deterministic top-level `fxpmath_version` (asserted to equal 0.4.10) alongside
-`count` and the vector array. The file is written and `--check`ed as raw UTF-8
-bytes with LF line endings so no platform newline translation can occur.
+The output is a pure function of this generator and the model: it embeds no git
+commit, timestamp, or other volatile field, so it is byte-for-byte reproducible
+(and safe to sha256-pin downstream). The top-level `reference` field names the
+model the vectors come from. Nothing outside the standard library is needed. The
+file is written and `--check`ed as raw UTF-8 bytes with LF line endings so no
+platform newline translation can occur.
 """
 
 from __future__ import annotations
@@ -31,16 +29,18 @@ import json
 import math
 import pathlib
 import sys
-from importlib import metadata
 
 sys.dont_write_bytecode = True
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT_PATH = ROOT / "js" / "golden_vectors.json"
 
-sys.path.insert(0, str(ROOT / "scripts"))
+SCHEMA = "lm_math_fi.golden.v2"
+REFERENCE = "model/lm_math_fi_model"
 
-from fxpmath_reference import (  # noqa: E402
+sys.path.insert(0, str(ROOT / "model"))
+
+from lm_math_fi_model import (  # noqa: E402
     FiFormat,
     ROUNDING_MAP,
     bits as m_bits,
@@ -173,30 +173,25 @@ def run_op(entry):
 # --- vector construction -----------------------------------------------------
 
 def _error_category(exc):
-    """Map a Python/fxpmath exception to a stable, language-neutral category.
+    """The JS error category for an exception of the model.
 
-    Derived from the exception TYPE actually raised (never assigned per case), so
-    the labelling stays "match-fxpmath": every category comes from running fxpmath.
-    Across the full vector set only two types occur:
-      - OverflowError -> "domain_error": a value left the representable / 64-bit
-        range during quantize/store (numpy's integer cast overflows).
-      - ValueError    -> "parse_error": fxpmath rejected the literal/format while
-        parsing the input string or value.
-    Any other type maps to "error" (none occur today); the JS library produces the
-    same two categories for the same inputs, so the harness can match on category.
+    Derived from the exception type, never assigned per case: ValueError, a string
+    the model cannot read, is "parse_error", and OverflowError, a non-finite input,
+    is "domain_error". The vectors hold non-finite strings only, since JSON cannot
+    carry a non-finite number; js/test/golden.test.mjs tests those directly. Any
+    other exception is a fault in this generator or in the model.
     """
-    if isinstance(exc, OverflowError):
-        return "domain_error"
-    if isinstance(exc, ValueError):
+    if type(exc) is ValueError:
         return "parse_error"
-    return "error"
+    if type(exc) is OverflowError:
+        return "domain_error"
+    raise AssertionError(f"the model raised {type(exc).__name__}, which no vector may") from exc
 
 
 class Builder:
     def __init__(self):
         self.entries = []
         self._id = 0
-        self.skipped = []
 
     def add(self, op, spec, note=""):
         value = run_op({"op": op, "spec": spec})
@@ -209,19 +204,6 @@ class Builder:
             "expect": expect_of(value),
         })
         return value
-
-    def try_add(self, op, spec, note=""):
-        """Add a vector, but skip (and record) cases fxpmath itself cannot compute.
-
-        Used only for extreme high-width probes: fxpmath raises (e.g. OverflowError)
-        for some >64-bit results, which marks the edge of its supported domain. We
-        record these so coverage limits are never silent.
-        """
-        try:
-            return self.add(op, spec, note=note)
-        except Exception as exc:  # noqa: BLE001 - intentional domain probe
-            self.skipped.append((op, note, type(exc).__name__, str(exc)))
-            return None
 
     def _record_error(self, op, spec, note, exc):
         self._id += 1
@@ -237,23 +219,14 @@ class Builder:
         })
 
     def add_auto(self, op, spec, note=""):
-        """Add a vector recording either the model's value or, if the model raises,
-        an expected-error vector. The JS port must reproduce the same outcome
-        (value bit-for-bit, or a thrown exception)."""
+        """Add a vector recording either the model's value or, if the model rejects
+        the input, an expected-error vector. The JS port must reproduce the same
+        outcome (value bit-for-bit, or a thrown error of the same category)."""
         try:
-            value = run_op({"op": op, "spec": spec})
-        except Exception as exc:  # noqa: BLE001 - faithfully record fxpmath raising
+            return self.add(op, spec, note=note)
+        except ValueError as exc:
             self._record_error(op, spec, note, exc)
             return None
-        self._id += 1
-        self.entries.append({
-            "id": self._id,
-            "op": op,
-            "note": note,
-            "spec": spec,
-            "expect": expect_of(value),
-        })
-        return value
 
     def add_error(self, op, spec, note=""):
         """Add an expected-error vector, asserting the model actually raises."""
@@ -382,7 +355,7 @@ def build_vectors():
             # bit input, integer (binpnt 0): exact at any width
             ones = "1" * w
             b.add("bits", ctor_bits(ones, w, 0, signed), note=f"bit int w={w} signed={signed}")
-            # bit input, fractional (binpnt 4): float64-lossy above 2**53
+            # bit input, fractional (binpnt 4)
             b.add("bits", ctor_bits(ones, w, 4, signed), note=f"bit frac w={w} signed={signed}")
             # raw input across the boundary, integer and fractional
             probe_raws = [(1 << (w - 1)), (1 << (w - 1)) - 1, (1 << (w - 1)) + 1,
@@ -400,7 +373,7 @@ def build_vectors():
             b.add("fi", ctor_fi(vint((1 << (w - 2)) + 1), w, 4, signed, rounding="trunc_bits", overflow="wrap"),
                   note=f"fi bigint frac w={w}")
 
-    # ---- 5b. high-width arithmetic (exact in fxpmath via object/int) ---------
+    # ---- 5b. high-width arithmetic -------------------------------------------
     #          products and sums that exceed 53/64 bits, with narrowing requant.
     hw_pairs = [
         ((40, 0, True), (40, 0, True), (1 << 31) + 1, (1 << 31) - 1),
@@ -412,55 +385,44 @@ def build_vectors():
     for (lf, rf, lv, rv) in hw_pairs:
         left = ctor_raw(lv, *lf)
         right = ctor_raw(rv, *rf)
-        # add_auto records the value when fxpmath computes one, or an expected-error
-        # vector when it raises (e.g. narrowing a >64-bit product to a sub-64-bit
-        # width, which the JS port must also raise on).
-        b.add_auto("mul", {"left": left, "right": right,
-                           "fmt": fmt_spec(lf[0] + rf[0], lf[1] + rf[1], lf[2] or rf[2]),
-                           "rounding": "trunc_bits", "overflow": "wrap"}, note="hw mul full")
-        b.add_auto("mul", {"left": left, "right": right,
-                           "fmt": fmt_spec(32, max(lf[1], rf[1]), lf[2] or rf[2]),
-                           "rounding": "round", "overflow": "wrap"}, note="hw mul narrow round")
+        b.add("mul", {"left": left, "right": right,
+                      "fmt": fmt_spec(lf[0] + rf[0], lf[1] + rf[1], lf[2] or rf[2]),
+                      "rounding": "trunc_bits", "overflow": "wrap"}, note="hw mul full")
+        b.add("mul", {"left": left, "right": right,
+                      "fmt": fmt_spec(32, max(lf[1], rf[1]), lf[2] or rf[2]),
+                      "rounding": "round", "overflow": "wrap"}, note="hw mul narrow round")
         for op in ("add", "sub"):
-            b.add_auto(op, {"left": left, "right": right,
-                            "fmt": fmt_spec(max(lf[0], rf[0]) + 2, max(lf[1], rf[1]), lf[2] or rf[2]),
-                            "rounding": "trunc_bits", "overflow": "wrap"}, note=f"hw {op}")
+            b.add(op, {"left": left, "right": right,
+                       "fmt": fmt_spec(max(lf[0], rf[0]) + 2, max(lf[1], rf[1]), lf[2] or rf[2]),
+                       "rounding": "trunc_bits", "overflow": "wrap"}, note=f"hw {op}")
 
-    # ---- 5c. high-width out-of-domain: products narrowed to a sub-64-bit format.
-    #          fxpmath raises OverflowError here; the JS port must too. Includes the
-    #          three review cases. Saturate clips instead of raising (a value).
-    overflow_error_cases = [
-        # (op, left, right, out_fmt) expected to RAISE
+    # ---- 5c. results beyond 64 bits narrowed to a sub-64-bit format: values
+    #          under wrap and saturate alike.
+    narrowed_products = [
         ("mul", ctor_raw((1 << 59) - 1, 60, 0, True), ctor_raw((1 << 59) - 1, 60, 0, True), fmt_spec(32, 0, True)),
         ("mul", ctor_raw(1 << 62, 64, 0, True), ctor_raw(1 << 62, 64, 0, True), fmt_spec(32, 0, True)),
         ("mul", ctor_raw(1 << 39, 40, 0, False), ctor_raw(1 << 39, 40, 0, False), fmt_spec(32, 0, False)),
     ]
-    for (op, left, right, out_fmt) in overflow_error_cases:
-        b.add_error(op, {"left": left, "right": right, "fmt": out_fmt,
-                         "rounding": "trunc_bits", "overflow": "wrap"},
-                    note=f"out-of-domain {op} narrow to {out_fmt[0]}-bit wrap")
-        # the same narrowing with saturate clips to the bound instead of raising
-        b.add_auto(op, {"left": left, "right": right, "fmt": out_fmt,
-                        "rounding": "trunc_bits", "overflow": "saturate"},
-                   note=f"narrow to {out_fmt[0]}-bit saturate (clips, no raise)")
+    for (op, left, right, out_fmt) in narrowed_products:
+        for ovf in OVERFLOWS:
+            b.add(op, {"left": left, "right": right, "fmt": out_fmt,
+                       "rounding": "trunc_bits", "overflow": ovf},
+                  note=f"beyond 64 bits: {op} narrow to {out_fmt[0]}-bit {ovf}")
 
-    # direct out-of-range integer inputs: fi(bigint) above uint64 / below int64 min
-    # raises under wrap at width < 64, but not at width >= 64, nor under saturate.
+    # integer inputs beyond 64 bits, and one whose scaled value is
     for signed in (True, False):
-        b.add_error("fi", ctor_fi(vint(1 << 64), 32, 0, signed, overflow="wrap"),
-                    note=f"fi int 2**64 ->32 wrap signed={signed}")
-        b.add_error("fi", ctor_fi(vint(-(1 << 63) - 1), 32, 0, signed, overflow="wrap"),
-                    note=f"fi int -(2**63)-1 ->32 wrap signed={signed}")
-        b.add_auto("fi", ctor_fi(vint(1 << 64), 64, 0, signed, overflow="wrap"),
-                   note=f"fi int 2**64 ->64 wrap (width>=64, no raise) signed={signed}")
-        b.add_auto("fi", ctor_fi(vint(1 << 64), 32, 0, signed, overflow="saturate"),
-                   note=f"fi int 2**64 ->32 saturate (clips) signed={signed}")
-    # the critical "check is on the pre-shift integer" case: fi((2**60)+1, (32,4))
-    # has a shifted candidate >2**64 yet must NOT raise (fxpmath's int64 multiply
-    # wraps silently). Recorded as a value.
+        b.add("fi", ctor_fi(vint(1 << 64), 32, 0, signed, overflow="wrap"),
+              note=f"fi int 2**64 ->32 wrap signed={signed}")
+        b.add("fi", ctor_fi(vint(-(1 << 63) - 1), 32, 0, signed, overflow="wrap"),
+              note=f"fi int -(2**63)-1 ->32 wrap signed={signed}")
+        b.add("fi", ctor_fi(vint(1 << 64), 64, 0, signed, overflow="wrap"),
+              note=f"fi int 2**64 ->64 wrap signed={signed}")
+        b.add("fi", ctor_fi(vint(1 << 64), 32, 0, signed, overflow="saturate"),
+              note=f"fi int 2**64 ->32 saturate signed={signed}")
     for signed in (True, False):
-        b.add_auto("fi", ctor_fi(vint((1 << 60) + 1), 32, 4, signed, overflow="wrap"),
-                   note=f"fi int (2**60)+1 ->(32,4) wrap (pre-shift in range) signed={signed}")
+        for ovf in OVERFLOWS:
+            b.add("fi", ctor_fi(vint((1 << 60) + 1), 32, 4, signed, overflow=ovf),
+                  note=f"fi int (2**60)+1 ->(32,4) {ovf} signed={signed}")
 
     # ---- 6. negative zero in several forms ----------------------------------
     for signed in (True, False):
@@ -471,7 +433,7 @@ def build_vectors():
           note="quantize -0.0")
 
     # ---- 7. string-input vectors (fi with binary/hex/decimal literals) -------
-    #         Exercises fxpmath's str2num rules: short signed literals are
+    #         Exercises the literal grammar: short signed literals are
     #         sign-extended (binary) or zero-padded (hex), over-wide literals
     #         raise, and a binary point is honored. add_auto records a value or an
     #         expected-error per the model.
@@ -498,7 +460,7 @@ def build_vectors():
         for lit in decimal_literals:
             b.add_auto("fi", ctor_fi(vstr(lit), *fmt), note=f"str dec {lit} fmt={fmt}")
 
-    # The exact FIX-1 review cases, asserted explicitly.
+    # A sign-extended, an over-wide and a fractional literal, asserted explicitly.
     b.add("fi", ctor_fi(vstr("0b1"), 4, 0, True), note="review: fi 0b1 (4,0,s) == -1")
     b.add_error("fi", ctor_fi(vstr("0b10000"), 4, 0, False), note="review: fi 0b10000 (4,0,u) raises")
     b.add("fi", ctor_fi(vstr("0b1.1"), 4, 2, False), note="review: fi 0b1.1 (4,2,u) == 1.5")
@@ -517,16 +479,19 @@ def build_vectors():
             b.add_error("fi", ctor_fi(vstr(lit), 8, 4, signed),
                         note=f"uppercase prefix frac {lit} ->(8,4) signed={signed}")
 
-    # Underscore digit separators (Python int(x, base) consumes them; the
-    # underscore counts toward length, so 0b1_0 sign-extends to width 4 -> -6).
-    b.add("fi", ctor_fi(vstr("0b1_0"), 4, 0, True), note="underscore 0b1_0 (4,0,s) == -6")
+    # Underscore digit separators. An underscore is not a digit, so it takes up no
+    # bit of the width and sign extension does not copy it: 0b1_0 is -2.
+    b.add("fi", ctor_fi(vstr("0b1_0"), 4, 0, True), note="underscore 0b1_0 (4,0,s) == -2")
     b.add("fi", ctor_fi(vstr("0b1_0"), 4, 0, False), note="underscore 0b1_0 (4,0,u) == 2")
     b.add("fi", ctor_fi(vstr("0x1_F"), 8, 0, True), note="underscore 0x1_F (8,0,s) == 31")
     b.add("fi", ctor_fi(vstr("0x1_F"), 8, 0, False), note="underscore 0x1_F (8,0,u) == 31")
     underscore_literals = [
         "0b1_0", "0b10_1", "0b1_0_1", "0b1_011", "0x1_F", "0xF_F", "0xA_B", "0x1_a",
-        "0b1_0.0_1", "0x1_F.8",  # underscore + point: per fxpmath length / hex rules
-        "0b_10", "0b10_", "0b1__0", "0x_1F", "0x1F_", "0x1__F",  # invalid underscores
+        "0b1_0.0_1", "0x1_F.8",  # underscore + point
+        "0b_10", "b_10", "0b_1.1",  # one underscore after the binary prefix
+        "0b1111_1111", "0b0111_1111", "0b1111_1111_1", "0x7_F", "0hF_F",  # at and over the width
+        "0b10_", "0b1__0", "0b__10", "0b_", "0b1_.0", "0b1._0", "0b-_1",  # invalid underscores
+        "0x_1F", "0h_1F", "0x1F_", "0x1__F",
     ]
     for signed in (True, False):
         for lit in underscore_literals:
@@ -535,38 +500,202 @@ def build_vectors():
             b.add_auto("fi", ctor_fi(vstr(lit), 8, 4, signed),
                        note=f"underscore {lit} ->(8,4) signed={signed}")
 
-    # Hex literals with a binary point: fxpmath rejects all of them (int(hexbody,16)
-    # chokes on '.'), at any binpnt. No valid case exists; recorded as it behaves.
+    # Hex literals with a binary point: all rejected, at any binpnt.
     for signed in (True, False):
         for lit in ["0x1.8", "0xF.8", "0x1F.8", "0x0.4", "0xA.C", "0x.8"]:
-            b.add_auto("fi", ctor_fi(vstr(lit), 8, 4, signed),
-                       note=f"hex point {lit} ->(8,4) signed={signed}")
-            b.add_auto("fi", ctor_fi(vstr(lit), 8, 0, signed),
-                       note=f"hex point {lit} ->(8,0) signed={signed}")
+            b.add_error("fi", ctor_fi(vstr(lit), 8, 4, signed),
+                        note=f"hex point {lit} ->(8,4) signed={signed}")
+            b.add_error("fi", ctor_fi(vstr(lit), 8, 0, signed),
+                        note=f"hex point {lit} ->(8,0) signed={signed}")
 
-    # High-width out-of-domain for add, sub, mult_add (only mul and direct-int were
-    # pinned before). Wide operands whose result leaves the 64-bit range, narrowed to
-    # a sub-64-bit format, raise under wrap; saturate clips instead.
+    # add, sub and mult_add results beyond 64 bits, narrowed to 32 bits.
     a70 = ctor_raw(1 << 68, 70, 0, True)
-    b.add_error("add", {"left": a70, "right": a70, "fmt": fmt_spec(32, 0, True), "overflow": "wrap"},
-                note="out-of-domain add narrow to 32-bit wrap")
-    b.add_auto("add", {"left": a70, "right": a70, "fmt": fmt_spec(32, 0, True), "overflow": "saturate"},
-               note="out-of-domain add narrow to 32-bit saturate (clips)")
-    b.add_error("sub", {"left": a70, "right": ctor_raw(-(1 << 68), 70, 0, True),
-                        "fmt": fmt_spec(32, 0, True), "overflow": "wrap"},
-                note="out-of-domain sub narrow to 32-bit wrap")
+    a70_odd = ctor_raw((1 << 68) + 5, 70, 0, True)
     ma = ctor_raw(1 << 40, 60, 0, True)
-    b.add_error("mult_add", {"left": ma, "right": ma, "addend": ctor_raw(7, 80, 0, True),
-                             "fmt": fmt_spec(32, 0, True), "overflow": "wrap"},
-                note="out-of-domain mult_add narrow to 32-bit wrap")
-    b.add_auto("mult_add", {"left": ma, "right": ma, "addend": ctor_raw(7, 80, 0, True),
-                            "fmt": fmt_spec(32, 0, True), "overflow": "saturate"},
-               note="out-of-domain mult_add narrow to 32-bit saturate (clips)")
+    for ovf in OVERFLOWS:
+        b.add("add", {"left": a70, "right": a70_odd, "fmt": fmt_spec(32, 0, True), "overflow": ovf},
+              note=f"beyond 64 bits: add narrow to 32-bit {ovf}")
+        b.add("sub", {"left": a70_odd, "right": ctor_raw(-(1 << 68), 70, 0, True),
+                      "fmt": fmt_spec(32, 0, True), "overflow": ovf},
+              note=f"beyond 64 bits: sub narrow to 32-bit {ovf}")
+        b.add("mult_add", {"left": ma, "right": ma, "addend": ctor_raw(7, 80, 0, True),
+                           "fmt": fmt_spec(32, 0, True), "overflow": ovf},
+              note=f"beyond 64 bits: mult_add narrow to 32-bit {ovf}")
 
     # ---- 8. every case already asserted in test_lm_math_fi_model.py ---------
     add_unittest_cases(b)
 
+    # ---- 9. values that float64 arithmetic gets wrong -----------------------
+    add_exact_narrowing_cases(b)
+    add_exact_input_cases(b)
+
+    # ---- 10. the rest of the literal grammar --------------------------------
+    add_literal_grammar_cases(b)
+
     return b
+
+
+def add_exact_narrowing_cases(b):
+    """Requantizations that drop fractional bits from a raw value above 2**53."""
+    q31 = (32, 31, True)
+
+    # The two Q1.31 pairs whose float64 product is one LSB off, in every mode.
+    pairs = [(1501030296, 226166666), (1073754169, 2122434021)]
+    for rnd in ALL_ROUNDINGS:
+        for left, right in pairs:
+            b.add("mul", {"left": ctor_raw(left, *q31), "right": ctor_raw(right, *q31),
+                          "fmt": fmt_spec(*q31), "rounding": rnd, "overflow": "saturate"},
+                  note=f"q1.31 pair {left}*{right} {rnd}")
+
+    # 54/4 -> 54/2: one bit more than a double's significand.
+    for signed in (False, True):
+        sources = [(1 << 54) - 1, (1 << 54) - 2, (1 << 53) + 1, (1 << 53) + 2, (1 << 53) - 1]
+        for value in sources:
+            for rnd in ("trunc", "trunc_zero", "ceil", "round", "round_away"):
+                b.add("quantize", {"source": ctor_raw(value, 54, 4, signed),
+                                   "fmt": fmt_spec(54, 2, signed), "rounding": rnd, "overflow": "wrap"},
+                      note=f"54/4 -> 54/2 raw={value} signed={signed} {rnd}")
+
+    # Wide products, kept in full and narrowed. The first two lie one unit in
+    # their last place below an integer at the output.
+    wide = [
+        ((48, 40, True), (48, 40, True), (1 << 46) + 1, (1 << 46) - 1, (24, 20)),
+        ((64, 62, True), (64, 62, True), (1 << 62) + 1, (1 << 62) - 1, (64, 62)),
+        ((64, 62, True), (64, 62, True), -(1 << 62) - 1, (1 << 61) - 1, (32, 30)),
+        ((64, 32, False), (64, 32, False), (1 << 64) - 1, (1 << 64) - 1, (64, 32)),
+        ((100, 90, True), (80, 70, False), (1 << 98) + 1, (1 << 79) - 1, (96, 80)),
+    ]
+    for lf, rf, lv, rv, (out_w, out_bp) in wide:
+        signed = lf[2] or rf[2]
+        operands = {"left": ctor_raw(lv, *lf), "right": ctor_raw(rv, *rf)}
+        b.add("mul", {**operands, "fmt": fmt_spec(lf[0] + rf[0], lf[1] + rf[1], signed)},
+              note="wide product in full")
+        for rnd in ("trunc", "trunc_zero", "ceil", "round", "round_zero", "round_away"):
+            for ovf in OVERFLOWS:
+                b.add("mul", {**operands, "fmt": fmt_spec(out_w, out_bp, signed),
+                              "rounding": rnd, "overflow": ovf},
+                      note=f"wide product narrowed {rnd} {ovf}")
+
+    # mult_add with a sum above 53 bits. A Q1.31 product is a multiple of
+    # 2**-62, so the Q2.62 addend moves the sum on to and off a tie one unit
+    # at a time.
+    half = 1 << 30
+    left, right = pairs[1]
+    to_tie = half - (left * right) % (1 << 31)
+    for offset in (-1, 0, 1):
+        for sub_flag in (False, True):
+            addend = to_tie + offset
+            for rnd in ("trunc", "round", "round_away", "round_zero", "ceil"):
+                b.add("mult_add", {"left": ctor_raw(left, *q31), "right": ctor_raw(right, *q31),
+                                   "addend": ctor_raw(-addend if sub_flag else addend, 64, 62, True),
+                                   "fmt": fmt_spec(*q31), "subtract": sub_flag,
+                                   "rounding": rnd, "overflow": "saturate"},
+                      note=f"mult_add above 53 bits, tie{offset:+d} subtract={sub_flag} {rnd}")
+
+
+def add_exact_input_cases(b):
+    """Inputs whose exact value is not the double, or the float64 product, that
+    0.1.0 went through."""
+    # A decimal string is the exact rational number it spells. Each is paired
+    # with the same number as a float, which is the double nearest to it.
+    decimals = [
+        ("0.1", (64, 60, True), "round"),
+        ("0.50000000000000001", (8, 0, True), "round"),
+        ("0.99999999999999999", (8, 0, False), "floor"),
+    ]
+    for text, fmt, rnd in decimals:
+        b.add("fi", ctor_fi(vstr(text), *fmt, rounding=rnd), note=f"decimal string {text} exact {rnd}")
+        b.add("fi", ctor_fi(vfloat(float(text)), *fmt, rounding=rnd), note=f"float {text} as its double {rnd}")
+    for text in ("-0.1", "0.3", "-0.50000000000000001", "0.49999999999999999", "1.5", "-2.5",
+                 "123456789.123456789123456789", "9007199254740993", "9007199254740993.5"):
+        for rnd in ("trunc", "trunc_zero", "ceil", "round", "round_zero", "round_away"):
+            for fmt in ((8, 0, True), (64, 8, True), (80, 70, True)):
+                b.add("fi", ctor_fi(vstr(text), *fmt, rounding=rnd), note=f"decimal string {text} {rnd}")
+
+    # Forms of a decimal string, and its exponent. At binary point zero a string
+    # with no point goes to the integer parser, which takes no exponent.
+    for text in ("1e3", "1E3", "1.0e3", "1.e3", ".5e1", "+1.5e+1", "1_0.5", "1_0e0_1", "1e-3", "25e-1",
+                 "1e", "e1", ".", "1.2.3", "1__0.5", "_1.5", "1_.5", "1._5", "1e_1", "3/4", "", "+", "+-1.5"):
+        for fmt in ((16, 0, True), (16, 1, True)):
+            b.add_auto("fi", ctor_fi(vstr(text), *fmt), note=f"decimal form {text!r} fmt={fmt}")
+
+    # The exponent bound applies to the literal as written: the exponent less
+    # the digits after the point, with trailing zeros kept. A zero mantissa is
+    # zero at any exponent.
+    for text in ("7e1000000", "10e1000000", "5.0e1000001", "1e-1000000"):
+        b.add("fi", ctor_fi(vstr(text), 8, 2, True, rounding="ceil", overflow="saturate"),
+              note=f"decimal exponent {text} within the bound")
+    for text in ("1e1000001", "1e-1000001", "0.5e-1000000", "10e-1000001", "1.0e9223372036854775808"):
+        b.add_error("fi", ctor_fi(vstr(text), 8, 2, True, rounding="ceil", overflow="saturate"),
+                    note=f"decimal exponent {text} outside the bound")
+    for text in ("0.0e1000001", "-0.00E-9223372036854775808", "0e99999999999999999999"):
+        b.add("fi", ctor_fi(vstr(text), 8, 2, True), note=f"decimal zero {text}")
+
+    # Doubles next to a tie, at the ends of the range, and beyond 2**53 once
+    # scaled.
+    for value in (math.nextafter(0.5, 0.0), math.nextafter(0.5, 1.0),
+                  math.nextafter(-0.5, 0.0), math.nextafter(-0.5, -1.0),
+                  5e-324, -5e-324, 2.2250738585072014e-308, 1e300, -1.7976931348623157e308):
+        for rnd in ("trunc", "trunc_zero", "ceil", "round", "round_pos_inf", "round_neg_inf",
+                    "round_zero", "round_away"):
+            for ovf in OVERFLOWS:
+                b.add("fi", ctor_fi(vfloat(value), 8, 0, True, rounding=rnd, overflow=ovf),
+                      note=f"double {value!r} {rnd} {ovf}")
+        b.add("fi", ctor_fi(vfloat(value), 1200, 1100, True, rounding="round"),
+              note=f"double {value!r} at binary point 1100")
+
+    # Based literals and raw values above 2**53 with fractional bits.
+    for text in ("0b" + "1" * 54, "0b" + "1" * 50 + ".1111", "0x3" + "F" * 13, "0x20000000000001"):
+        for signed in (False, True):
+            b.add("fi", ctor_fi(vstr(text), 54, 4, signed), note=f"literal above 2**53 {text} signed={signed}")
+
+    # Signed one-bit values, and a binary point of 1024 and above.
+    for pattern in ("0", "1"):
+        for binpnt in (0, 1):
+            b.add("bits", ctor_bits(pattern, 1, binpnt, True), note="signed one-bit bits")
+            b.add("raw", ctor_raw(int(pattern), 1, binpnt, True), note="signed one-bit raw")
+            b.add("fi", ctor_fi(vstr("0b" + pattern), 1, binpnt, True), note="signed one-bit literal")
+    for binpnt in (1023, 1024, 1074, 1080):
+        for value in (1, 3, 255):
+            b.add("raw", ctor_raw(value, 8, binpnt, False), note=f"raw {value} at binary point {binpnt}")
+
+
+def add_literal_grammar_cases(b):
+    """Corners of the string grammar the JS port shares with the Python model."""
+    literals = [
+        # whitespace around a literal is removed before its prefix is looked for
+        " 0b1 ", "0b1\n", "\t0b101\r\n", "  0xF ", " 0hF", " b1", " 12 ", "\v1.5\f",
+        "\x1c1\x1f", " ", " 0b ",
+        # prefixes, signs and spaces inside a based literal
+        "b101", "1b", "0hF", "0b-1", "-b01", "0b+1", "0b1 0 1", "0x-f", "0x+f", "0x f", "0x\x1cf", "x1", "0b1-0",
+        "0b", "b", "0b-", "b-", "0x", "0b2", "0b12", "0b1b", "0b10b1", "0b1j", "0xG", "-0b1", "+0x1",
+        # several binary points: the first one counts
+        "0b1.0.1", "0b.1", "0b1.", "0b.",
+        # a character that is not ASCII, as a digit, on and beyond the basic
+        # multilingual plane; in or before a prefix; as a sign; as whitespace
+        "\u0661\u0662", "\u0661.\u0665", "0b1\u0660", "0x\u0661f", "\uff11\uff10", "\U0001d7d7",
+        "0b\u0661", "\u00b2", "0b1\U0001d7ce", "0b\U0001d7cf", "0x\U0001d7cff", "1.\U0001d7d3", "1.0e\U0001d7cf",
+        "\U0001d7ceb1", "\U0001d7cex1", "0\uff421", "\uff10b1", "\u22121", "\uff0b1", "0b\u22121",
+        "\u00a01", "1\u2003", "\x1c1\x85", "\ufeff1", "\u00a00b1", "0x\u00a0f", "inf\u00a0", "\uff49nf",
+        # words
+        "true", "None", "1,5", "0o7",
+    ]
+    for literal in literals:
+        for fmt in ((8, 0, True), (8, 0, False), (8, 3, True), (4, 0, True), (1, 0, True), (1, 0, False)):
+            b.add_auto("fi", ctor_fi(vstr(literal), *fmt), note=f"grammar {literal!r} fmt={fmt}")
+
+    # The first digit of a signed literal exactly as long as the width, which
+    # 0.1.0 did not look at, and whitespace right after it, which it rejected.
+    b.add_error("fi", ctor_fi(vstr("0b21"), 2, 0, True), note="first digit outside the radix")
+    b.add("fi", ctor_fi(vstr("0b1\t0"), 3, 0, True), note="whitespace after the first digit")
+
+    # Infinity and NaN, in any case and with either sign, and near misses, which
+    # are not literals at all.
+    non_finite = ["inf", "-inf", "+Inf", "INFINITY", "-Infinity", "nan", "+NaN", "-nAn", " inf\n"]
+    near_misses = ["infin", "+-inf", "- inf", "i_nf", "nan1"]
+    for literal in non_finite + near_misses:
+        for fmt in ((8, 0, True), (8, 3, False)):
+            b.add_error("fi", ctor_fi(vstr(literal), *fmt), note=f"non-finite {literal!r} fmt={fmt}")
 
 
 def add_unittest_cases(b):
@@ -641,11 +770,6 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    fxp_version = metadata.version("fxpmath")
-    if fxp_version != "0.4.10":
-        print(f"error: expected fxpmath==0.4.10, found {fxp_version}", file=sys.stderr)
-        return 2
-
     failures = rtl_overlap_checks()
     if failures:
         print("error: model disagrees with VHDL-testbench overlap vectors:", file=sys.stderr)
@@ -653,27 +777,20 @@ def main() -> int:
             print(f"  got {got} want {want}", file=sys.stderr)
         return 1
 
-    builder = build_vectors()
-    entries = builder.entries
+    entries = build_vectors().entries
 
-    # The document is a pure function of this generator + the installed fxpmath
-    # version. It deliberately contains NO volatile fields (no git SHA, timestamp,
-    # or RNG), so it is byte-reproducible and safe to sha256-pin downstream.
+    # The document is a pure function of this generator and the model. It
+    # deliberately contains NO volatile fields (no git SHA, timestamp, or RNG), so
+    # it is byte-reproducible and safe to sha256-pin downstream.
     doc = {
-        "schema": "lm_math_fi.golden.v1",
-        "fxpmath_version": fxp_version,
+        "schema": SCHEMA,
+        "reference": REFERENCE,
         "rounding_keys": ALL_ROUNDINGS,
         "overflow_keys": OVERFLOWS,
         "rtl_overlap_checked": True,
         "count": len(entries),
         "vectors": entries,
     }
-
-    if builder.skipped:
-        print(f"note: skipped {len(builder.skipped)} probe(s) that fxpmath itself cannot compute "
-              "(edge of fxpmath's supported domain):")
-        for op, note, exc, msg in builder.skipped:
-            print(f"  - {op} [{note}]: {exc}: {msg}")
 
     serialized = json.dumps(doc, indent=1, ensure_ascii=False) + "\n"
     serialized_bytes = serialized.encode("utf-8")
@@ -698,7 +815,7 @@ def main() -> int:
                 file=sys.stderr,
             )
             return 1
-        print(f"golden vectors up to date, byte-identical ({len(entries)} vectors, fxpmath=={fxp_version})")
+        print(f"golden vectors up to date, byte-identical ({len(entries)} vectors, {SCHEMA})")
         return 0
 
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -707,7 +824,6 @@ def main() -> int:
     OUT_PATH.write_bytes(serialized_bytes)
 
     print(f"wrote {len(entries)} vectors to {OUT_PATH.relative_to(ROOT)}")
-    print(f"fxpmath=={fxp_version}")
     return 0
 
 

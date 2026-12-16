@@ -188,14 +188,22 @@ What an input means:
   is one tenth, and is then rounded with the rounding mode you give. The two
   can differ below the double's precision, about `2**-53` relative to the
   value. A zero mantissa gives zero at any syntactically valid exponent.
-  A nonzero decimal string whose effective power of ten has magnitude above
-  1,000,000 raises `ValueError`.
+  The exponent of a nonzero decimal string is bounded: past 1,000,000 in
+  magnitude it raises `ValueError`. The bound applies to the exponent as
+  written in the literal, less the number of digits after the point, not to
+  the value's effective exponent once trailing zeros are removed:
+  `"10e1000000"` is read, while `"1e1000001"`, the same number, and
+  `"0.5e-1000000"` raise.
 - A decimal string with no decimal point, read into a format with no
   fractional bits, is read by the integer parser, as in 0.1.0, and that
   parser takes no exponent: `fi("1e3", FiFormat(16, 0, True))` raises
   `ValueError`, while `fi("1.0e3", FiFormat(16, 0, True))` and
   `fi("1e3", FiFormat(16, 1, True))` read one thousand. The zero-mantissa and
   exponent-bound rules above apply only to strings the decimal parser reads.
+- A string is ASCII. Any other character in it, be it a digit of another
+  script, a sign or a space such as U+00A0, raises `ValueError`.
+- Whitespace around a string is removed first, so `" 0b1 "` is a binary
+  literal.
 - A `fractions.Fraction` and a `decimal.Decimal` are exact.
 - Booleans are rejected by `fi`, `raw` and `bits`. `fi` also rejects
   `None`, complex values and `fxpmath.Fxp` objects.
