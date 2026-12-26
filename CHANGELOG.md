@@ -95,9 +95,9 @@
   full-precision result. The `mult_add` vectors that subtract eighths run in
   every rounding mode; the `sub` vectors and the other `mult_add` vectors use
   the default truncation only.
-- `js/golden_vectors.json` gains 173 vectors of binary literals: with a point, read
+- `js/golden_vectors.json` gains 174 vectors of binary literals: with a point, read
   at binary points on both sides of their own, and with whitespace or a sign
-  before and after the prefix. The file now holds 7890 vectors.
+  before and after the prefix. The file now holds 7891 vectors.
 - Mutations G1-G3 and G5 prove the unsigned subtraction and `g_overflow`. G1
   makes `lm_math_fi_add_sub` always wrap; G2 returns the unsigned subtraction of
   `lm_math_fi_mult_add` to unsigned arithmetic, and "unsigned subtract below zero

@@ -770,6 +770,7 @@ def add_binary_point_cases(b):
                     "0b-1", "0b+1", "b-1", "0b1.-1", "0b1+", "-b-1", "-b01", "+b01", "-b0.1"):
         for fmt in ((8, 0, False), (8, 3, True), (8, 3, False)):
             b.add_auto("fi", ctor_fi(vstr(literal), *fmt), note=f"after the prefix {literal!r} fmt={fmt}")
+    b.add("fi", ctor_fi(vstr(".b1"), 8, 3, False), note="point before the prefix .b1 (8,3,u) == 0.5")
     # Rejected before the padding, which no string could hold.
     for literal in ("0b1..", "0b1.0.1", "0b1.", "0b11.0"):
         b.add_error("fi", ctor_fi(vstr(literal), 8, 1 << 29, False), note=f"unpaddable {literal!r}")

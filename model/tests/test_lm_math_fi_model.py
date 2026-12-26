@@ -219,7 +219,8 @@ class ExactModelTest(unittest.TestCase):
 
     def test_a_short_binary_fraction_is_padded_with_zeros(self) -> None:
         cases = (("0b1.1", 1, 3), ("0b1.1", 2, 6), ("0b1.1", 3, 12), ("0b1.", 0, 1), ("0b1.", 3, 8),
-                 ("0b.1", 3, 4), ("b1.01", 3, 10), ("0b1.0_1", 3, 10))
+                 ("0b.1", 3, 4), ("b1.01", 3, 10), ("0b1.0_1", 3, 10),
+                 (".b1", 3, 4))  # a point before the prefix, which 0.1.0 padded one digit short
         self.assertEqual([(literal, binpnt, fi(literal, FiFormat(8, binpnt, False)).raw_signed)
                           for literal, binpnt, _ in cases], list(cases))
         self.assertEqual(fi("0b1.1", FiFormat(16, 12, False)).to_float(), 1.5)

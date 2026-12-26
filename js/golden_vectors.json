@@ -27,7 +27,7 @@
   "saturate"
  ],
  "rtl_overlap_checked": true,
- "count": 7890,
+ "count": 7891,
  "vectors": [
   {
    "id": 1,
@@ -260039,6 +260039,32 @@
   {
    "id": 7887,
    "op": "fi",
+   "note": "point before the prefix .b1 (8,3,u) == 0.5",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": ".b1"
+    },
+    "fmt": [
+     8,
+     3,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "00000100",
+    "raw_signed": "4",
+    "raw_unsigned": "4",
+    "hex": "0x04",
+    "float": 0.5
+   }
+  },
+  {
+   "id": 7888,
+   "op": "fi",
    "note": "unpaddable '0b1..'",
    "spec": {
     "ctor": "fi",
@@ -260062,7 +260088,7 @@
    }
   },
   {
-   "id": 7888,
+   "id": 7889,
    "op": "fi",
    "note": "unpaddable '0b1.0.1'",
    "spec": {
@@ -260087,7 +260113,7 @@
    }
   },
   {
-   "id": 7889,
+   "id": 7890,
    "op": "fi",
    "note": "unpaddable '0b1.'",
    "spec": {
@@ -260112,7 +260138,7 @@
    }
   },
   {
-   "id": 7890,
+   "id": 7891,
    "op": "fi",
    "note": "unpaddable '0b11.0'",
    "spec": {
