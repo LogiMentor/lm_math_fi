@@ -892,13 +892,58 @@ CHECK_FAILURE = r"tb_lm_math_fi_test_pkg\.vhd:\d+:\d+:@[^:]+:\(assertion failure
 # A failure of any check in the generic-domain gate other than
 # tb_degenerate_formats, as the runner lists it at the end.
 OTHER_THAN_DEGENERATE = r"^\s*- (?!tb_degenerate_formats: )"
+# The same, allowing the wide entity bench to see the fault as well.
+OTHER_THAN_ENTITY_VALUES = r"^\s*- (?!tb_degenerate_formats: |tb_wide_entities: )"
+
+
+def g1_add_sub_always_wraps() -> None:
+    """lm_math_fi_add_sub ignores g_overflow and wraps, on every output branch,
+    as it did before it had the generic. The generic and its assertion stay."""
+    _edit(SRC_ADD_SUB,
+          "        g_overflow       => g_overflow,\n",
+          "        g_overflow       => C_LM_WRAP,\n")
+    _edit(SRC_ADD_SUB, "g_round_mode, g_overflow);", "g_round_mode, C_LM_WRAP);", count=2)
+
+
+def g2_unsigned_sub_is_unsigned_again() -> None:
+    """lm_math_fi_mult_add holds an unsigned difference in the unsigned format,
+    without the extra bit, so a negative one wraps before it is quantized."""
+    _edit(SRC_MULT_ADD,
+          "  constant C_SUM_REPRESENTATION : natural := f_sum_representation;\n",
+          "  constant C_SUM_REPRESENTATION : natural := g_representation;\n")
+
+
+def g3_add_sub_overflow_unchecked() -> None:
+    """Neuter lm_math_fi_add_sub's own g_overflow assertion, as M7 does for
+    g_round_mode. The run still fails at time zero on the same value, from the
+    check inside f_lm_quantize."""
+    _edit(SRC_ADD_SUB,
+          "  assert f_lm_valid_overflow(g_overflow)\n"
+          "    report \"lm_math_fi_add_sub: generic g_overflow = \"",
+          "  assert true  -- mutation: this entity no longer validates\n"
+          "    report \"lm_math_fi_add_sub: generic g_overflow = \"")
 
 
 def g4_unsigned_sub_adds() -> None:
     """lm_math_fi_mult_add adds the addend in its unsigned subtract branch."""
     _edit(SRC_MULT_ADD,
-          "        - unsigned(f_lm_quantize(s_din3,",
-          "        + unsigned(f_lm_quantize(s_din3,")
+          "        - signed(f_lm_quantize(s_din3,\n"
+          "                               C_SUM_W, C_SUM_BINPNT, C_SUM_REPRESENTATION,",
+          "        + signed(f_lm_quantize(s_din3,\n"
+          "                               C_SUM_W, C_SUM_BINPNT, C_SUM_REPRESENTATION,")
+
+
+def g5_wrap_zero_extends() -> None:
+    """lm_math_fi_mult_add reads its signed internal result as unsigned when it
+    wraps, so a negative one is extended with zeros into an output wider than
+    the internal result. Saturation still sees the sign."""
+    _edit(SRC_MULT_ADD,
+          "                           C_SUM_W, C_SUM_BINPNT, C_SUM_REPRESENTATION,\n"
+          "                           g_round_mode, g_overflow);",
+          "                           C_SUM_W, C_SUM_BINPNT,\n"
+          "                           f_lm_max(g_representation,\n"
+          "                                    C_SUM_REPRESENTATION * boolean'pos(g_overflow /= C_LM_WRAP)),\n"
+          "                           g_round_mode, g_overflow);")
 
 
 def m15_source_loses_copyright_header() -> None:
@@ -1022,7 +1067,7 @@ GATE_MUTATIONS = [
     Mutation("M13", "the Python model maps trunc_zero to floor",
              "python-model", m13_model_trunc_zero_floors,
              [("test_truncate_toward_zero", "FAIL:")],
-             Judge(require=(r"^FAILED \(failures=5\)$",), forbid=(r"^ERROR: ",),
+             Judge(require=(r"^FAILED \(failures=6\)$",), forbid=(r"^ERROR: ",),
                    python_failures=(
                        ("test_truncate_toward_zero", r"^AssertionError: '11011' != '11100'$"),
                        ("test_narrow_geometries_in_full",
@@ -1034,9 +1079,12 @@ GATE_MUTATIONS = [
                         r"in 15 geometries; the first is \(48,24\)->\(24,12\) S->U "
                         r"rounding=trunc_zero overflow=wrap\\n"),
                        ("test_wide_entity_cases",
-                        r"^AssertionError: .201 of 15132 wide entity vectors disagree, "
-                        r"in 12 geometries; the first is case 24 add_sub .* "
-                        r"rounding=trunc_zero overflow=wrap direction=0\\n"),
+                        r"^AssertionError: .288 of 17868 wide entity vectors disagree, "
+                        r"in 15 geometries; the first is case 15 add_sub .* "
+                        r"rounding=trunc_zero overflow=wrap direction=1\\n"),
+                       ("test_narrow_entity_cases",
+                        r"^AssertionError: .3 of 428 narrow entity vectors disagree, in 1 geometries; "
+                        r"the first is a_sub_round_u add_sub\\n"),
                        ("test_seeded_sample_inside_the_sampling_domain",
                         r"^Diff is \d+ characters long\..* : 11 of 4000 operations inside the sampling domain "
                         r"disagree with fxpmath; the first: \[.add\(raw\(0, 2,0,False\), "
@@ -1140,7 +1188,7 @@ GATE_MUTATIONS = [
                             r"old_arith=1 new_arith=1 rounding=2 overflow=1 "
                             r"edge 'tie_keep_even_pos' value=0x0000028000000000 "
                             r"expected=0x00003 actual=0x00002$",
-                            r"tb_wide_entities: MISMATCH case 184 format \(64,40\)->\(20,0\) U "
+                            r"tb_wide_entities: MISMATCH case 220 format \(64,40\)->\(20,0\) U "
                             r"rounding=2 overflow=1 edge 'tie_keep_even_pos' "
                             r"operands=0x0000028000000000 0x0000000000000000 0x0000000000000000 "
                             r"expected=0x00003 actual=0x00002$"),
@@ -1203,11 +1251,11 @@ GATE_MUTATIONS = [
     Mutation("D5", "generator drops a Q1.31 reproducer pair from one case, files regenerated",
              "generic-domain", d5_one_q131_pair_dropped_for_one_case,
              [("tb_wide_entities", "simulation failed")],
-             Judge(require=(r"tb_wide_entities: case 275 mult \(32,31\)Sx\(32,31\)S->\(32,31\)S "
+             Judge(require=(r"tb_wide_entities: case 311 mult \(32,31\)Sx\(32,31\)S->\(32,31\)S "
                             r"rounding=1 overflow=2: edge 'q131_round_pair' absent$",
                             r"tb_wide_entities: W1 fails: 1 edge shortfalls;"),
                    forbid=(r"edge '(?!q131_round_pair')[^']*' absent",
-                           r"tb_wide_entities: case (?!275 )\d+ .*absent",
+                           r"tb_wide_entities: case (?!311 )\d+ .*absent",
                            r"edge rows do not carry", ENTITY_SAMPLE_NOTE, ENTITY_CASE_NOTE,
                            ENTITY_ORDER_NOTE, ENTITY_MISMATCH, ENTITY_LINE_DIAGNOSTIC,
                            OTHER_THAN_ENTITY_BENCH))),
@@ -1222,12 +1270,12 @@ GATE_MUTATIONS = [
     Mutation("D6", "generator draws the entity samples from another seed, files regenerated",
              "generic-domain", d6_entity_samples_from_another_seed,
              [("tb_wide_entities", "simulation failed")],
-             Judge(require=(r"tb_wide_entities: case 276 mult_add \(32,31\)x\(32,31\)\+\(64,62\)"
+             Judge(require=(r"tb_wide_entities: case 312 mult_add \(32,31\)x\(32,31\)\+\(64,62\)"
                             r"->\(32,31\) S rounding=1 overflow=1 sample 0: file operands "
-                            r"0x0000000044FDBA70 0x00000000045CDD04 0x7DAECCA661BFA5BE, "
-                            r"seeded sequence 0x000000000CF58F07 0x0000000011DD45D9 "
-                            r"0xEB6B6E9D2C30A912$",
-                            r"tb_wide_entities: W2 fails: 278 cases carry samples"),
+                            r"0x00000000B2271029 0x000000006A107449 0x610C0E0B079266E1, "
+                            r"seeded sequence 0x000000004B4C55BA 0x000000004F5AE391 "
+                            r"0x2CF6CE1893229216$",
+                            r"tb_wide_entities: W2 fails: 314 cases carry samples"),
                    forbid=(ENTITY_EDGE_NOTE, ENTITY_CASE_NOTE, ENTITY_ORDER_NOTE,
                            ENTITY_MISMATCH, ENTITY_LINE_DIAGNOSTIC, OTHER_THAN_ENTITY_BENCH))),
     # Provenance names the wide entity file, and the bench, which runs anyway,
@@ -1239,12 +1287,49 @@ GATE_MUTATIONS = [
              [(GEN, "does not match the generator")],
              Judge(require=(provenance_fails(WIDE_ENTITY_VECTORS),
                             r"tb_wide_entities: MISMATCH case 0 add_sub \(54,4\)\+\(54,4\)->\(54,2\) "
-                            r"U rounding=0 edge '\(zero,zero\)' operands=0x0000000000000000 "
+                            r"U rounding=0 overflow=1 edge '\(zero,zero\)' operands=0x0000000000000000 "
                             r"0x0000000000000000 0x0000000000000000 "
                             r"expected=0x00000000000001 actual=0x00000000000000$"),
                    forbid=(provenance_fails(VECTORS), provenance_fails(WIDE_VECTORS),
                            other_generator_errors(WIDE_ENTITY_VECTORS), ENTITY_LINE_DIAGNOSTIC,
                            r"^\s*- (?!scripts/gen_format_vectors\.py: |tb_wide_entities: )"))),
+    # tb_degenerate_formats stops at its first failing check, and G1, G2, G4 and
+    # G5 all fail it. Each judge requires its own check, with both values, and
+    # forbids a failure in any other unit; the four are cross-judged.
+    #
+    # G1's is the first check of lm_math_fi_add_sub that saturates. The wide
+    # add_sub cases saturate too, so the wide entity bench must report its first
+    # one: 0 - 1, unsigned.
+    Mutation("G1", "add_sub ignores g_overflow and always wraps",
+             "generic-domain", g1_add_sub_always_wraps,
+             [("tb_degenerate_formats", "simulation failed")],
+             Judge(require=(CHECK_FAILURE + r"sum above the range saturates U\(4,0\)\+\(4,0\) "
+                            r"-> \(4,0\) in=15/1 expected=0xF actual=0x0$",
+                            r"tb_wide_entities: MISMATCH case 1 add_sub \(54,4\)-\(54,4\)->\(54,2\) U "
+                            r"rounding=0 overflow=1 edge '\(zero,one\)' operands=0x0000000000000000 "
+                            r"0x0000000000000001 0x0000000000000000 "
+                            r"expected=0x00000000000000 actual=0x3FFFFFFFFFFFFF$"),
+                   forbid=(OTHER_THAN_ENTITY_VALUES,))),
+    # G2's is the first negative unsigned difference in lm_math_fi_mult_add: it
+    # saturates to the maximum again, where 0 is required.
+    Mutation("G2", "mult_add's unsigned subtraction goes back to unsigned arithmetic",
+             "generic-domain", g2_unsigned_sub_is_unsigned_again,
+             [("tb_degenerate_formats", "simulation failed")],
+             Judge(require=(CHECK_FAILURE + r"unsigned subtract below zero saturates to 0 "
+                            r"U\(4,0\)x\(4,0\)-\(8,0\) -> \(8,0\) in=0/0/1 expected=0x00 actual=0xFF$",),
+                   forbid=(OTHER_THAN_DEGENERATE,))),
+    # As M7, the failure must be attributed to another assertion than the
+    # entity's own: here f_lm_quantize's, which the runner names by file. The
+    # bench has no lm_math_fi_format in it on purpose, because that instance's
+    # assertions fire before the entity's even when the entity validates.
+    Mutation("G3", "add_sub stops validating g_overflow and an inner assertion fires instead",
+             "generic-domain", g3_add_sub_overflow_unchecked,
+             [("tb_neg_add_sub[g_overflow=0]", "not from the assertion this case targets")],
+             Judge(require=(r"^\s*- tb_neg_add_sub\[g_overflow=0\]: failed at time zero, but not from the "
+                            r"assertion this case targets \(src/lm_math_fi_add_sub\.vhd:\d+, the one "
+                            r"checking g_overflow\)\. The failure came from lm_math_fi_pkg\.vhd:\d+\.",
+                            r"lm_math_fi_pkg\.f_lm_quantize: overflow mode 0 is not a supported value"),
+                   forbid=(r"^\s*- (?!tb_neg_add_sub\[g_overflow=0\]: )",))),
     # The first unsigned subtraction the gate checks in lm_math_fi_mult_add has a
     # positive result, 15 * 15 - 1, so an adder in its place is one check away
     # from every rule about negative results. The judge requires that check,
@@ -1254,6 +1339,15 @@ GATE_MUTATIONS = [
              [("tb_degenerate_formats", "simulation failed")],
              Judge(require=(CHECK_FAILURE + r"unsigned subtract above zero U\(4,0\)x\(4,0\)-\(8,0\) "
                             r"-> \(8,0\) in=15/15/1 expected=0xE0 actual=0xE2$",),
+                   forbid=(OTHER_THAN_DEGENERATE,))),
+    # The same negative difference as G2's, wrapped into 20 bits: the 10-bit
+    # internal result extended with zeros instead of its sign.
+    Mutation("G5", "mult_add's wrap zero-extends into a wider output",
+             "generic-domain", g5_wrap_zero_extends,
+             [("tb_degenerate_formats", "simulation failed")],
+             Judge(require=(CHECK_FAILURE + r"unsigned subtract below zero wraps modulo a wider output's "
+                            r"width U\(4,0\)x\(4,0\)-\(8,0\) -> \(20,0\) in=0/0/1 "
+                            r"expected=0xFFFFF actual=0x003FF$",),
                    forbid=(OTHER_THAN_DEGENERATE,))),
     # Narrowing through float64 is exact up to 2**53, so the narrow agreement
     # tests pass and the wide ones fail. The judge requires the two Q1.31 unit
@@ -1275,7 +1369,7 @@ GATE_MUTATIONS = [
                         r"in 68 geometries; the first is \(54,4\)->\(54,2\) U->U "
                         r"rounding=trunc_bits overflow=saturate\\n"),
                        ("test_wide_entity_cases",
-                        r"^AssertionError: .318 of 15132 wide entity vectors disagree, in 70 "
+                        r"^AssertionError: .389 of 17868 wide entity vectors disagree, in 86 "
                         r"geometries; the first is case 0 add_sub \(54,4\)U "),
                        ("test_pinned_54_4_boundary", r"^AssertionError: 4503599627370496 != 4503599627370495$"),
                        ("test_pinned_q1_31_trunc_pair", r"^AssertionError: 158084099 != 158084098$"),
@@ -1308,7 +1402,7 @@ GATE_MUTATIONS = [
                         r"rounding=ceil overflow=saturate input 001101: model 0110, RefA 0111, "
                         r"RefB 0111\\n"),
                        ("test_narrow_entity_cases",
-                        r"^AssertionError: .69 of 411 narrow entity vectors disagree, in 19 geometries; "
+                        r"^AssertionError: .71 of 428 narrow entity vectors disagree, in 22 geometries; "
                         r"the first is f_ordinary_u format \(6,2\)->\(4,1\) U->U "
                         r"rounding=round_even overflow=saturate\\n"),
                        ("test_wide_geometries",
@@ -1316,11 +1410,11 @@ GATE_MUTATIONS = [
                         r"in 144 geometries; the first is \(48,24\)->\(24,12\) U->U "
                         r"rounding=trunc_bits overflow=saturate\\n"),
                        ("test_wide_entity_cases",
-                        r"^AssertionError: .2141 of 15132 wide entity vectors disagree, "
-                        r"in 76 geometries; the first is case 72 format .* "
+                        r"^AssertionError: .2132 of 17868 wide entity vectors disagree, "
+                        r"in 76 geometries; the first is case 108 format .* "
                         r"rounding=trunc_bits overflow=saturate direction=0\\n"),
                        ("test_seeded_sample_inside_the_sampling_domain",
-                        r"^Diff is \d+ characters long\..* : 388 of 4000 operations inside the sampling domain "
+                        r"^Diff is \d+ characters long\..* : 373 of 4000 operations inside the sampling domain "
                         r"disagree with fxpmath; the first: \[.fi\(710829, 19,1,False, "
                         r"\{'rounding': 'floor', 'overflow': 'saturate'\}\): exact 1111111111111111110, "
                         r"fxpmath 1111111111111111111"),
@@ -1576,7 +1670,8 @@ VECTOR_MUTATIONS = [
 # The mutations that fail the same check and are told apart only by what the
 # check says about them. Each one's judge is fed every one of these outputs.
 CROSS_JUDGED = ["V6", "V7", "M11", "E1", "E3", "M6", "D1", "D2", "D3", "D4",
-                "D5", "D6", "D7", "A1", "A2", "A3", "M14", "B1", "B2"]
+                "D5", "D6", "D7", "A1", "A2", "A3", "M14", "B1", "B2",
+                "G1", "G2", "G4", "G5"]
 
 
 # ---------------------------------------------------------------------------

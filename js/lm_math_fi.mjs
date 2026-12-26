@@ -50,6 +50,11 @@
  *      overflow mode is a string, and a FiValue is built only from a BigInt its
  *      format holds. Anything else throws a "config_error", and a string that is
  *      not an integer, or not a bit string, a "parse_error".
+ *  12. A difference of unsigned values is signed: sub() returns it exact, in a
+ *      signed format one bit wider, where 0.1.0 wrapped a negative one into an
+ *      unsigned format. The functions sub and mult_add quantize that exact value,
+ *      so saturation clamps a negative one to 0 and wrapping reduces it modulo
+ *      2**width of the output.
  *
  * raw_signed / raw_unsigned return BigInt to preserve exactness for raws wider
  * than 53 bits. `bits` and `hex` are strings; `toFloat()` returns a Number.
@@ -331,19 +336,17 @@ export class FiValue {
     return new FiValue(_store(candidate, fmt, ovf), fmt);
   }
 
-  // Full-precision add/sub. The result format is sized as the Python model sizes
-  // it, and as 0.1.0 did:
+  // Full-precision add/sub. The result is exact, in a format sized as the Python
+  // model sizes it:
   //   n_frac = max(a.n_frac, b.n_frac)
   //   n_int  = max(a.n_int, b.n_int) + 1
-  //   signed = a.signed || b.signed
-  // The exact value is then STORED WRAPPED into that format. This matters only for
-  // an unsigned difference that goes negative: it wraps at the intermediate width
-  // (e.g. unsigned 0 - 0.5 -> raw -1 -> wraps to the unsigned intermediate), and
-  // that wrapped value is what later requantizes.
+  //   signed = a.signed || b.signed, and always for a difference
+  // A difference of unsigned values can be negative, so it is signed, where 0.1.0
+  // wrapped it into an unsigned format; the rest is sized as 0.1.0 did.
   _combineAdd(other, subtract) {
     const nfrac = Math.max(this.fmt.binpnt, other.fmt.binpnt);
     const nint = Math.max(_nint(this.fmt), _nint(other.fmt)) + 1;
-    const signed = this.fmt.signed || other.fmt.signed;
+    const signed = this.fmt.signed || other.fmt.signed || subtract;
     const a = this._raw << BigInt(nfrac - this.fmt.binpnt);
     const b = other._raw << BigInt(nfrac - other.fmt.binpnt);
     const exact = subtract ? a - b : a + b;
@@ -362,7 +365,6 @@ export class FiValue {
   //   n_frac = a.n_frac + b.n_frac
   //   n_int  = a.n_int + b.n_int + (a.signed && b.signed ? 1 : 0)
   //   signed = a.signed || b.signed
-  // The product always fits this format, so the wrap is an identity here.
   mul(other) {
     const nfrac = this.fmt.binpnt + other.fmt.binpnt;
     const nint = _nint(this.fmt) + _nint(other.fmt) + (this.fmt.signed && other.fmt.signed ? 1 : 0);
@@ -379,7 +381,7 @@ function _nint(fmt) {
 }
 
 // Build an intermediate (un-quantized) FiValue in the grown result format
-// (n_int, n_frac, signed), with the exact value stored wrapped into that format.
+// (n_int, n_frac, signed), which always holds the exact value.
 function _intermediate(exact, nint, nfrac, signed) {
   const fmt = new FiFormat(nint + nfrac + (signed ? 1 : 0), nfrac, signed);
   return new FiValue(_store(exact, fmt, "wrap"), fmt);

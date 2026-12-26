@@ -7,7 +7,7 @@ scripts/gen_format_vectors.py computes every committed RTL expectation twice,
 with RefA and RefB, and the gate replays those expectations against the RTL.
 The model shares no code with the generator: it is written from the documented
 semantics, and it composes the arithmetic its own way, in growing formats,
-where the generator composes it the RTL's way. These tests require the model
+where the generator aligns integers to a common binary point. These tests require the model
 to give RefA's result and RefB's result on every narrow geometry in full, on
 every narrow entity case, on every wide geometry and on every wide entity
 case, with the same inputs the generator uses.
@@ -104,13 +104,12 @@ def mult_three_ways(a, b, aw, abp, at, bw, bbp, bt, nw, nbp, nt, rnd, ovf):
     return model, gen._mult(gen.RefA, *args), gen._mult(gen.RefB, *args)
 
 
-def add_sub_three_ways(a, b, aw, abp, bw, bbp, arith, nw, nbp, na, rnd, direction):
-    # lm_math_fi_add_sub has no overflow generic: it wraps.
+def add_sub_three_ways(a, b, aw, abp, bw, bbp, arith, nw, nbp, na, rnd, ovf, direction):
     operation = add if direction == gen.ADD else sub
     model = operation(operand(a, aw, abp, arith), operand(b, bw, bbp, arith), fmt(nw, nbp, na),
-                      rounding=ROUNDING_KEY[rnd], overflow="wrap").bits
+                      rounding=ROUNDING_KEY[rnd], overflow=OVERFLOW_KEY[ovf]).bits
     args = (gen.bits_of(a, aw), gen.bits_of(b, bw), aw, abp, bw, bbp, arith, nw, nbp, na, rnd,
-            direction)
+            ovf, direction)
     return model, gen._add_sub(gen.RefA, *args), gen._add_sub(gen.RefB, *args)
 
 
@@ -164,7 +163,8 @@ class AgainstGeneratorTest(unittest.TestCase):
                     found.check(f"{case['tag']} add_sub", detail,
                                 *add_sub_three_ways(vals[0], vals[1], case["aw"], case["abp"],
                                                     case["bw"], case["bbp"], arith, case["nw"],
-                                                    case["nbp"], arith, rnd, case["direction"]))
+                                                    case["nbp"], arith, rnd, case["ovf"],
+                                                    case["direction"]))
                 else:
                     found.check(f"{case['tag']} mult_add", detail,
                                 *mult_add_three_ways(vals[0], vals[1], vals[2], case["aw"],
@@ -207,13 +207,14 @@ class AgainstGeneratorTest(unittest.TestCase):
                                          case.bt, case.nw, case.nbp, case.nt, case.rnd, case.ovf)
             elif case.entity == gen.E_ADD_SUB:
                 result = add_sub_three_ways(a, b, case.aw, case.abp, case.bw, case.bbp, case.at,
-                                            case.nw, case.nbp, case.nt, case.rnd, case.direction)
+                                            case.nw, case.nbp, case.nt, case.rnd, case.ovf,
+                                            case.direction)
             else:
                 result = mult_add_three_ways(a, b, c, case.aw, case.abp, case.bw, case.bbp,
                                              case.cw, case.cbp, case.at, case.nw, case.nbp,
                                              case.nt, case.rnd, case.ovf, case.direction)
             found.check(geometry, detail, *result)
-        self.assertEqual(found.checked, 15132)
+        self.assertEqual(found.checked, 17868)
         self.assertIsNone(found.report())
 
     def test_model_and_generator_share_no_code(self) -> None:

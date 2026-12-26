@@ -35,9 +35,12 @@ entity tb_neg_add_sub is
     g_din1_binpnt     : natural              := 0;
     g_din2_w          : positive             := 4;
     g_din2_binpnt     : natural              := 0;
+    -- As wide as the internal result, so that no lm_math_fi_format is part of
+    -- the design: its own assertions would fire before the entity's.
     g_dout_w          : positive             := 5;
     g_dout_binpnt     : natural              := 0;
-    g_round_mode      : natural              := C_LM_TRUNC_BITS
+    g_round_mode      : natural              := C_LM_TRUNC_BITS;
+    g_overflow        : natural              := C_LM_WRAP
     );
 end entity tb_neg_add_sub;
 
@@ -57,7 +60,7 @@ begin
       g_din1_w => g_din1_w, g_din1_binpnt => g_din1_binpnt,
       g_din2_w => g_din2_w, g_din2_binpnt => g_din2_binpnt,
       g_dout_w => g_dout_w, g_dout_binpnt => g_dout_binpnt,
-      g_round_mode => g_round_mode)
+      g_round_mode => g_round_mode, g_overflow => g_overflow)
     port map(clk_i => clk_tb, ce_i => '1', sel_add_i => '1',
              din1_i => s_din1, din2_i => s_din2, dout_o => s_dout);
 

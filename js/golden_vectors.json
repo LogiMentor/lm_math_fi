@@ -27,7 +27,7 @@
   "saturate"
  ],
  "rtl_overlap_checked": true,
- "count": 7459,
+ "count": 7717,
  "vectors": [
   {
    "id": 1,
@@ -94285,11 +94285,11 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "011111",
-    "raw_signed": "31",
-    "raw_unsigned": "31",
-    "hex": "0x1F",
-    "float": 15.5
+    "bits": "111111",
+    "raw_signed": "63",
+    "raw_unsigned": "63",
+    "hex": "0x3F",
+    "float": 31.5
    }
   },
   {
@@ -94500,11 +94500,11 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "011001",
-    "raw_signed": "25",
-    "raw_unsigned": "25",
-    "hex": "0x19",
-    "float": 12.5
+    "bits": "111001",
+    "raw_signed": "57",
+    "raw_unsigned": "57",
+    "hex": "0x39",
+    "float": 28.5
    }
   },
   {
@@ -94715,11 +94715,11 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "010001",
-    "raw_signed": "17",
-    "raw_unsigned": "17",
-    "hex": "0x11",
-    "float": 8.5
+    "bits": "110001",
+    "raw_signed": "49",
+    "raw_unsigned": "49",
+    "hex": "0x31",
+    "float": 24.5
    }
   },
   {
@@ -95360,11 +95360,11 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "011010",
-    "raw_signed": "26",
-    "raw_unsigned": "26",
-    "hex": "0x1A",
-    "float": 13.0
+    "bits": "111010",
+    "raw_signed": "58",
+    "raw_unsigned": "58",
+    "hex": "0x3A",
+    "float": 29.0
    }
   },
   {
@@ -95575,11 +95575,11 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "010010",
-    "raw_signed": "18",
-    "raw_unsigned": "18",
-    "hex": "0x12",
-    "float": 9.0
+    "bits": "110010",
+    "raw_signed": "50",
+    "raw_unsigned": "50",
+    "hex": "0x32",
+    "float": 25.0
    }
   },
   {
@@ -96435,11 +96435,11 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "011000",
-    "raw_signed": "24",
-    "raw_unsigned": "24",
-    "hex": "0x18",
-    "float": 12.0
+    "bits": "111000",
+    "raw_signed": "56",
+    "raw_unsigned": "56",
+    "hex": "0x38",
+    "float": 28.0
    }
   },
   {
@@ -243787,6 +243787,12042 @@
      "category": "parse_error",
      "py_type": "ValueError"
     }
+   }
+  },
+  {
+   "id": 7460,
+   "op": "sub",
+   "note": "unsigned sub 0-1 ->(4,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     4,
+     0,
+     false
+    ],
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "1111",
+    "raw_signed": "15",
+    "raw_unsigned": "15",
+    "hex": "0xF",
+    "float": 15.0
+   }
+  },
+  {
+   "id": 7461,
+   "op": "sub",
+   "note": "unsigned sub 0-1 ->(4,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     4,
+     0,
+     false
+    ],
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "0000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x0",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7462,
+   "op": "sub",
+   "note": "unsigned sub 0-1 ->(8,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "11111111",
+    "raw_signed": "255",
+    "raw_unsigned": "255",
+    "hex": "0xFF",
+    "float": 255.0
+   }
+  },
+  {
+   "id": 7463,
+   "op": "sub",
+   "note": "unsigned sub 0-1 ->(8,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "00000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x00",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7464,
+   "op": "sub",
+   "note": "unsigned sub 0-1 ->(9,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     9,
+     0,
+     false
+    ],
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111",
+    "raw_signed": "511",
+    "raw_unsigned": "511",
+    "hex": "0x1FF",
+    "float": 511.0
+   }
+  },
+  {
+   "id": 7465,
+   "op": "sub",
+   "note": "unsigned sub 0-1 ->(9,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     9,
+     0,
+     false
+    ],
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7466,
+   "op": "sub",
+   "note": "unsigned sub 0-1 ->(20,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     20,
+     0,
+     false
+    ],
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "11111111111111111111",
+    "raw_signed": "1048575",
+    "raw_unsigned": "1048575",
+    "hex": "0xFFFFF",
+    "float": 1048575.0
+   }
+  },
+  {
+   "id": 7467,
+   "op": "sub",
+   "note": "unsigned sub 0-1 ->(20,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     20,
+     0,
+     false
+    ],
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "00000000000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x00000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7468,
+   "op": "sub",
+   "note": "unsigned sub 0-1 ->(80,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     80,
+     0,
+     false
+    ],
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "11111111111111111111111111111111111111111111111111111111111111111111111111111111",
+    "raw_signed": "1208925819614629174706175",
+    "raw_unsigned": "1208925819614629174706175",
+    "hex": "0xFFFFFFFFFFFFFFFFFFFF",
+    "float": 1.2089258196146292e+24
+   }
+  },
+  {
+   "id": 7469,
+   "op": "sub",
+   "note": "unsigned sub 0-1 ->(80,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     80,
+     0,
+     false
+    ],
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "00000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x00000000000000000000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7470,
+   "op": "sub",
+   "note": "unsigned sub 3-5 ->(4,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "5",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     4,
+     0,
+     false
+    ],
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "1110",
+    "raw_signed": "14",
+    "raw_unsigned": "14",
+    "hex": "0xE",
+    "float": 14.0
+   }
+  },
+  {
+   "id": 7471,
+   "op": "sub",
+   "note": "unsigned sub 3-5 ->(4,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "5",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     4,
+     0,
+     false
+    ],
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "0000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x0",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7472,
+   "op": "sub",
+   "note": "unsigned sub 3-5 ->(8,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "5",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "11111110",
+    "raw_signed": "254",
+    "raw_unsigned": "254",
+    "hex": "0xFE",
+    "float": 254.0
+   }
+  },
+  {
+   "id": 7473,
+   "op": "sub",
+   "note": "unsigned sub 3-5 ->(8,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "5",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "00000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x00",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7474,
+   "op": "sub",
+   "note": "unsigned sub 3-5 ->(9,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "5",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     9,
+     0,
+     false
+    ],
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111110",
+    "raw_signed": "510",
+    "raw_unsigned": "510",
+    "hex": "0x1FE",
+    "float": 510.0
+   }
+  },
+  {
+   "id": 7475,
+   "op": "sub",
+   "note": "unsigned sub 3-5 ->(9,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "5",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     9,
+     0,
+     false
+    ],
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7476,
+   "op": "sub",
+   "note": "unsigned sub 3-5 ->(20,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "5",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     20,
+     0,
+     false
+    ],
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "11111111111111111110",
+    "raw_signed": "1048574",
+    "raw_unsigned": "1048574",
+    "hex": "0xFFFFE",
+    "float": 1048574.0
+   }
+  },
+  {
+   "id": 7477,
+   "op": "sub",
+   "note": "unsigned sub 3-5 ->(20,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "5",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     20,
+     0,
+     false
+    ],
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "00000000000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x00000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7478,
+   "op": "sub",
+   "note": "unsigned sub 3-5 ->(80,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "5",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     80,
+     0,
+     false
+    ],
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "11111111111111111111111111111111111111111111111111111111111111111111111111111110",
+    "raw_signed": "1208925819614629174706174",
+    "raw_unsigned": "1208925819614629174706174",
+    "hex": "0xFFFFFFFFFFFFFFFFFFFE",
+    "float": 1.2089258196146292e+24
+   }
+  },
+  {
+   "id": 7479,
+   "op": "sub",
+   "note": "unsigned sub 3-5 ->(80,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "5",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     80,
+     0,
+     false
+    ],
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "00000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x00000000000000000000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7480,
+   "op": "sub",
+   "note": "unsigned sub 0-15 ->(4,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     4,
+     0,
+     false
+    ],
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "0001",
+    "raw_signed": "1",
+    "raw_unsigned": "1",
+    "hex": "0x1",
+    "float": 1.0
+   }
+  },
+  {
+   "id": 7481,
+   "op": "sub",
+   "note": "unsigned sub 0-15 ->(4,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     4,
+     0,
+     false
+    ],
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "0000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x0",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7482,
+   "op": "sub",
+   "note": "unsigned sub 0-15 ->(8,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "11110001",
+    "raw_signed": "241",
+    "raw_unsigned": "241",
+    "hex": "0xF1",
+    "float": 241.0
+   }
+  },
+  {
+   "id": 7483,
+   "op": "sub",
+   "note": "unsigned sub 0-15 ->(8,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "00000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x00",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7484,
+   "op": "sub",
+   "note": "unsigned sub 0-15 ->(9,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     9,
+     0,
+     false
+    ],
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111110001",
+    "raw_signed": "497",
+    "raw_unsigned": "497",
+    "hex": "0x1F1",
+    "float": 497.0
+   }
+  },
+  {
+   "id": 7485,
+   "op": "sub",
+   "note": "unsigned sub 0-15 ->(9,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     9,
+     0,
+     false
+    ],
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7486,
+   "op": "sub",
+   "note": "unsigned sub 0-15 ->(20,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     20,
+     0,
+     false
+    ],
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "11111111111111110001",
+    "raw_signed": "1048561",
+    "raw_unsigned": "1048561",
+    "hex": "0xFFFF1",
+    "float": 1048561.0
+   }
+  },
+  {
+   "id": 7487,
+   "op": "sub",
+   "note": "unsigned sub 0-15 ->(20,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     20,
+     0,
+     false
+    ],
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "00000000000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x00000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7488,
+   "op": "sub",
+   "note": "unsigned sub 0-15 ->(80,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     80,
+     0,
+     false
+    ],
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "11111111111111111111111111111111111111111111111111111111111111111111111111110001",
+    "raw_signed": "1208925819614629174706161",
+    "raw_unsigned": "1208925819614629174706161",
+    "hex": "0xFFFFFFFFFFFFFFFFFFF1",
+    "float": 1.2089258196146292e+24
+   }
+  },
+  {
+   "id": 7489,
+   "op": "sub",
+   "note": "unsigned sub 0-15 ->(80,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     80,
+     0,
+     false
+    ],
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "00000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x00000000000000000000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7490,
+   "op": "sub",
+   "note": "unsigned sub 5-5 ->(4,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "5",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "5",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     4,
+     0,
+     false
+    ],
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "0000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x0",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7491,
+   "op": "sub",
+   "note": "unsigned sub 5-5 ->(4,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "5",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "5",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     4,
+     0,
+     false
+    ],
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "0000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x0",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7492,
+   "op": "sub",
+   "note": "unsigned sub 5-5 ->(8,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "5",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "5",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "00000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x00",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7493,
+   "op": "sub",
+   "note": "unsigned sub 5-5 ->(8,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "5",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "5",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "00000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x00",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7494,
+   "op": "sub",
+   "note": "unsigned sub 5-5 ->(9,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "5",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "5",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     9,
+     0,
+     false
+    ],
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7495,
+   "op": "sub",
+   "note": "unsigned sub 5-5 ->(9,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "5",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "5",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     9,
+     0,
+     false
+    ],
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7496,
+   "op": "sub",
+   "note": "unsigned sub 5-5 ->(20,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "5",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "5",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     20,
+     0,
+     false
+    ],
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "00000000000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x00000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7497,
+   "op": "sub",
+   "note": "unsigned sub 5-5 ->(20,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "5",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "5",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     20,
+     0,
+     false
+    ],
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "00000000000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x00000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7498,
+   "op": "sub",
+   "note": "unsigned sub 5-5 ->(80,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "5",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "5",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     80,
+     0,
+     false
+    ],
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "00000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x00000000000000000000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7499,
+   "op": "sub",
+   "note": "unsigned sub 5-5 ->(80,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "5",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "5",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     80,
+     0,
+     false
+    ],
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "00000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x00000000000000000000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7500,
+   "op": "sub",
+   "note": "unsigned sub 15-1 ->(4,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     4,
+     0,
+     false
+    ],
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "1110",
+    "raw_signed": "14",
+    "raw_unsigned": "14",
+    "hex": "0xE",
+    "float": 14.0
+   }
+  },
+  {
+   "id": 7501,
+   "op": "sub",
+   "note": "unsigned sub 15-1 ->(4,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     4,
+     0,
+     false
+    ],
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "1110",
+    "raw_signed": "14",
+    "raw_unsigned": "14",
+    "hex": "0xE",
+    "float": 14.0
+   }
+  },
+  {
+   "id": 7502,
+   "op": "sub",
+   "note": "unsigned sub 15-1 ->(8,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "00001110",
+    "raw_signed": "14",
+    "raw_unsigned": "14",
+    "hex": "0x0E",
+    "float": 14.0
+   }
+  },
+  {
+   "id": 7503,
+   "op": "sub",
+   "note": "unsigned sub 15-1 ->(8,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "00001110",
+    "raw_signed": "14",
+    "raw_unsigned": "14",
+    "hex": "0x0E",
+    "float": 14.0
+   }
+  },
+  {
+   "id": 7504,
+   "op": "sub",
+   "note": "unsigned sub 15-1 ->(9,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     9,
+     0,
+     false
+    ],
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "000001110",
+    "raw_signed": "14",
+    "raw_unsigned": "14",
+    "hex": "0x00E",
+    "float": 14.0
+   }
+  },
+  {
+   "id": 7505,
+   "op": "sub",
+   "note": "unsigned sub 15-1 ->(9,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     9,
+     0,
+     false
+    ],
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000001110",
+    "raw_signed": "14",
+    "raw_unsigned": "14",
+    "hex": "0x00E",
+    "float": 14.0
+   }
+  },
+  {
+   "id": 7506,
+   "op": "sub",
+   "note": "unsigned sub 15-1 ->(20,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     20,
+     0,
+     false
+    ],
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "00000000000000001110",
+    "raw_signed": "14",
+    "raw_unsigned": "14",
+    "hex": "0x0000E",
+    "float": 14.0
+   }
+  },
+  {
+   "id": 7507,
+   "op": "sub",
+   "note": "unsigned sub 15-1 ->(20,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     20,
+     0,
+     false
+    ],
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "00000000000000001110",
+    "raw_signed": "14",
+    "raw_unsigned": "14",
+    "hex": "0x0000E",
+    "float": 14.0
+   }
+  },
+  {
+   "id": 7508,
+   "op": "sub",
+   "note": "unsigned sub 15-1 ->(80,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     80,
+     0,
+     false
+    ],
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "00000000000000000000000000000000000000000000000000000000000000000000000000001110",
+    "raw_signed": "14",
+    "raw_unsigned": "14",
+    "hex": "0x0000000000000000000E",
+    "float": 14.0
+   }
+  },
+  {
+   "id": 7509,
+   "op": "sub",
+   "note": "unsigned sub 15-1 ->(80,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     80,
+     0,
+     false
+    ],
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "00000000000000000000000000000000000000000000000000000000000000000000000000001110",
+    "raw_signed": "14",
+    "raw_unsigned": "14",
+    "hex": "0x0000000000000000000E",
+    "float": 14.0
+   }
+  },
+  {
+   "id": 7510,
+   "op": "mult_add",
+   "note": "unsigned mult_add 0*0-1 ->(4,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     4,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "1111",
+    "raw_signed": "15",
+    "raw_unsigned": "15",
+    "hex": "0xF",
+    "float": 15.0
+   }
+  },
+  {
+   "id": 7511,
+   "op": "mult_add",
+   "note": "unsigned mult_add 0*0-1 ->(4,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     4,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "0000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x0",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7512,
+   "op": "mult_add",
+   "note": "unsigned mult_add 0*0-1 ->(8,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "11111111",
+    "raw_signed": "255",
+    "raw_unsigned": "255",
+    "hex": "0xFF",
+    "float": 255.0
+   }
+  },
+  {
+   "id": 7513,
+   "op": "mult_add",
+   "note": "unsigned mult_add 0*0-1 ->(8,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "00000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x00",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7514,
+   "op": "mult_add",
+   "note": "unsigned mult_add 0*0-1 ->(9,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     9,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111",
+    "raw_signed": "511",
+    "raw_unsigned": "511",
+    "hex": "0x1FF",
+    "float": 511.0
+   }
+  },
+  {
+   "id": 7515,
+   "op": "mult_add",
+   "note": "unsigned mult_add 0*0-1 ->(9,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     9,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7516,
+   "op": "mult_add",
+   "note": "unsigned mult_add 0*0-1 ->(20,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     20,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "11111111111111111111",
+    "raw_signed": "1048575",
+    "raw_unsigned": "1048575",
+    "hex": "0xFFFFF",
+    "float": 1048575.0
+   }
+  },
+  {
+   "id": 7517,
+   "op": "mult_add",
+   "note": "unsigned mult_add 0*0-1 ->(20,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     20,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "00000000000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x00000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7518,
+   "op": "mult_add",
+   "note": "unsigned mult_add 0*0-1 ->(80,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     80,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "11111111111111111111111111111111111111111111111111111111111111111111111111111111",
+    "raw_signed": "1208925819614629174706175",
+    "raw_unsigned": "1208925819614629174706175",
+    "hex": "0xFFFFFFFFFFFFFFFFFFFF",
+    "float": 1.2089258196146292e+24
+   }
+  },
+  {
+   "id": 7519,
+   "op": "mult_add",
+   "note": "unsigned mult_add 0*0-1 ->(80,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     80,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "00000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x00000000000000000000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7520,
+   "op": "mult_add",
+   "note": "unsigned mult_add 1*1-3 ->(4,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     4,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "1110",
+    "raw_signed": "14",
+    "raw_unsigned": "14",
+    "hex": "0xE",
+    "float": 14.0
+   }
+  },
+  {
+   "id": 7521,
+   "op": "mult_add",
+   "note": "unsigned mult_add 1*1-3 ->(4,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     4,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "0000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x0",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7522,
+   "op": "mult_add",
+   "note": "unsigned mult_add 1*1-3 ->(8,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "11111110",
+    "raw_signed": "254",
+    "raw_unsigned": "254",
+    "hex": "0xFE",
+    "float": 254.0
+   }
+  },
+  {
+   "id": 7523,
+   "op": "mult_add",
+   "note": "unsigned mult_add 1*1-3 ->(8,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "00000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x00",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7524,
+   "op": "mult_add",
+   "note": "unsigned mult_add 1*1-3 ->(9,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     9,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111110",
+    "raw_signed": "510",
+    "raw_unsigned": "510",
+    "hex": "0x1FE",
+    "float": 510.0
+   }
+  },
+  {
+   "id": 7525,
+   "op": "mult_add",
+   "note": "unsigned mult_add 1*1-3 ->(9,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     9,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7526,
+   "op": "mult_add",
+   "note": "unsigned mult_add 1*1-3 ->(20,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     20,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "11111111111111111110",
+    "raw_signed": "1048574",
+    "raw_unsigned": "1048574",
+    "hex": "0xFFFFE",
+    "float": 1048574.0
+   }
+  },
+  {
+   "id": 7527,
+   "op": "mult_add",
+   "note": "unsigned mult_add 1*1-3 ->(20,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     20,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "00000000000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x00000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7528,
+   "op": "mult_add",
+   "note": "unsigned mult_add 1*1-3 ->(80,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     80,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "11111111111111111111111111111111111111111111111111111111111111111111111111111110",
+    "raw_signed": "1208925819614629174706174",
+    "raw_unsigned": "1208925819614629174706174",
+    "hex": "0xFFFFFFFFFFFFFFFFFFFE",
+    "float": 1.2089258196146292e+24
+   }
+  },
+  {
+   "id": 7529,
+   "op": "mult_add",
+   "note": "unsigned mult_add 1*1-3 ->(80,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     80,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "00000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x00000000000000000000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7530,
+   "op": "mult_add",
+   "note": "unsigned mult_add 0*15-255 ->(4,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "255",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     4,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "0001",
+    "raw_signed": "1",
+    "raw_unsigned": "1",
+    "hex": "0x1",
+    "float": 1.0
+   }
+  },
+  {
+   "id": 7531,
+   "op": "mult_add",
+   "note": "unsigned mult_add 0*15-255 ->(4,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "255",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     4,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "0000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x0",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7532,
+   "op": "mult_add",
+   "note": "unsigned mult_add 0*15-255 ->(8,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "255",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "00000001",
+    "raw_signed": "1",
+    "raw_unsigned": "1",
+    "hex": "0x01",
+    "float": 1.0
+   }
+  },
+  {
+   "id": 7533,
+   "op": "mult_add",
+   "note": "unsigned mult_add 0*15-255 ->(8,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "255",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "00000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x00",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7534,
+   "op": "mult_add",
+   "note": "unsigned mult_add 0*15-255 ->(9,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "255",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     9,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "100000001",
+    "raw_signed": "257",
+    "raw_unsigned": "257",
+    "hex": "0x101",
+    "float": 257.0
+   }
+  },
+  {
+   "id": 7535,
+   "op": "mult_add",
+   "note": "unsigned mult_add 0*15-255 ->(9,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "255",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     9,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7536,
+   "op": "mult_add",
+   "note": "unsigned mult_add 0*15-255 ->(20,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "255",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     20,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "11111111111100000001",
+    "raw_signed": "1048321",
+    "raw_unsigned": "1048321",
+    "hex": "0xFFF01",
+    "float": 1048321.0
+   }
+  },
+  {
+   "id": 7537,
+   "op": "mult_add",
+   "note": "unsigned mult_add 0*15-255 ->(20,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "255",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     20,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "00000000000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x00000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7538,
+   "op": "mult_add",
+   "note": "unsigned mult_add 0*15-255 ->(80,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "255",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     80,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "11111111111111111111111111111111111111111111111111111111111111111111111100000001",
+    "raw_signed": "1208925819614629174705921",
+    "raw_unsigned": "1208925819614629174705921",
+    "hex": "0xFFFFFFFFFFFFFFFFFF01",
+    "float": 1.2089258196146292e+24
+   }
+  },
+  {
+   "id": 7539,
+   "op": "mult_add",
+   "note": "unsigned mult_add 0*15-255 ->(80,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "255",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     80,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "00000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x00000000000000000000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7540,
+   "op": "mult_add",
+   "note": "unsigned mult_add 3*5-15 ->(4,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "5",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     4,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "0000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x0",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7541,
+   "op": "mult_add",
+   "note": "unsigned mult_add 3*5-15 ->(4,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "5",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     4,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "0000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x0",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7542,
+   "op": "mult_add",
+   "note": "unsigned mult_add 3*5-15 ->(8,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "5",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "00000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x00",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7543,
+   "op": "mult_add",
+   "note": "unsigned mult_add 3*5-15 ->(8,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "5",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "00000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x00",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7544,
+   "op": "mult_add",
+   "note": "unsigned mult_add 3*5-15 ->(9,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "5",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     9,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7545,
+   "op": "mult_add",
+   "note": "unsigned mult_add 3*5-15 ->(9,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "5",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     9,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7546,
+   "op": "mult_add",
+   "note": "unsigned mult_add 3*5-15 ->(20,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "5",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     20,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "00000000000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x00000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7547,
+   "op": "mult_add",
+   "note": "unsigned mult_add 3*5-15 ->(20,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "5",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     20,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "00000000000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x00000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7548,
+   "op": "mult_add",
+   "note": "unsigned mult_add 3*5-15 ->(80,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "5",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     80,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "00000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x00000000000000000000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7549,
+   "op": "mult_add",
+   "note": "unsigned mult_add 3*5-15 ->(80,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "5",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     80,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "00000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x00000000000000000000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7550,
+   "op": "mult_add",
+   "note": "unsigned mult_add 15*15-1 ->(4,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     4,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "0000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x0",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7551,
+   "op": "mult_add",
+   "note": "unsigned mult_add 15*15-1 ->(4,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     4,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "1111",
+    "raw_signed": "15",
+    "raw_unsigned": "15",
+    "hex": "0xF",
+    "float": 15.0
+   }
+  },
+  {
+   "id": 7552,
+   "op": "mult_add",
+   "note": "unsigned mult_add 15*15-1 ->(8,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "11100000",
+    "raw_signed": "224",
+    "raw_unsigned": "224",
+    "hex": "0xE0",
+    "float": 224.0
+   }
+  },
+  {
+   "id": 7553,
+   "op": "mult_add",
+   "note": "unsigned mult_add 15*15-1 ->(8,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "11100000",
+    "raw_signed": "224",
+    "raw_unsigned": "224",
+    "hex": "0xE0",
+    "float": 224.0
+   }
+  },
+  {
+   "id": 7554,
+   "op": "mult_add",
+   "note": "unsigned mult_add 15*15-1 ->(9,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     9,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "011100000",
+    "raw_signed": "224",
+    "raw_unsigned": "224",
+    "hex": "0x0E0",
+    "float": 224.0
+   }
+  },
+  {
+   "id": 7555,
+   "op": "mult_add",
+   "note": "unsigned mult_add 15*15-1 ->(9,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     9,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "011100000",
+    "raw_signed": "224",
+    "raw_unsigned": "224",
+    "hex": "0x0E0",
+    "float": 224.0
+   }
+  },
+  {
+   "id": 7556,
+   "op": "mult_add",
+   "note": "unsigned mult_add 15*15-1 ->(20,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     20,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "00000000000011100000",
+    "raw_signed": "224",
+    "raw_unsigned": "224",
+    "hex": "0x000E0",
+    "float": 224.0
+   }
+  },
+  {
+   "id": 7557,
+   "op": "mult_add",
+   "note": "unsigned mult_add 15*15-1 ->(20,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     20,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "00000000000011100000",
+    "raw_signed": "224",
+    "raw_unsigned": "224",
+    "hex": "0x000E0",
+    "float": 224.0
+   }
+  },
+  {
+   "id": 7558,
+   "op": "mult_add",
+   "note": "unsigned mult_add 15*15-1 ->(80,0) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     80,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "00000000000000000000000000000000000000000000000000000000000000000000000011100000",
+    "raw_signed": "224",
+    "raw_unsigned": "224",
+    "hex": "0x000000000000000000E0",
+    "float": 224.0
+   }
+  },
+  {
+   "id": 7559,
+   "op": "mult_add",
+   "note": "unsigned mult_add 15*15-1 ->(80,0) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "15",
+     "fmt": [
+      4,
+      0,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      0,
+      false
+     ]
+    },
+    "fmt": [
+     80,
+     0,
+     false
+    ],
+    "subtract": true,
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "00000000000000000000000000000000000000000000000000000000000000000000000011100000",
+    "raw_signed": "224",
+    "raw_unsigned": "224",
+    "hex": "0x000000000000000000E0",
+    "float": 224.0
+   }
+  },
+  {
+   "id": 7560,
+   "op": "mult_add",
+   "note": "unsigned mult_add -1/8 ->(12,1) bit_trunc wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "bit_trunc",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111111",
+    "raw_signed": "4095",
+    "raw_unsigned": "4095",
+    "hex": "0xFFF",
+    "float": 2047.5
+   }
+  },
+  {
+   "id": 7561,
+   "op": "mult_add",
+   "note": "unsigned mult_add -1/8 ->(12,1) bit_trunc saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "bit_trunc",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7562,
+   "op": "mult_add",
+   "note": "unsigned mult_add -1/8 ->(12,1) ceil wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "ceil",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7563,
+   "op": "mult_add",
+   "note": "unsigned mult_add -1/8 ->(12,1) ceil saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "ceil",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7564,
+   "op": "mult_add",
+   "note": "unsigned mult_add -1/8 ->(12,1) fix wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "fix",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7565,
+   "op": "mult_add",
+   "note": "unsigned mult_add -1/8 ->(12,1) fix saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "fix",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7566,
+   "op": "mult_add",
+   "note": "unsigned mult_add -1/8 ->(12,1) floor wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "floor",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111111",
+    "raw_signed": "4095",
+    "raw_unsigned": "4095",
+    "hex": "0xFFF",
+    "float": 2047.5
+   }
+  },
+  {
+   "id": 7567,
+   "op": "mult_add",
+   "note": "unsigned mult_add -1/8 ->(12,1) floor saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "floor",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7568,
+   "op": "mult_add",
+   "note": "unsigned mult_add -1/8 ->(12,1) nearest_away wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "nearest_away",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7569,
+   "op": "mult_add",
+   "note": "unsigned mult_add -1/8 ->(12,1) nearest_away saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "nearest_away",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7570,
+   "op": "mult_add",
+   "note": "unsigned mult_add -1/8 ->(12,1) nearest_even wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "nearest_even",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7571,
+   "op": "mult_add",
+   "note": "unsigned mult_add -1/8 ->(12,1) nearest_even saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "nearest_even",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7572,
+   "op": "mult_add",
+   "note": "unsigned mult_add -1/8 ->(12,1) nearest_neginf wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "nearest_neginf",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7573,
+   "op": "mult_add",
+   "note": "unsigned mult_add -1/8 ->(12,1) nearest_neginf saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "nearest_neginf",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7574,
+   "op": "mult_add",
+   "note": "unsigned mult_add -1/8 ->(12,1) nearest_posinf wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "nearest_posinf",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7575,
+   "op": "mult_add",
+   "note": "unsigned mult_add -1/8 ->(12,1) nearest_posinf saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "nearest_posinf",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7576,
+   "op": "mult_add",
+   "note": "unsigned mult_add -1/8 ->(12,1) nearest_zero wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "nearest_zero",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7577,
+   "op": "mult_add",
+   "note": "unsigned mult_add -1/8 ->(12,1) nearest_zero saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "nearest_zero",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7578,
+   "op": "mult_add",
+   "note": "unsigned mult_add -1/8 ->(12,1) round wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7579,
+   "op": "mult_add",
+   "note": "unsigned mult_add -1/8 ->(12,1) round saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7580,
+   "op": "mult_add",
+   "note": "unsigned mult_add -1/8 ->(12,1) round_away wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_away",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7581,
+   "op": "mult_add",
+   "note": "unsigned mult_add -1/8 ->(12,1) round_away saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_away",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7582,
+   "op": "mult_add",
+   "note": "unsigned mult_add -1/8 ->(12,1) round_even wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_even",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7583,
+   "op": "mult_add",
+   "note": "unsigned mult_add -1/8 ->(12,1) round_even saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_even",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7584,
+   "op": "mult_add",
+   "note": "unsigned mult_add -1/8 ->(12,1) round_inf wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_inf",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7585,
+   "op": "mult_add",
+   "note": "unsigned mult_add -1/8 ->(12,1) round_inf saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_inf",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7586,
+   "op": "mult_add",
+   "note": "unsigned mult_add -1/8 ->(12,1) round_neg_inf wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_neg_inf",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7587,
+   "op": "mult_add",
+   "note": "unsigned mult_add -1/8 ->(12,1) round_neg_inf saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_neg_inf",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7588,
+   "op": "mult_add",
+   "note": "unsigned mult_add -1/8 ->(12,1) round_pos_inf wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_pos_inf",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7589,
+   "op": "mult_add",
+   "note": "unsigned mult_add -1/8 ->(12,1) round_pos_inf saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_pos_inf",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7590,
+   "op": "mult_add",
+   "note": "unsigned mult_add -1/8 ->(12,1) round_zero wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_zero",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7591,
+   "op": "mult_add",
+   "note": "unsigned mult_add -1/8 ->(12,1) round_zero saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_zero",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7592,
+   "op": "mult_add",
+   "note": "unsigned mult_add -1/8 ->(12,1) trunc wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "trunc",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111111",
+    "raw_signed": "4095",
+    "raw_unsigned": "4095",
+    "hex": "0xFFF",
+    "float": 2047.5
+   }
+  },
+  {
+   "id": 7593,
+   "op": "mult_add",
+   "note": "unsigned mult_add -1/8 ->(12,1) trunc saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "trunc",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7594,
+   "op": "mult_add",
+   "note": "unsigned mult_add -1/8 ->(12,1) trunc_bits wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111111",
+    "raw_signed": "4095",
+    "raw_unsigned": "4095",
+    "hex": "0xFFF",
+    "float": 2047.5
+   }
+  },
+  {
+   "id": 7595,
+   "op": "mult_add",
+   "note": "unsigned mult_add -1/8 ->(12,1) trunc_bits saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "trunc_bits",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7596,
+   "op": "mult_add",
+   "note": "unsigned mult_add -1/8 ->(12,1) trunc_zero wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "trunc_zero",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7597,
+   "op": "mult_add",
+   "note": "unsigned mult_add -1/8 ->(12,1) trunc_zero saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "trunc_zero",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7598,
+   "op": "mult_add",
+   "note": "unsigned mult_add -2/8 ->(12,1) bit_trunc wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "2",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "bit_trunc",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111111",
+    "raw_signed": "4095",
+    "raw_unsigned": "4095",
+    "hex": "0xFFF",
+    "float": 2047.5
+   }
+  },
+  {
+   "id": 7599,
+   "op": "mult_add",
+   "note": "unsigned mult_add -2/8 ->(12,1) bit_trunc saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "2",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "bit_trunc",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7600,
+   "op": "mult_add",
+   "note": "unsigned mult_add -2/8 ->(12,1) ceil wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "2",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "ceil",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7601,
+   "op": "mult_add",
+   "note": "unsigned mult_add -2/8 ->(12,1) ceil saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "2",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "ceil",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7602,
+   "op": "mult_add",
+   "note": "unsigned mult_add -2/8 ->(12,1) fix wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "2",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "fix",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7603,
+   "op": "mult_add",
+   "note": "unsigned mult_add -2/8 ->(12,1) fix saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "2",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "fix",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7604,
+   "op": "mult_add",
+   "note": "unsigned mult_add -2/8 ->(12,1) floor wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "2",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "floor",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111111",
+    "raw_signed": "4095",
+    "raw_unsigned": "4095",
+    "hex": "0xFFF",
+    "float": 2047.5
+   }
+  },
+  {
+   "id": 7605,
+   "op": "mult_add",
+   "note": "unsigned mult_add -2/8 ->(12,1) floor saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "2",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "floor",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7606,
+   "op": "mult_add",
+   "note": "unsigned mult_add -2/8 ->(12,1) nearest_away wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "2",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "nearest_away",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111111",
+    "raw_signed": "4095",
+    "raw_unsigned": "4095",
+    "hex": "0xFFF",
+    "float": 2047.5
+   }
+  },
+  {
+   "id": 7607,
+   "op": "mult_add",
+   "note": "unsigned mult_add -2/8 ->(12,1) nearest_away saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "2",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "nearest_away",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7608,
+   "op": "mult_add",
+   "note": "unsigned mult_add -2/8 ->(12,1) nearest_even wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "2",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "nearest_even",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7609,
+   "op": "mult_add",
+   "note": "unsigned mult_add -2/8 ->(12,1) nearest_even saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "2",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "nearest_even",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7610,
+   "op": "mult_add",
+   "note": "unsigned mult_add -2/8 ->(12,1) nearest_neginf wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "2",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "nearest_neginf",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111111",
+    "raw_signed": "4095",
+    "raw_unsigned": "4095",
+    "hex": "0xFFF",
+    "float": 2047.5
+   }
+  },
+  {
+   "id": 7611,
+   "op": "mult_add",
+   "note": "unsigned mult_add -2/8 ->(12,1) nearest_neginf saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "2",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "nearest_neginf",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7612,
+   "op": "mult_add",
+   "note": "unsigned mult_add -2/8 ->(12,1) nearest_posinf wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "2",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "nearest_posinf",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7613,
+   "op": "mult_add",
+   "note": "unsigned mult_add -2/8 ->(12,1) nearest_posinf saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "2",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "nearest_posinf",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7614,
+   "op": "mult_add",
+   "note": "unsigned mult_add -2/8 ->(12,1) nearest_zero wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "2",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "nearest_zero",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7615,
+   "op": "mult_add",
+   "note": "unsigned mult_add -2/8 ->(12,1) nearest_zero saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "2",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "nearest_zero",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7616,
+   "op": "mult_add",
+   "note": "unsigned mult_add -2/8 ->(12,1) round wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "2",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7617,
+   "op": "mult_add",
+   "note": "unsigned mult_add -2/8 ->(12,1) round saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "2",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7618,
+   "op": "mult_add",
+   "note": "unsigned mult_add -2/8 ->(12,1) round_away wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "2",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_away",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111111",
+    "raw_signed": "4095",
+    "raw_unsigned": "4095",
+    "hex": "0xFFF",
+    "float": 2047.5
+   }
+  },
+  {
+   "id": 7619,
+   "op": "mult_add",
+   "note": "unsigned mult_add -2/8 ->(12,1) round_away saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "2",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_away",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7620,
+   "op": "mult_add",
+   "note": "unsigned mult_add -2/8 ->(12,1) round_even wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "2",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_even",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7621,
+   "op": "mult_add",
+   "note": "unsigned mult_add -2/8 ->(12,1) round_even saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "2",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_even",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7622,
+   "op": "mult_add",
+   "note": "unsigned mult_add -2/8 ->(12,1) round_inf wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "2",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_inf",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111111",
+    "raw_signed": "4095",
+    "raw_unsigned": "4095",
+    "hex": "0xFFF",
+    "float": 2047.5
+   }
+  },
+  {
+   "id": 7623,
+   "op": "mult_add",
+   "note": "unsigned mult_add -2/8 ->(12,1) round_inf saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "2",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_inf",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7624,
+   "op": "mult_add",
+   "note": "unsigned mult_add -2/8 ->(12,1) round_neg_inf wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "2",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_neg_inf",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111111",
+    "raw_signed": "4095",
+    "raw_unsigned": "4095",
+    "hex": "0xFFF",
+    "float": 2047.5
+   }
+  },
+  {
+   "id": 7625,
+   "op": "mult_add",
+   "note": "unsigned mult_add -2/8 ->(12,1) round_neg_inf saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "2",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_neg_inf",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7626,
+   "op": "mult_add",
+   "note": "unsigned mult_add -2/8 ->(12,1) round_pos_inf wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "2",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_pos_inf",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7627,
+   "op": "mult_add",
+   "note": "unsigned mult_add -2/8 ->(12,1) round_pos_inf saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "2",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_pos_inf",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7628,
+   "op": "mult_add",
+   "note": "unsigned mult_add -2/8 ->(12,1) round_zero wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "2",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_zero",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7629,
+   "op": "mult_add",
+   "note": "unsigned mult_add -2/8 ->(12,1) round_zero saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "2",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_zero",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7630,
+   "op": "mult_add",
+   "note": "unsigned mult_add -2/8 ->(12,1) trunc wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "2",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "trunc",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111111",
+    "raw_signed": "4095",
+    "raw_unsigned": "4095",
+    "hex": "0xFFF",
+    "float": 2047.5
+   }
+  },
+  {
+   "id": 7631,
+   "op": "mult_add",
+   "note": "unsigned mult_add -2/8 ->(12,1) trunc saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "2",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "trunc",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7632,
+   "op": "mult_add",
+   "note": "unsigned mult_add -2/8 ->(12,1) trunc_bits wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "2",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111111",
+    "raw_signed": "4095",
+    "raw_unsigned": "4095",
+    "hex": "0xFFF",
+    "float": 2047.5
+   }
+  },
+  {
+   "id": 7633,
+   "op": "mult_add",
+   "note": "unsigned mult_add -2/8 ->(12,1) trunc_bits saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "2",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "trunc_bits",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7634,
+   "op": "mult_add",
+   "note": "unsigned mult_add -2/8 ->(12,1) trunc_zero wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "2",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "trunc_zero",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7635,
+   "op": "mult_add",
+   "note": "unsigned mult_add -2/8 ->(12,1) trunc_zero saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "2",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "trunc_zero",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7636,
+   "op": "mult_add",
+   "note": "unsigned mult_add -3/8 ->(12,1) bit_trunc wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "bit_trunc",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111111",
+    "raw_signed": "4095",
+    "raw_unsigned": "4095",
+    "hex": "0xFFF",
+    "float": 2047.5
+   }
+  },
+  {
+   "id": 7637,
+   "op": "mult_add",
+   "note": "unsigned mult_add -3/8 ->(12,1) bit_trunc saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "bit_trunc",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7638,
+   "op": "mult_add",
+   "note": "unsigned mult_add -3/8 ->(12,1) ceil wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "ceil",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7639,
+   "op": "mult_add",
+   "note": "unsigned mult_add -3/8 ->(12,1) ceil saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "ceil",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7640,
+   "op": "mult_add",
+   "note": "unsigned mult_add -3/8 ->(12,1) fix wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "fix",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7641,
+   "op": "mult_add",
+   "note": "unsigned mult_add -3/8 ->(12,1) fix saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "fix",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7642,
+   "op": "mult_add",
+   "note": "unsigned mult_add -3/8 ->(12,1) floor wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "floor",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111111",
+    "raw_signed": "4095",
+    "raw_unsigned": "4095",
+    "hex": "0xFFF",
+    "float": 2047.5
+   }
+  },
+  {
+   "id": 7643,
+   "op": "mult_add",
+   "note": "unsigned mult_add -3/8 ->(12,1) floor saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "floor",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7644,
+   "op": "mult_add",
+   "note": "unsigned mult_add -3/8 ->(12,1) nearest_away wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "nearest_away",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111111",
+    "raw_signed": "4095",
+    "raw_unsigned": "4095",
+    "hex": "0xFFF",
+    "float": 2047.5
+   }
+  },
+  {
+   "id": 7645,
+   "op": "mult_add",
+   "note": "unsigned mult_add -3/8 ->(12,1) nearest_away saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "nearest_away",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7646,
+   "op": "mult_add",
+   "note": "unsigned mult_add -3/8 ->(12,1) nearest_even wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "nearest_even",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111111",
+    "raw_signed": "4095",
+    "raw_unsigned": "4095",
+    "hex": "0xFFF",
+    "float": 2047.5
+   }
+  },
+  {
+   "id": 7647,
+   "op": "mult_add",
+   "note": "unsigned mult_add -3/8 ->(12,1) nearest_even saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "nearest_even",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7648,
+   "op": "mult_add",
+   "note": "unsigned mult_add -3/8 ->(12,1) nearest_neginf wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "nearest_neginf",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111111",
+    "raw_signed": "4095",
+    "raw_unsigned": "4095",
+    "hex": "0xFFF",
+    "float": 2047.5
+   }
+  },
+  {
+   "id": 7649,
+   "op": "mult_add",
+   "note": "unsigned mult_add -3/8 ->(12,1) nearest_neginf saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "nearest_neginf",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7650,
+   "op": "mult_add",
+   "note": "unsigned mult_add -3/8 ->(12,1) nearest_posinf wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "nearest_posinf",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111111",
+    "raw_signed": "4095",
+    "raw_unsigned": "4095",
+    "hex": "0xFFF",
+    "float": 2047.5
+   }
+  },
+  {
+   "id": 7651,
+   "op": "mult_add",
+   "note": "unsigned mult_add -3/8 ->(12,1) nearest_posinf saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "nearest_posinf",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7652,
+   "op": "mult_add",
+   "note": "unsigned mult_add -3/8 ->(12,1) nearest_zero wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "nearest_zero",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111111",
+    "raw_signed": "4095",
+    "raw_unsigned": "4095",
+    "hex": "0xFFF",
+    "float": 2047.5
+   }
+  },
+  {
+   "id": 7653,
+   "op": "mult_add",
+   "note": "unsigned mult_add -3/8 ->(12,1) nearest_zero saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "nearest_zero",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7654,
+   "op": "mult_add",
+   "note": "unsigned mult_add -3/8 ->(12,1) round wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111111",
+    "raw_signed": "4095",
+    "raw_unsigned": "4095",
+    "hex": "0xFFF",
+    "float": 2047.5
+   }
+  },
+  {
+   "id": 7655,
+   "op": "mult_add",
+   "note": "unsigned mult_add -3/8 ->(12,1) round saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7656,
+   "op": "mult_add",
+   "note": "unsigned mult_add -3/8 ->(12,1) round_away wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_away",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111111",
+    "raw_signed": "4095",
+    "raw_unsigned": "4095",
+    "hex": "0xFFF",
+    "float": 2047.5
+   }
+  },
+  {
+   "id": 7657,
+   "op": "mult_add",
+   "note": "unsigned mult_add -3/8 ->(12,1) round_away saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_away",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7658,
+   "op": "mult_add",
+   "note": "unsigned mult_add -3/8 ->(12,1) round_even wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_even",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111111",
+    "raw_signed": "4095",
+    "raw_unsigned": "4095",
+    "hex": "0xFFF",
+    "float": 2047.5
+   }
+  },
+  {
+   "id": 7659,
+   "op": "mult_add",
+   "note": "unsigned mult_add -3/8 ->(12,1) round_even saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_even",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7660,
+   "op": "mult_add",
+   "note": "unsigned mult_add -3/8 ->(12,1) round_inf wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_inf",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111111",
+    "raw_signed": "4095",
+    "raw_unsigned": "4095",
+    "hex": "0xFFF",
+    "float": 2047.5
+   }
+  },
+  {
+   "id": 7661,
+   "op": "mult_add",
+   "note": "unsigned mult_add -3/8 ->(12,1) round_inf saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_inf",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7662,
+   "op": "mult_add",
+   "note": "unsigned mult_add -3/8 ->(12,1) round_neg_inf wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_neg_inf",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111111",
+    "raw_signed": "4095",
+    "raw_unsigned": "4095",
+    "hex": "0xFFF",
+    "float": 2047.5
+   }
+  },
+  {
+   "id": 7663,
+   "op": "mult_add",
+   "note": "unsigned mult_add -3/8 ->(12,1) round_neg_inf saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_neg_inf",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7664,
+   "op": "mult_add",
+   "note": "unsigned mult_add -3/8 ->(12,1) round_pos_inf wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_pos_inf",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111111",
+    "raw_signed": "4095",
+    "raw_unsigned": "4095",
+    "hex": "0xFFF",
+    "float": 2047.5
+   }
+  },
+  {
+   "id": 7665,
+   "op": "mult_add",
+   "note": "unsigned mult_add -3/8 ->(12,1) round_pos_inf saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_pos_inf",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7666,
+   "op": "mult_add",
+   "note": "unsigned mult_add -3/8 ->(12,1) round_zero wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_zero",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111111",
+    "raw_signed": "4095",
+    "raw_unsigned": "4095",
+    "hex": "0xFFF",
+    "float": 2047.5
+   }
+  },
+  {
+   "id": 7667,
+   "op": "mult_add",
+   "note": "unsigned mult_add -3/8 ->(12,1) round_zero saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_zero",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7668,
+   "op": "mult_add",
+   "note": "unsigned mult_add -3/8 ->(12,1) trunc wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "trunc",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111111",
+    "raw_signed": "4095",
+    "raw_unsigned": "4095",
+    "hex": "0xFFF",
+    "float": 2047.5
+   }
+  },
+  {
+   "id": 7669,
+   "op": "mult_add",
+   "note": "unsigned mult_add -3/8 ->(12,1) trunc saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "trunc",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7670,
+   "op": "mult_add",
+   "note": "unsigned mult_add -3/8 ->(12,1) trunc_bits wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111111",
+    "raw_signed": "4095",
+    "raw_unsigned": "4095",
+    "hex": "0xFFF",
+    "float": 2047.5
+   }
+  },
+  {
+   "id": 7671,
+   "op": "mult_add",
+   "note": "unsigned mult_add -3/8 ->(12,1) trunc_bits saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "trunc_bits",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7672,
+   "op": "mult_add",
+   "note": "unsigned mult_add -3/8 ->(12,1) trunc_zero wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "trunc_zero",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7673,
+   "op": "mult_add",
+   "note": "unsigned mult_add -3/8 ->(12,1) trunc_zero saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "3",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "trunc_zero",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7674,
+   "op": "mult_add",
+   "note": "unsigned mult_add -6/8 ->(12,1) bit_trunc wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "6",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "bit_trunc",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111110",
+    "raw_signed": "4094",
+    "raw_unsigned": "4094",
+    "hex": "0xFFE",
+    "float": 2047.0
+   }
+  },
+  {
+   "id": 7675,
+   "op": "mult_add",
+   "note": "unsigned mult_add -6/8 ->(12,1) bit_trunc saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "6",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "bit_trunc",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7676,
+   "op": "mult_add",
+   "note": "unsigned mult_add -6/8 ->(12,1) ceil wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "6",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "ceil",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111111",
+    "raw_signed": "4095",
+    "raw_unsigned": "4095",
+    "hex": "0xFFF",
+    "float": 2047.5
+   }
+  },
+  {
+   "id": 7677,
+   "op": "mult_add",
+   "note": "unsigned mult_add -6/8 ->(12,1) ceil saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "6",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "ceil",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7678,
+   "op": "mult_add",
+   "note": "unsigned mult_add -6/8 ->(12,1) fix wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "6",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "fix",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111111",
+    "raw_signed": "4095",
+    "raw_unsigned": "4095",
+    "hex": "0xFFF",
+    "float": 2047.5
+   }
+  },
+  {
+   "id": 7679,
+   "op": "mult_add",
+   "note": "unsigned mult_add -6/8 ->(12,1) fix saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "6",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "fix",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7680,
+   "op": "mult_add",
+   "note": "unsigned mult_add -6/8 ->(12,1) floor wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "6",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "floor",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111110",
+    "raw_signed": "4094",
+    "raw_unsigned": "4094",
+    "hex": "0xFFE",
+    "float": 2047.0
+   }
+  },
+  {
+   "id": 7681,
+   "op": "mult_add",
+   "note": "unsigned mult_add -6/8 ->(12,1) floor saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "6",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "floor",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7682,
+   "op": "mult_add",
+   "note": "unsigned mult_add -6/8 ->(12,1) nearest_away wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "6",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "nearest_away",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111110",
+    "raw_signed": "4094",
+    "raw_unsigned": "4094",
+    "hex": "0xFFE",
+    "float": 2047.0
+   }
+  },
+  {
+   "id": 7683,
+   "op": "mult_add",
+   "note": "unsigned mult_add -6/8 ->(12,1) nearest_away saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "6",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "nearest_away",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7684,
+   "op": "mult_add",
+   "note": "unsigned mult_add -6/8 ->(12,1) nearest_even wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "6",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "nearest_even",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111110",
+    "raw_signed": "4094",
+    "raw_unsigned": "4094",
+    "hex": "0xFFE",
+    "float": 2047.0
+   }
+  },
+  {
+   "id": 7685,
+   "op": "mult_add",
+   "note": "unsigned mult_add -6/8 ->(12,1) nearest_even saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "6",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "nearest_even",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7686,
+   "op": "mult_add",
+   "note": "unsigned mult_add -6/8 ->(12,1) nearest_neginf wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "6",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "nearest_neginf",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111110",
+    "raw_signed": "4094",
+    "raw_unsigned": "4094",
+    "hex": "0xFFE",
+    "float": 2047.0
+   }
+  },
+  {
+   "id": 7687,
+   "op": "mult_add",
+   "note": "unsigned mult_add -6/8 ->(12,1) nearest_neginf saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "6",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "nearest_neginf",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7688,
+   "op": "mult_add",
+   "note": "unsigned mult_add -6/8 ->(12,1) nearest_posinf wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "6",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "nearest_posinf",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111111",
+    "raw_signed": "4095",
+    "raw_unsigned": "4095",
+    "hex": "0xFFF",
+    "float": 2047.5
+   }
+  },
+  {
+   "id": 7689,
+   "op": "mult_add",
+   "note": "unsigned mult_add -6/8 ->(12,1) nearest_posinf saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "6",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "nearest_posinf",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7690,
+   "op": "mult_add",
+   "note": "unsigned mult_add -6/8 ->(12,1) nearest_zero wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "6",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "nearest_zero",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111111",
+    "raw_signed": "4095",
+    "raw_unsigned": "4095",
+    "hex": "0xFFF",
+    "float": 2047.5
+   }
+  },
+  {
+   "id": 7691,
+   "op": "mult_add",
+   "note": "unsigned mult_add -6/8 ->(12,1) nearest_zero saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "6",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "nearest_zero",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7692,
+   "op": "mult_add",
+   "note": "unsigned mult_add -6/8 ->(12,1) round wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "6",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111110",
+    "raw_signed": "4094",
+    "raw_unsigned": "4094",
+    "hex": "0xFFE",
+    "float": 2047.0
+   }
+  },
+  {
+   "id": 7693,
+   "op": "mult_add",
+   "note": "unsigned mult_add -6/8 ->(12,1) round saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "6",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7694,
+   "op": "mult_add",
+   "note": "unsigned mult_add -6/8 ->(12,1) round_away wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "6",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_away",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111110",
+    "raw_signed": "4094",
+    "raw_unsigned": "4094",
+    "hex": "0xFFE",
+    "float": 2047.0
+   }
+  },
+  {
+   "id": 7695,
+   "op": "mult_add",
+   "note": "unsigned mult_add -6/8 ->(12,1) round_away saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "6",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_away",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7696,
+   "op": "mult_add",
+   "note": "unsigned mult_add -6/8 ->(12,1) round_even wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "6",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_even",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111110",
+    "raw_signed": "4094",
+    "raw_unsigned": "4094",
+    "hex": "0xFFE",
+    "float": 2047.0
+   }
+  },
+  {
+   "id": 7697,
+   "op": "mult_add",
+   "note": "unsigned mult_add -6/8 ->(12,1) round_even saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "6",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_even",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7698,
+   "op": "mult_add",
+   "note": "unsigned mult_add -6/8 ->(12,1) round_inf wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "6",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_inf",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111110",
+    "raw_signed": "4094",
+    "raw_unsigned": "4094",
+    "hex": "0xFFE",
+    "float": 2047.0
+   }
+  },
+  {
+   "id": 7699,
+   "op": "mult_add",
+   "note": "unsigned mult_add -6/8 ->(12,1) round_inf saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "6",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_inf",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7700,
+   "op": "mult_add",
+   "note": "unsigned mult_add -6/8 ->(12,1) round_neg_inf wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "6",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_neg_inf",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111110",
+    "raw_signed": "4094",
+    "raw_unsigned": "4094",
+    "hex": "0xFFE",
+    "float": 2047.0
+   }
+  },
+  {
+   "id": 7701,
+   "op": "mult_add",
+   "note": "unsigned mult_add -6/8 ->(12,1) round_neg_inf saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "6",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_neg_inf",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7702,
+   "op": "mult_add",
+   "note": "unsigned mult_add -6/8 ->(12,1) round_pos_inf wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "6",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_pos_inf",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111111",
+    "raw_signed": "4095",
+    "raw_unsigned": "4095",
+    "hex": "0xFFF",
+    "float": 2047.5
+   }
+  },
+  {
+   "id": 7703,
+   "op": "mult_add",
+   "note": "unsigned mult_add -6/8 ->(12,1) round_pos_inf saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "6",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_pos_inf",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7704,
+   "op": "mult_add",
+   "note": "unsigned mult_add -6/8 ->(12,1) round_zero wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "6",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_zero",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111111",
+    "raw_signed": "4095",
+    "raw_unsigned": "4095",
+    "hex": "0xFFF",
+    "float": 2047.5
+   }
+  },
+  {
+   "id": 7705,
+   "op": "mult_add",
+   "note": "unsigned mult_add -6/8 ->(12,1) round_zero saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "6",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "round_zero",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7706,
+   "op": "mult_add",
+   "note": "unsigned mult_add -6/8 ->(12,1) trunc wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "6",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "trunc",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111110",
+    "raw_signed": "4094",
+    "raw_unsigned": "4094",
+    "hex": "0xFFE",
+    "float": 2047.0
+   }
+  },
+  {
+   "id": 7707,
+   "op": "mult_add",
+   "note": "unsigned mult_add -6/8 ->(12,1) trunc saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "6",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "trunc",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7708,
+   "op": "mult_add",
+   "note": "unsigned mult_add -6/8 ->(12,1) trunc_bits wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "6",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111110",
+    "raw_signed": "4094",
+    "raw_unsigned": "4094",
+    "hex": "0xFFE",
+    "float": 2047.0
+   }
+  },
+  {
+   "id": 7709,
+   "op": "mult_add",
+   "note": "unsigned mult_add -6/8 ->(12,1) trunc_bits saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "6",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "trunc_bits",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7710,
+   "op": "mult_add",
+   "note": "unsigned mult_add -6/8 ->(12,1) trunc_zero wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "6",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "trunc_zero",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "111111111111",
+    "raw_signed": "4095",
+    "raw_unsigned": "4095",
+    "hex": "0xFFF",
+    "float": 2047.5
+   }
+  },
+  {
+   "id": 7711,
+   "op": "mult_add",
+   "note": "unsigned mult_add -6/8 ->(12,1) trunc_zero saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "0",
+     "fmt": [
+      4,
+      1,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "6",
+     "fmt": [
+      8,
+      3,
+      false
+     ]
+    },
+    "fmt": [
+     12,
+     1,
+     false
+    ],
+    "subtract": true,
+    "rounding": "trunc_zero",
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7712,
+   "op": "mult_add",
+   "note": "unsigned mult_add below zero, wide ->(32,10) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      64,
+      32,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      64,
+      32,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "18446744073709551615",
+     "fmt": [
+      64,
+      10,
+      false
+     ]
+    },
+    "fmt": [
+     32,
+     10,
+     false
+    ],
+    "subtract": true,
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "00000000000000000000000000000001",
+    "raw_signed": "1",
+    "raw_unsigned": "1",
+    "hex": "0x00000001",
+    "float": 0.0009765625
+   }
+  },
+  {
+   "id": 7713,
+   "op": "mult_add",
+   "note": "unsigned mult_add below zero, wide ->(32,10) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      64,
+      32,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      64,
+      32,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "18446744073709551615",
+     "fmt": [
+      64,
+      10,
+      false
+     ]
+    },
+    "fmt": [
+     32,
+     10,
+     false
+    ],
+    "subtract": true,
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "00000000000000000000000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x00000000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7714,
+   "op": "mult_add",
+   "note": "unsigned mult_add below zero, wide ->(64,10) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      64,
+      32,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      64,
+      32,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "18446744073709551615",
+     "fmt": [
+      64,
+      10,
+      false
+     ]
+    },
+    "fmt": [
+     64,
+     10,
+     false
+    ],
+    "subtract": true,
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "0000000000000000000000000000000000000000000000000000000000000001",
+    "raw_signed": "1",
+    "raw_unsigned": "1",
+    "hex": "0x0000000000000001",
+    "float": 0.0009765625
+   }
+  },
+  {
+   "id": 7715,
+   "op": "mult_add",
+   "note": "unsigned mult_add below zero, wide ->(64,10) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      64,
+      32,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      64,
+      32,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "18446744073709551615",
+     "fmt": [
+      64,
+      10,
+      false
+     ]
+    },
+    "fmt": [
+     64,
+     10,
+     false
+    ],
+    "subtract": true,
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "0000000000000000000000000000000000000000000000000000000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x0000000000000000",
+    "float": 0.0
+   }
+  },
+  {
+   "id": 7716,
+   "op": "mult_add",
+   "note": "unsigned mult_add below zero, wide ->(200,10) wrap",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      64,
+      32,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      64,
+      32,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "18446744073709551615",
+     "fmt": [
+      64,
+      10,
+      false
+     ]
+    },
+    "fmt": [
+     200,
+     10,
+     false
+    ],
+    "subtract": true,
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111110000000000000000000000000000000000000000000000000000000000000001",
+    "raw_signed": "1606938044258990275541962092341162602522184547038719125749761",
+    "raw_unsigned": "1606938044258990275541962092341162602522184547038719125749761",
+    "hex": "0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF0000000000000001",
+    "float": 1.5692754338466702e+57
+   }
+  },
+  {
+   "id": 7717,
+   "op": "mult_add",
+   "note": "unsigned mult_add below zero, wide ->(200,10) saturate",
+   "spec": {
+    "left": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      64,
+      32,
+      false
+     ]
+    },
+    "right": {
+     "ctor": "raw",
+     "value": "1",
+     "fmt": [
+      64,
+      32,
+      false
+     ]
+    },
+    "addend": {
+     "ctor": "raw",
+     "value": "18446744073709551615",
+     "fmt": [
+      64,
+      10,
+      false
+     ]
+    },
+    "fmt": [
+     200,
+     10,
+     false
+    ],
+    "subtract": true,
+    "overflow": "saturate"
+   },
+   "expect": {
+    "bits": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "raw_signed": "0",
+    "raw_unsigned": "0",
+    "hex": "0x00000000000000000000000000000000000000000000000000",
+    "float": 0.0
    }
   }
  ]

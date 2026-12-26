@@ -346,6 +346,12 @@ CASES = [
         ["lm_math_fi_add_sub: generic g_round_mode = 42 is not a supported value",
          ROUND_LAST],
     ),
+    assertion_case(
+        "tb_neg_add_sub", "g_overflow", "0",
+        "lm_math_fi_add_sub rejects an out-of-domain overflow mode",
+        ["lm_math_fi_add_sub: generic g_overflow = 0 is not a supported value",
+         OVERFLOW_VALUES],
+    ),
     subtype_case("tb_neg_add_sub", "g_pipeline_input", "2",
                  "the input register stage is one deep or absent, never deeper"),
     subtype_case("tb_neg_add_sub", "g_pipeline_output", "-1",

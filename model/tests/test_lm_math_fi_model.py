@@ -64,12 +64,31 @@ class FiModelTest(unittest.TestCase):
         self.assertEqual(quantize(pos, out_fmt, rounding="round_inf").bits, "00101")
         self.assertEqual(quantize(neg, out_fmt, rounding="round_inf").bits, "11011")
 
-    def test_unsigned_sub_wraps_in_full_precision(self) -> None:
+    def test_unsigned_sub_wraps_modulo_the_output_width(self) -> None:
         left = bits("0001", FiFormat(4, 0, False))
         right = bits("0011", FiFormat(4, 0, False))
-        result = sub(left, right, FiFormat(5, 0, False))
 
-        self.assertEqual(result.bits, "11110")
+        self.assertEqual(sub(left, right, FiFormat(5, 0, False)).bits, "11110")
+        self.assertEqual(sub(left, right, FiFormat(8, 0, False)).bits, "11111110")
+        self.assertEqual(sub(raw(0, left.fmt), raw(1, left.fmt), FiFormat(8, 0, False)).raw_unsigned, 255)
+
+    def test_unsigned_sub_below_zero_saturates_to_zero(self) -> None:
+        u4 = FiFormat(4, 0, False)
+        out = FiFormat(8, 0, False)
+
+        self.assertEqual(sub(raw(1, u4), raw(3, u4), out, overflow="saturate").raw_unsigned, 0)
+        self.assertEqual(mult_add(raw(0, u4), raw(0, u4), raw(1, u4), out,
+                                  subtract=True, overflow="saturate").raw_unsigned, 0)
+        self.assertEqual(mult_add(raw(0, u4), raw(0, u4), raw(1, u4), FiFormat(20, 0, False),
+                                  subtract=True).raw_unsigned, (1 << 20) - 1)
+
+    def test_difference_of_unsigned_values_is_signed_and_exact(self) -> None:
+        difference = raw(0, FiFormat(4, 1, False)) - raw(15, FiFormat(4, 1, False))
+
+        self.assertEqual(difference.fmt, FiFormat(6, 1, True))
+        self.assertEqual(difference.raw_signed, -15)
+        self.assertEqual((raw(15, FiFormat(4, 1, False)) + raw(15, FiFormat(4, 1, False))).fmt,
+                         FiFormat(5, 1, False))
 
     def test_unsigned_to_signed_saturation(self) -> None:
         result = quantize(bits("1111", FiFormat(4, 0, False)), FiFormat(4, 0, True), overflow="saturate")

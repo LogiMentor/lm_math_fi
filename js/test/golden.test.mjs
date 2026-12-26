@@ -240,6 +240,23 @@ test("toFloat is the double nearest to the value", () => {
   assert.equal(value(-(2n ** 1024n), 1040, 0), -Infinity);
 });
 
+test("a difference of unsigned values is signed and exact", () => {
+  const u4 = new FiFormat(4, 0, false);
+  const u8 = new FiFormat(8, 0, false);
+  const zero = raw(0n, u4);
+  const one = raw(1n, u4);
+  const difference = zero.sub(one);
+  assert.equal(difference.raw_signed, -1n);
+  assert.deepEqual([difference.fmt.width, difference.fmt.binpnt, difference.fmt.signed], [6, 0, true]);
+  assert.equal(sub(zero, one, u8).raw_unsigned, 255n);
+  assert.equal(sub(zero, one, u4, { overflow: "saturate" }).raw_unsigned, 0n);
+  assert.equal(mult_add(zero, zero, one, u8, { subtract: true, overflow: "saturate" }).raw_unsigned, 0n);
+  // A sum of unsigned values stays unsigned.
+  const sum = raw(15n, u4).add(raw(15n, u4));
+  assert.equal(sum.raw_signed, 30n);
+  assert.deepEqual([sum.fmt.width, sum.fmt.binpnt, sum.fmt.signed], [5, 0, false]);
+});
+
 test("raw and bits are lenient about their argument where the Python model is not", () => {
   assert.equal(raw("5", new FiFormat(8, 0, true)).raw_signed, 5n);
   assert.equal(raw("0x10", new FiFormat(8, 0, true)).raw_signed, 16n);

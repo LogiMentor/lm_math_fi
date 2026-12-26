@@ -142,7 +142,12 @@ class Fxpmath:
     """A value held by fxpmath, built and combined as the 0.1.0 model did it: a
     raw value is read as a bit string, a bit string as a binary literal, and an
     operation's result, in the format fxpmath grows it to, is read again into
-    the output format. The overflow keys are fxpmath's own names."""
+    the output format. The overflow keys are fxpmath's own names.
+
+    One step is not 0.1.0's. fxpmath gives the difference of two unsigned values
+    an unsigned format, where a negative one wraps; the model's is signed. So
+    both operands are first read, exactly, into a signed format one bit wider,
+    and fxpmath subtracts those."""
 
     def __init__(self, value: Fxp):
         self.value = value
@@ -171,11 +176,18 @@ class Fxpmath:
     def quantize(self, fmt: FiFormat, **modes) -> "Fxpmath":
         return self.fi(self.value, fmt, **modes)
 
+    @staticmethod
+    def difference(left: Fxp, right: Fxp) -> Fxp:
+        if not left.signed and not right.signed:
+            left, right = (Fxp(value, signed=True, n_word=value.n_word + 1, n_frac=value.n_frac)
+                           for value in (left, right))
+        return left - right
+
     def add(self, other: "Fxpmath", fmt: FiFormat, **modes) -> "Fxpmath":
         return self.fi(self.value + other.value, fmt, **modes)
 
     def sub(self, other: "Fxpmath", fmt: FiFormat, **modes) -> "Fxpmath":
-        return self.fi(self.value - other.value, fmt, **modes)
+        return self.fi(self.difference(self.value, other.value), fmt, **modes)
 
     def mul(self, other: "Fxpmath", fmt: FiFormat, **modes) -> "Fxpmath":
         return self.fi(self.value * other.value, fmt, **modes)
@@ -183,7 +195,7 @@ class Fxpmath:
     def mult_add(self, right: "Fxpmath", addend: "Fxpmath", fmt: FiFormat, *, subtract=False,
                  **modes) -> "Fxpmath":
         product = self.value * right.value
-        total = product - addend.value if subtract else product + addend.value
+        total = self.difference(product, addend.value) if subtract else product + addend.value
         return self.fi(total, fmt, **modes)
 
 

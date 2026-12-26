@@ -74,7 +74,22 @@ architecture a_rtl of lm_math_fi_mult_add is
   -- other elaborate and run; the same binary point against a binary point of 0
   -- asks for an object of about a gigabyte and does not. No constraint is
   -- imposed here for a configuration nobody writes; the limit is recorded.
-  constant C_SUM_W        : natural := f_lm_max(C_MULT_INT_W, C_ADDEND_INT_W) + C_SUM_BINPNT + 1;
+  --
+  -- An unsigned subtraction can go negative, so its result is held signed, one
+  -- bit wider. The result is formed exactly and only then quantized into the
+  -- output format.
+  function f_sum_representation return natural is
+  begin
+    if g_representation = C_LM_UNSIGNED and g_add_sub = C_LM_SUB then
+      return C_LM_SIGNED;
+    end if;
+    return g_representation;
+  end function;
+
+  constant C_SUM_REPRESENTATION : natural := f_sum_representation;
+
+  constant C_SUM_W        : natural := f_lm_max(C_MULT_INT_W, C_ADDEND_INT_W) + C_SUM_BINPNT + 1
+                                       + boolean'pos(C_SUM_REPRESENTATION /= g_representation);
 
   type t_pipe is array (0 to C_PIPE_STAGES) of std_logic_vector(C_SUM_W - 1 downto 0);
 
@@ -175,16 +190,17 @@ begin
                                C_LM_TRUNC_BITS, C_LM_WRAP))
       );
     end generate gen_signed_sub;
+    -- Unsigned operands, signed difference.
     gen_unsigned_sub : if g_representation = C_LM_UNSIGNED generate
       s_sum <= std_logic_vector(
-        unsigned(f_lm_quantize(s_prod,
-                               C_SUM_W, C_SUM_BINPNT, g_representation,
-                               C_MULT_WIDTH, C_MULT_BINPNT, g_representation,
+        signed(f_lm_quantize(s_prod,
+                             C_SUM_W, C_SUM_BINPNT, C_SUM_REPRESENTATION,
+                             C_MULT_WIDTH, C_MULT_BINPNT, g_representation,
+                             C_LM_TRUNC_BITS, C_LM_WRAP))
+        - signed(f_lm_quantize(s_din3,
+                               C_SUM_W, C_SUM_BINPNT, C_SUM_REPRESENTATION,
+                               g_din_c_w, g_din_c_binpnt, g_representation,
                                C_LM_TRUNC_BITS, C_LM_WRAP))
-        - unsigned(f_lm_quantize(s_din3,
-                                 C_SUM_W, C_SUM_BINPNT, g_representation,
-                                 g_din_c_w, g_din_c_binpnt, g_representation,
-                                 C_LM_TRUNC_BITS, C_LM_WRAP))
       );
     end generate gen_unsigned_sub;
   end generate gen_sub;
@@ -204,7 +220,7 @@ begin
 
   dout_o <= f_lm_quantize(s_pipe_reg(C_PIPE_STAGES),
                            g_dout_w, g_dout_binpnt, g_representation,
-                           C_SUM_W, C_SUM_BINPNT, g_representation,
+                           C_SUM_W, C_SUM_BINPNT, C_SUM_REPRESENTATION,
                            g_round_mode, g_overflow);
 
 end a_rtl;

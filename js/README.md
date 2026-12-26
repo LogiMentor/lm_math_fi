@@ -250,13 +250,27 @@ are `raw_signed`.
       `config_error`, was read as `"round"`.
     - `new FiValue(128n, (8, 0, s))` throws a `config_error`, where 0.1.0 built a
       value outside its format; so does a raw value that is not a `BigInt`.
-12. **`golden_vectors.json` has a new schema**, `lm_math_fi.golden.v2`: the field
+12. **A difference of unsigned values is signed.** 0.1.0 gave it an unsigned
+    format and wrapped a negative one into it, before `sub` or `mult_add`
+    quantized it. `a.sub(b)` on two `FiValue`s now returns the exact difference in
+    a signed format one bit wider, and `sub` and `mult_add` quantize that: under
+    `saturate` a negative result is 0, and under `wrap` it is reduced modulo
+    `2**width` of the output, also when the output is wider than the operands.
+    With `a = raw(0n, (4, 0, u))` and `b = raw(1n, (4, 0, u))`:
+    - `a.sub(b)`: -1 in `(6, 0, s)`, was 31 in `(5, 0, u)`
+    - `sub(a, b, (8, 0, u))`: 255, was 31
+    - `sub(a, b, (4, 0, u), { overflow: "saturate" })`: 0, was 15
+    - `mult_add(a, a, b, (8, 0, u), { subtract: true, overflow: "saturate" })`: 0,
+      was 255
+    - `sub(raw(0n, (4, 2, u)), raw(1n, (4, 2, u)), (4, 0, u), { rounding: "trunc_zero" })`:
+      0, was 7, because the rounding sees -0.25 rather than 7.75
+13. **`golden_vectors.json` has a new schema**, `lm_math_fi.golden.v2`: the field
     `reference` replaces `fxpmath_version`, and the vectors come from the exact
     model.
 
 **Unchanged:** the exported names and signatures, the rounding and overflow keys
-and `ROUNDING_MAP`, the formats `add`, `sub` and `mul` grow into and the wrap of
-a negative unsigned difference, bit strings and raw values at `binpnt` 0, `BigInt`
+and `ROUNDING_MAP`, the formats `add` and `mul` grow into, and `sub` when either
+operand is signed, bit strings and raw values at `binpnt` 0, `BigInt`
 raw values, and every other literal rule under [Inputs](#inputs).
 
 ## Golden vector schema

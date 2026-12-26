@@ -14,9 +14,10 @@
 -- rising edge. ce_i is left at its default, '1'.
 --
 -- lm_math_fi_add_sub is measured on both settings of g_pipeline_input and on
--- both output branches: an output narrower than the internal result, which
--- goes through lm_math_fi_format, and one at least as wide, which goes through
--- lm_math_fi_delay.
+-- its three output branches: an output narrower than the internal result, which
+-- goes through lm_math_fi_format; one at least as wide, which goes through
+-- lm_math_fi_delay; and a narrower one of an unsigned subtraction, whose signed
+-- result the entity quantizes itself.
 --
 -- A disagreement is reported with severity warning, so that every measurement
 -- reports; the summary at the end fails with severity failure if any did.
@@ -51,14 +52,23 @@ architecture a_tb of tb_latency is
   -- Indexed by g_pipeline_input, then by g_pipeline_output.
   constant C_DOC_ADD_SUB  : t_latency_tables := ((0, 1, 2, 3), (1, 2, 3, 4));
 
+  -- The add_sub output branches measured: direction, representation, and the
+  -- first operand of A and of B. The second operands are 1 and 3, the results
+  -- 2 and 5, in every branch.
+  type t_branches is array (0 to 2) of natural;
+  constant C_ADD_SUB_DIR : t_branches := (C_LM_ADD, C_LM_ADD, C_LM_SUB);
+  constant C_ADD_SUB_REP : t_branches := (C_LM_SIGNED, C_LM_SIGNED, C_LM_UNSIGNED);
+  constant C_ADD_SUB_A1  : t_branches := (1, 1, 3);
+  constant C_ADD_SUB_B1  : t_branches := (2, 2, 8);
+
   -- One slot per measurement: delay 0-3, format 4-7, mult 8-11, mult_add
-  -- 12-15, add_sub 16-31.
+  -- 12-15, add_sub 16-39.
   constant C_DELAY_BASE    : natural := 0;
   constant C_FORMAT_BASE   : natural := 4;
   constant C_MULT_BASE     : natural := 8;
   constant C_MULT_ADD_BASE : natural := 12;
   constant C_ADD_SUB_BASE  : natural := 16;
-  constant C_MEASUREMENTS  : natural := 32;
+  constant C_MEASUREMENTS  : natural := 40;
 
   subtype t_slots is std_logic_vector(0 to C_MEASUREMENTS - 1);
   constant C_ALL_SET   : t_slots := (others => '1');
@@ -296,17 +306,22 @@ begin
 
   -----------------------------------------------------------------------------
   -- lm_math_fi_add_sub: signed 8 + 8 bits, whose internal result is 9 bits.
-  -- An 8-bit output takes the lm_math_fi_format branch, a 9-bit output the
-  -- lm_math_fi_delay branch. A = 1 + 1, B = 2 + 3.
+  -- An 8-bit output takes the lm_math_fi_format branch (0), a 9-bit output the
+  -- lm_math_fi_delay branch (1). A = 1 + 1, B = 2 + 3. Unsigned 8 - 8 bits into
+  -- 8 takes the branch for a signed result (2). A = 3 - 1, B = 8 - 3.
   -----------------------------------------------------------------------------
   gen_add_sub_input : for input in 0 to 1 generate
     gen_add_sub_depth : for depth in 0 to C_MAX_DEPTH generate
-      gen_add_sub_branch : for branch in 0 to 1 generate
-        constant C_DOUT_W : positive := 8 + branch;
-        constant C_SLOT   : natural := C_ADD_SUB_BASE + input * 8 + depth * 2 + branch;
+      gen_add_sub_branch : for branch in 0 to 2 generate
+        constant C_DOUT_W : positive := 8 + branch mod 2;
+        constant C_DIR    : natural := C_ADD_SUB_DIR(branch);
+        constant C_REP    : natural := C_ADD_SUB_REP(branch);
+        constant C_SLOT   : natural := C_ADD_SUB_BASE + input * 12 + depth * 3 + branch;
         constant C_NAME   : string := "lm_math_fi_add_sub g_pipeline_input=" & integer'image(input)
                                     & " g_pipeline_output=" & integer'image(depth)
-                                    & " g_dout_w=" & integer'image(C_DOUT_W);
+                                    & " g_dout_w=" & integer'image(C_DOUT_W)
+                                    & " g_direction=" & integer'image(C_DIR)
+                                    & " g_representation=" & integer'image(C_REP);
         signal s_sel  : std_logic := '0';
         signal s_din1 : std_logic_vector(7 downto 0);
         signal s_din2 : std_logic_vector(7 downto 0);
@@ -314,12 +329,13 @@ begin
         signal s_is_a : boolean;
         signal s_is_b : boolean;
       begin
-        s_din1 <= std_logic_vector(to_signed(2, 8)) when s_sel = '1' else std_logic_vector(to_signed(1, 8));
+        s_din1 <= std_logic_vector(to_signed(C_ADD_SUB_B1(branch), 8)) when s_sel = '1'
+                  else std_logic_vector(to_signed(C_ADD_SUB_A1(branch), 8));
         s_din2 <= std_logic_vector(to_signed(3, 8)) when s_sel = '1' else std_logic_vector(to_signed(1, 8));
 
         inst_dut : entity lm_math_fi_lib.lm_math_fi_add_sub
           generic map(
-            g_direction => C_LM_ADD, g_representation => C_LM_SIGNED,
+            g_direction => C_DIR, g_representation => C_REP,
             g_pipeline_input => input, g_pipeline_output => depth,
             g_din1_w => 8, g_din1_binpnt => 0, g_din2_w => 8, g_din2_binpnt => 0,
             g_dout_w => C_DOUT_W, g_dout_binpnt => 0, g_round_mode => C_LM_TRUNC_BITS)

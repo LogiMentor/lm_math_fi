@@ -41,9 +41,8 @@
 --   signedness, rounding mode and overflow mode below that is not named is
 --   every one the package accepts, asked of lm_math_fi_pkg through
 --   tb_wide_pkg, so a mode added to the package is required on the next run.
---     add_sub   (54,4) +/- (54,4) -> (54,2): every signedness and rounding
---               mode, both directions. The entity has no overflow generic and
---               wraps; its overflow field is C_LM_WRAP.
+--     add_sub   (54,4) +/- (54,4) -> (54,2): every signedness, rounding mode
+--               and overflow mode, both directions.
 --     format    the six geometries of tb_quantize_wide_vectors: every
 --               signedness, rounding mode and overflow mode.
 --     mult      (30,28) x (30,28) -> (32,28), every pair of operand
@@ -219,10 +218,14 @@ architecture a_tb of tb_wide_entities is
       if C_REQUIRED_ARITHS(arith) then
         for rnd in C_MODE_LO to C_MODE_HI loop
           if C_REQUIRED_ROUNDS(rnd) then
-            for dir in C_LM_ADD to C_LM_SUB loop
-              v(n) := f_case(E_ADD_SUB, 54, 4, arith, 54, 4, arith, 0, 0,
-                             54, 2, arith, rnd, C_LM_WRAP, dir);
-              n := n + 1;
+            for ovf in C_MODE_LO to C_MODE_HI loop
+              if C_REQUIRED_OVFS(ovf) then
+                for dir in C_LM_ADD to C_LM_SUB loop
+                  v(n) := f_case(E_ADD_SUB, 54, 4, arith, 54, 4, arith, 0, 0,
+                                 54, 2, arith, rnd, ovf, dir);
+                  n := n + 1;
+                end loop;
+              end if;
             end loop;
           end if;
         end loop;
@@ -374,7 +377,7 @@ architecture a_tb of tb_wide_entities is
       when E_ADD_SUB =>
         return "add_sub " & f_format_image(c.aw, c.abp) & f_direction_sign(c.dir)
              & f_format_image(c.bw, c.bbp) & "->" & f_format_image(c.nw, c.nbp) & " "
-             & f_arith_tag(c.at) & " rounding=" & integer'image(c.rnd);
+             & f_arith_tag(c.at) & " " & f_modes_image(c);
       when E_FORMAT =>
         return "format " & f_format_image(c.aw, c.abp) & "->" & f_format_image(c.nw, c.nbp)
              & " " & f_arith_tag(c.at) & " " & f_modes_image(c);
@@ -536,7 +539,8 @@ begin
           g_din2_binpnt     => C.bbp,
           g_dout_w          => C.nw,
           g_dout_binpnt     => C.nbp,
-          g_round_mode      => C.rnd
+          g_round_mode      => C.rnd,
+          g_overflow        => C.ovf
           )
         port map(
           clk_i     => s_clk(i),

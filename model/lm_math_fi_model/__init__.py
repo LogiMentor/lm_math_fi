@@ -22,7 +22,8 @@ width:
   raises ``OverflowError``; nothing else depends on a 64-bit range.
 
 The rounding and overflow keys and the formats that ``+``, ``-`` and ``*``
-grow into are those of the 0.1.0 model, which wrapped fxpmath 0.4.10.
+grow into are those of the 0.1.0 model, which wrapped fxpmath 0.4.10, except
+that a difference is always signed: one of unsigned values can be negative.
 The model imports nothing outside the standard library.
 """
 
@@ -167,9 +168,9 @@ class FiValue:
             candidate = _round(self.raw_signed, 1 << -delta, method)
         return FiValue(_store(candidate, fmt, mode), fmt)
 
-    # The full-precision operators return a value in a format grown to hold the
-    # result, sized as 0.1.0 sized it; the result is stored wrapped into that
-    # format, which matters only for an unsigned difference that goes negative.
+    # The full-precision operators return the exact result in a format grown to
+    # hold it. A difference is always signed, because one of unsigned values can
+    # be negative; every other format is sized as 0.1.0 sized it.
     def __add__(self, other: "FiValue") -> "FiValue":
         return _combine(self, other, subtract=False)
 
@@ -323,7 +324,7 @@ def _store(candidate: int, fmt: FiFormat, mode: str) -> int:
 
 
 def _combine(left: FiValue, right: FiValue, *, subtract: bool) -> FiValue:
-    signed = left.fmt.signed or right.fmt.signed
+    signed = left.fmt.signed or right.fmt.signed or subtract
     binpnt = max(left.fmt.binpnt, right.fmt.binpnt)
     int_bits = max(_int_bits(left.fmt), _int_bits(right.fmt)) + 1
     grown = FiFormat(int_bits + binpnt + (1 if signed else 0), binpnt, signed)
