@@ -121,7 +121,9 @@
   narrowed to 54/2, the two Q1.31 pairs, a signed one-bit value, a raw value
   at binary point 1024, the float just above -0.5 rounded with
   `nearest_neginf` and `nearest_away`, `numpy.uint64(0)` at binary point 63,
-  and the binary literal `"0b1_0"` in a signed 8-bit format.
+  and the binary literal `"0b1_0"` in a signed 8-bit format. The NumPy one
+  exists only with NumPy 2: with NumPy 1, which promotes integers by value,
+  fxpmath gives the exact result, and the test requires that there.
 - `scripts/run_python_model_tests.py --without-fxpmath` runs every test
   module but the fxpmath cross-check. Without the flag, a missing fxpmath
   fails the run, as before.

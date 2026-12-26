@@ -206,7 +206,8 @@ tests compare it with two other implementations:
     `nearest_neginf` and with `nearest_away`: the exact model gives 0,
     fxpmath -1, as if the value were the tie -0.5;
   - `numpy.uint64(0)` at binary point 63: the exact model gives 0, fxpmath
-    raises `OverflowError`;
+    raises `OverflowError` with NumPy 2. With NumPy 1, which promotes integers
+    by value, fxpmath gives 0 too, and the test requires that instead;
   - `"0b1_0"` in `FiFormat(8, 0, True)`: the exact model gives -2, fxpmath
     -66, counting the underscore as a digit that sign extension copies.
 
