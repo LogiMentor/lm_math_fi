@@ -189,11 +189,15 @@ test("whitespace around a literal is removed before its prefix is looked for", (
   assert.equal(fi("  0xF ", signed).raw_signed, 15n);
   assert.equal(fi("\v0hF\f", unsigned).raw_signed, 15n);
   assert.equal(fi("\x1c12\x1f", signed).raw_signed, 12n);
-  // Before a sign at the end it is not removed, and takes up a place of the width.
-  assert.equal(fi("0b1\t-", signed).raw_signed, -65n);
-  assert.equal(fi("0b1\t-", unsigned).raw_signed, 1n);
-  for (const literal of ["", "  ", " 0b "]) {
+  for (const literal of ["", "  ", " 0b ", "0b1\t-", "0b1\t0", "0b 1", "0b1.0 1"]) {
     assert.throws(() => fi(literal, signed), category("parse_error"), JSON.stringify(literal));
+  }
+});
+
+test("a binary literal is checked before it is padded", () => {
+  // 2**29 zeros are longer than a string can be.
+  for (const literal of ["0b1..", "0b1.0.1", "0b1.", "0b11.0"]) {
+    assert.throws(() => fi(literal, new FiFormat(8, 2 ** 29, false)), category("parse_error"), literal);
   }
 });
 
@@ -349,13 +353,13 @@ test("a format's signed is a Boolean", () => {
     assert.equal(fmt.signed, true);
   }
   assert.equal(value.quantize({ width: 8, binpnt: 0 }).fmt.signed, true);
+});
+
+test("a format's width and binpnt are integers", () => {
   for (const size of [true, 8.5, "8", 8n, null, undefined]) {
     assert.throws(() => new FiFormat(size, 0), category("config_error"));
     assert.throws(() => new FiFormat(8, size), category("config_error"));
   }
-});
-
-test("a format's width and binpnt are integers", () => {
 });
 
 test("mult_add's subtract is a Boolean", () => {
@@ -417,7 +421,7 @@ test("a format may be wider than the largest BigInt", () => {
     assert.equal(fi(-1n, unsigned, { overflow: "saturate" }).raw_signed, 0n);
     assert.throws(() => new FiValue(-1n, unsigned), category("config_error"));
     for (const [literal, asSigned, asUnsigned] of [["0b1", -1n, 1n], ["0b01", 1n, 1n], ["0b101", -3n, 5n],
-                                                   ["0b-101", 3n, undefined], ["0x1f", 31n, 31n]]) {
+                                                   ["-b101", 3n, undefined], ["0x1f", 31n, 31n]]) {
       assert.equal(fi(literal, signed).raw_signed, asSigned, literal);
       if (asUnsigned !== undefined) assert.equal(fi(literal, unsigned).raw_signed, asUnsigned, literal);
     }

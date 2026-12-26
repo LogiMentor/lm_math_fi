@@ -200,6 +200,8 @@ What an input means:
   `"0b1."` is 1. More fractional digits than `binpnt` raise `ValueError`, even
   zeros: `"0b1.01"` and `"0b1.10"` both raise at binary point 1. So do a literal
   with no digit, `"0b."`, and one with more than one point.
+- Whitespace or a sign after the prefix of a binary literal raises `ValueError`:
+  `"0b1010 1010"`, `"0b1.0 1"`, `"0b-1"` and `"0b+1"` do.
 - A `float` is the exact value of the double it holds, so `fi(0.1, ...)` is
   the double nearest to one tenth, not one tenth. A NumPy floating scalar
   of any width, `float16`, `float32`, `float64` or `longdouble`, is the exact

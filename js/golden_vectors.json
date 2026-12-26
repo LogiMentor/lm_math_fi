@@ -27,7 +27,7 @@
   "saturate"
  ],
  "rtl_overlap_checked": true,
- "count": 7838,
+ "count": 7890,
  "vectors": [
   {
    "id": 1,
@@ -234126,11 +234126,10 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "00000001",
-    "raw_signed": "1",
-    "raw_unsigned": "1",
-    "hex": "0x01",
-    "float": 1.0
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
@@ -234152,11 +234151,10 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "11111111",
-    "raw_signed": "255",
-    "raw_unsigned": "255",
-    "hex": "0xFF",
-    "float": 255.0
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
@@ -234178,11 +234176,10 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "00000001",
-    "raw_signed": "1",
-    "raw_unsigned": "1",
-    "hex": "0x01",
-    "float": 0.125
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
@@ -234204,11 +234201,10 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "0001",
-    "raw_signed": "1",
-    "raw_unsigned": "1",
-    "hex": "0x1",
-    "float": 1.0
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
@@ -234230,11 +234226,10 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "1",
-    "raw_signed": "-1",
-    "raw_unsigned": "1",
-    "hex": "0x1",
-    "float": -1.0
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
@@ -234256,11 +234251,10 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "1",
-    "raw_signed": "1",
-    "raw_unsigned": "1",
-    "hex": "0x1",
-    "float": 1.0
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
@@ -234436,11 +234430,10 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "11111111",
-    "raw_signed": "-1",
-    "raw_unsigned": "255",
-    "hex": "0xFF",
-    "float": -1.0
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
@@ -234462,11 +234455,10 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "00000001",
-    "raw_signed": "1",
-    "raw_unsigned": "1",
-    "hex": "0x01",
-    "float": 1.0
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
@@ -234488,11 +234480,10 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "11111111",
-    "raw_signed": "-1",
-    "raw_unsigned": "255",
-    "hex": "0xFF",
-    "float": -0.125
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
@@ -234514,11 +234505,10 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "1111",
-    "raw_signed": "-1",
-    "raw_unsigned": "15",
-    "hex": "0xF",
-    "float": -1.0
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
@@ -234540,11 +234530,10 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "1",
-    "raw_signed": "-1",
-    "raw_unsigned": "1",
-    "hex": "0x1",
-    "float": -1.0
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
@@ -234566,11 +234555,10 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "1",
-    "raw_signed": "1",
-    "raw_unsigned": "1",
-    "hex": "0x1",
-    "float": 1.0
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
@@ -234592,11 +234580,10 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "11111101",
-    "raw_signed": "-3",
-    "raw_unsigned": "253",
-    "hex": "0xFD",
-    "float": -3.0
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
@@ -234618,11 +234605,10 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "00000101",
-    "raw_signed": "5",
-    "raw_unsigned": "5",
-    "hex": "0x05",
-    "float": 5.0
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
@@ -234644,11 +234630,10 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "11111101",
-    "raw_signed": "-3",
-    "raw_unsigned": "253",
-    "hex": "0xFD",
-    "float": -0.375
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
@@ -234670,11 +234655,10 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "1101",
-    "raw_signed": "-3",
-    "raw_unsigned": "13",
-    "hex": "0xD",
-    "float": -3.0
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
@@ -235505,11 +235489,10 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "11111110",
-    "raw_signed": "-2",
-    "raw_unsigned": "254",
-    "hex": "0xFE",
-    "float": -2.0
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
@@ -235531,11 +235514,10 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "00000010",
-    "raw_signed": "2",
-    "raw_unsigned": "2",
-    "hex": "0x02",
-    "float": 2.0
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
@@ -235557,11 +235539,10 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "11111110",
-    "raw_signed": "-2",
-    "raw_unsigned": "254",
-    "hex": "0xFE",
-    "float": -0.25
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
@@ -235583,11 +235564,10 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "1110",
-    "raw_signed": "-2",
-    "raw_unsigned": "14",
-    "hex": "0xE",
-    "float": -2.0
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
@@ -243042,11 +243022,10 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "100",
-    "raw_signed": "-4",
-    "raw_unsigned": "4",
-    "hex": "0x4",
-    "float": -4.0
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
@@ -256722,11 +256701,10 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "00000011",
-    "raw_signed": "3",
-    "raw_unsigned": "3",
-    "hex": "0x03",
-    "float": 0.75
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
@@ -256748,11 +256726,10 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "11111011",
-    "raw_signed": "251",
-    "raw_unsigned": "251",
-    "hex": "0xFB",
-    "float": 62.75
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
@@ -256774,11 +256751,10 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "00000110",
-    "raw_signed": "6",
-    "raw_unsigned": "6",
-    "hex": "0x06",
-    "float": 0.75
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
@@ -256800,11 +256776,10 @@
     "overflow": "wrap"
    },
    "expect": {
-    "bits": "11110110",
-    "raw_signed": "246",
-    "raw_unsigned": "246",
-    "hex": "0xF6",
-    "float": 30.75
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   },
   {
@@ -258851,6 +258826,1314 @@
     "raw_unsigned": "6144",
     "hex": "0x1800",
     "float": 1.5
+   }
+  },
+  {
+   "id": 7839,
+   "op": "fi",
+   "note": "after the prefix '0b1.0 1' fmt=(8, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1.0 1"
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7840,
+   "op": "fi",
+   "note": "after the prefix '0b1.0 1' fmt=(8, 3, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1.0 1"
+    },
+    "fmt": [
+     8,
+     3,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7841,
+   "op": "fi",
+   "note": "after the prefix '0b1.0 1' fmt=(8, 3, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1.0 1"
+    },
+    "fmt": [
+     8,
+     3,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7842,
+   "op": "fi",
+   "note": "after the prefix '0b1 .1' fmt=(8, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1 .1"
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7843,
+   "op": "fi",
+   "note": "after the prefix '0b1 .1' fmt=(8, 3, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1 .1"
+    },
+    "fmt": [
+     8,
+     3,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7844,
+   "op": "fi",
+   "note": "after the prefix '0b1 .1' fmt=(8, 3, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1 .1"
+    },
+    "fmt": [
+     8,
+     3,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7845,
+   "op": "fi",
+   "note": "after the prefix '0b1010 1010' fmt=(8, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1010 1010"
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7846,
+   "op": "fi",
+   "note": "after the prefix '0b1010 1010' fmt=(8, 3, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1010 1010"
+    },
+    "fmt": [
+     8,
+     3,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7847,
+   "op": "fi",
+   "note": "after the prefix '0b1010 1010' fmt=(8, 3, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1010 1010"
+    },
+    "fmt": [
+     8,
+     3,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7848,
+   "op": "fi",
+   "note": "after the prefix '0b 1' fmt=(8, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b 1"
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7849,
+   "op": "fi",
+   "note": "after the prefix '0b 1' fmt=(8, 3, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b 1"
+    },
+    "fmt": [
+     8,
+     3,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7850,
+   "op": "fi",
+   "note": "after the prefix '0b 1' fmt=(8, 3, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b 1"
+    },
+    "fmt": [
+     8,
+     3,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7851,
+   "op": "fi",
+   "note": "after the prefix 'b 1' fmt=(8, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "b 1"
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7852,
+   "op": "fi",
+   "note": "after the prefix 'b 1' fmt=(8, 3, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "b 1"
+    },
+    "fmt": [
+     8,
+     3,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7853,
+   "op": "fi",
+   "note": "after the prefix 'b 1' fmt=(8, 3, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "b 1"
+    },
+    "fmt": [
+     8,
+     3,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7854,
+   "op": "fi",
+   "note": "after the prefix '0b1\\t0' fmt=(8, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1\t0"
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7855,
+   "op": "fi",
+   "note": "after the prefix '0b1\\t0' fmt=(8, 3, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1\t0"
+    },
+    "fmt": [
+     8,
+     3,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7856,
+   "op": "fi",
+   "note": "after the prefix '0b1\\t0' fmt=(8, 3, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1\t0"
+    },
+    "fmt": [
+     8,
+     3,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7857,
+   "op": "fi",
+   "note": "after the prefix '0b1\\x1c0' fmt=(8, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1\u001c0"
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7858,
+   "op": "fi",
+   "note": "after the prefix '0b1\\x1c0' fmt=(8, 3, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1\u001c0"
+    },
+    "fmt": [
+     8,
+     3,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7859,
+   "op": "fi",
+   "note": "after the prefix '0b1\\x1c0' fmt=(8, 3, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1\u001c0"
+    },
+    "fmt": [
+     8,
+     3,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7860,
+   "op": "fi",
+   "note": "after the prefix '0b-1' fmt=(8, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b-1"
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7861,
+   "op": "fi",
+   "note": "after the prefix '0b-1' fmt=(8, 3, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b-1"
+    },
+    "fmt": [
+     8,
+     3,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7862,
+   "op": "fi",
+   "note": "after the prefix '0b-1' fmt=(8, 3, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b-1"
+    },
+    "fmt": [
+     8,
+     3,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7863,
+   "op": "fi",
+   "note": "after the prefix '0b+1' fmt=(8, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b+1"
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7864,
+   "op": "fi",
+   "note": "after the prefix '0b+1' fmt=(8, 3, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b+1"
+    },
+    "fmt": [
+     8,
+     3,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7865,
+   "op": "fi",
+   "note": "after the prefix '0b+1' fmt=(8, 3, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b+1"
+    },
+    "fmt": [
+     8,
+     3,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7866,
+   "op": "fi",
+   "note": "after the prefix 'b-1' fmt=(8, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "b-1"
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7867,
+   "op": "fi",
+   "note": "after the prefix 'b-1' fmt=(8, 3, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "b-1"
+    },
+    "fmt": [
+     8,
+     3,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7868,
+   "op": "fi",
+   "note": "after the prefix 'b-1' fmt=(8, 3, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "b-1"
+    },
+    "fmt": [
+     8,
+     3,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7869,
+   "op": "fi",
+   "note": "after the prefix '0b1.-1' fmt=(8, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1.-1"
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7870,
+   "op": "fi",
+   "note": "after the prefix '0b1.-1' fmt=(8, 3, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1.-1"
+    },
+    "fmt": [
+     8,
+     3,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7871,
+   "op": "fi",
+   "note": "after the prefix '0b1.-1' fmt=(8, 3, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1.-1"
+    },
+    "fmt": [
+     8,
+     3,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7872,
+   "op": "fi",
+   "note": "after the prefix '0b1+' fmt=(8, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1+"
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7873,
+   "op": "fi",
+   "note": "after the prefix '0b1+' fmt=(8, 3, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1+"
+    },
+    "fmt": [
+     8,
+     3,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7874,
+   "op": "fi",
+   "note": "after the prefix '0b1+' fmt=(8, 3, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1+"
+    },
+    "fmt": [
+     8,
+     3,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7875,
+   "op": "fi",
+   "note": "after the prefix '-b-1' fmt=(8, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "-b-1"
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7876,
+   "op": "fi",
+   "note": "after the prefix '-b-1' fmt=(8, 3, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "-b-1"
+    },
+    "fmt": [
+     8,
+     3,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7877,
+   "op": "fi",
+   "note": "after the prefix '-b-1' fmt=(8, 3, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "-b-1"
+    },
+    "fmt": [
+     8,
+     3,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7878,
+   "op": "fi",
+   "note": "after the prefix '-b01' fmt=(8, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "-b01"
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "11111111",
+    "raw_signed": "255",
+    "raw_unsigned": "255",
+    "hex": "0xFF",
+    "float": 255.0
+   }
+  },
+  {
+   "id": 7879,
+   "op": "fi",
+   "note": "after the prefix '-b01' fmt=(8, 3, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "-b01"
+    },
+    "fmt": [
+     8,
+     3,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "11111111",
+    "raw_signed": "-1",
+    "raw_unsigned": "255",
+    "hex": "0xFF",
+    "float": -0.125
+   }
+  },
+  {
+   "id": 7880,
+   "op": "fi",
+   "note": "after the prefix '-b01' fmt=(8, 3, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "-b01"
+    },
+    "fmt": [
+     8,
+     3,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "11111111",
+    "raw_signed": "255",
+    "raw_unsigned": "255",
+    "hex": "0xFF",
+    "float": 31.875
+   }
+  },
+  {
+   "id": 7881,
+   "op": "fi",
+   "note": "after the prefix '+b01' fmt=(8, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "+b01"
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "00000001",
+    "raw_signed": "1",
+    "raw_unsigned": "1",
+    "hex": "0x01",
+    "float": 1.0
+   }
+  },
+  {
+   "id": 7882,
+   "op": "fi",
+   "note": "after the prefix '+b01' fmt=(8, 3, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "+b01"
+    },
+    "fmt": [
+     8,
+     3,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "00000001",
+    "raw_signed": "1",
+    "raw_unsigned": "1",
+    "hex": "0x01",
+    "float": 0.125
+   }
+  },
+  {
+   "id": 7883,
+   "op": "fi",
+   "note": "after the prefix '+b01' fmt=(8, 3, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "+b01"
+    },
+    "fmt": [
+     8,
+     3,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "00000001",
+    "raw_signed": "1",
+    "raw_unsigned": "1",
+    "hex": "0x01",
+    "float": 0.125
+   }
+  },
+  {
+   "id": 7884,
+   "op": "fi",
+   "note": "after the prefix '-b0.1' fmt=(8, 0, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "-b0.1"
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7885,
+   "op": "fi",
+   "note": "after the prefix '-b0.1' fmt=(8, 3, True)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "-b0.1"
+    },
+    "fmt": [
+     8,
+     3,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "11111100",
+    "raw_signed": "-4",
+    "raw_unsigned": "252",
+    "hex": "0xFC",
+    "float": -0.5
+   }
+  },
+  {
+   "id": 7886,
+   "op": "fi",
+   "note": "after the prefix '-b0.1' fmt=(8, 3, False)",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "-b0.1"
+    },
+    "fmt": [
+     8,
+     3,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "11111100",
+    "raw_signed": "252",
+    "raw_unsigned": "252",
+    "hex": "0xFC",
+    "float": 31.5
+   }
+  },
+  {
+   "id": 7887,
+   "op": "fi",
+   "note": "unpaddable '0b1..'",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1.."
+    },
+    "fmt": [
+     8,
+     536870912,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7888,
+   "op": "fi",
+   "note": "unpaddable '0b1.0.1'",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1.0.1"
+    },
+    "fmt": [
+     8,
+     536870912,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7889,
+   "op": "fi",
+   "note": "unpaddable '0b1.'",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1."
+    },
+    "fmt": [
+     8,
+     536870912,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7890,
+   "op": "fi",
+   "note": "unpaddable '0b11.0'",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b11.0"
+    },
+    "fmt": [
+     8,
+     536870912,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
    }
   }
  ]

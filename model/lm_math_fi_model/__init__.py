@@ -18,7 +18,8 @@ width:
 * a decimal string is the exact rational number it spells, so ``"0.1"`` is
   one tenth, not the double nearest to it;
 * a string is ASCII: any other character in it raises ``ValueError``;
-* a binary literal with a point has at most ``binpnt`` digits after it;
+* a binary literal has no whitespace or sign after its prefix, and at most one
+  point, with at most ``binpnt`` digits after it;
 * a non-finite input (infinity or NaN, as a float, a Decimal or a string)
   raises ``OverflowError``; nothing else depends on a 64-bit range.
 
@@ -419,13 +420,9 @@ def _parse_string(text: str, fmt: FiFormat) -> Fraction:
         raise OverflowError(f"non-finite input {text!r} has no fixed-point value")
     literal = text.replace("h", "x")
     if "b" in literal[:2]:
-        literal = _without_binary_underscores(literal)
-        if "." in literal or fmt.binpnt > 0:
-            return _binary_fraction(literal, fmt)
-        return Fraction(_binary_integer(literal, fmt.signed, fmt.width))
+        return Fraction(_binary_integer(literal, fmt), 1 << fmt.binpnt)
     if "x" in literal[:2]:
-        integer = _hex_integer(literal, fmt.signed, fmt.width)
-        return Fraction(integer, 1 << fmt.binpnt)
+        return Fraction(_hex_integer(literal, fmt), 1 << fmt.binpnt)
     if "." in literal or fmt.binpnt > 0:
         return _decimal_fraction(literal)
     return Fraction(int(literal))
@@ -445,62 +442,49 @@ def _without_binary_underscores(literal: str) -> str:
     return literal.replace("_", "")
 
 
-def _binary_integer(literal: str, signed: bool, width: int) -> int:
-    """A binary literal as an integer of the given width. A literal shorter
-    than the width is extended with its first digit when signed and with zeros
-    when unsigned; a longer one is rejected. A leading '-' negates the result.
-    The literal has no underscores left: _parse_string removes them first."""
-    digits = literal.replace("0b", "b", 1).replace("b", "", 1).replace(" ", "").replace("+", "")
-    if not digits:
+def _binary_integer(literal: str, fmt: FiFormat) -> int:
+    """The raw value a binary literal spells in the format. Its digits are the
+    raw value; after a binary point there may be at most binpnt of them, and
+    fewer are padded with zeros. A literal shorter than the width is extended
+    with its first digit when signed and with zeros when unsigned; a longer one
+    is rejected. A '-' before the prefix negates the result; after the prefix,
+    whitespace and signs are rejected."""
+    head, _, digits = _without_binary_underscores(literal).replace("0b", "b", 1).partition("b")
+    digits = head.lstrip("+-") + digits
+    if any(character.isspace() or character in "+-" for character in digits):
+        raise ValueError(f"binary literal {literal!r} has whitespace or a sign after its prefix")
+    whole, point, fraction = digits.partition(".")
+    if fraction.strip("01"):  # a second point included
+        raise ValueError(f"binary literal {literal!r} has more than digits after its binary point")
+    places = fmt.binpnt if point else 0
+    if len(fraction) > places:
+        raise ValueError(f"binary literal {literal!r} has {len(fraction)} fractional digits, "
+                         f"more than the format's {places}")
+    # The padding can be as long as binpnt, so the width is checked before it.
+    if len(whole) + places > fmt.width:
+        raise ValueError(f"binary literal {literal!r} has more bits than the format")
+    if not whole + fraction:
         raise ValueError(f"binary literal {literal!r} has no digits")
-    if "j" in digits:
-        raise ValueError(f"binary literal {literal!r} is complex, which is not supported")
-    sign = -1 if digits[0] == "-" else 1
-    digits = digits.replace("-", "")
-    if not digits:
-        raise ValueError(f"binary literal {literal!r} has no digits")
+    digits = whole + fraction.ljust(places, "0")
     if digits[0] not in "01":
         raise ValueError(f"binary literal {literal!r} must start with 0 or 1")
-    if len(digits) < width:
-        digits = (digits[0] if signed else "0") * (width - len(digits)) + digits
-    elif len(digits) > width:
-        raise ValueError(f"binary val has more bits ({len(digits)}) than word ({width})!")
-    if signed:
+    digits = (digits[0] if fmt.signed else "0") * (fmt.width - len(digits)) + digits
+    if fmt.signed:
         value = int(digits[1:] or "0", 2)
         if digits[0] == "1":
-            value -= 1 << (width - 1)
+            value -= 1 << (fmt.width - 1)
     else:
         value = int(digits, 2)
-    return sign * value
+    return -value if head.startswith("-") else value
 
 
-def _binary_fraction(literal: str, fmt: FiFormat) -> Fraction:
-    """A binary literal with a binary point, or read into a format with
-    fractional bits: its digits, the fractional part padded with zeros to
-    binpnt digits, are the raw value of the format. A fraction with more digits
-    than that is rejected, zeros included. A second point is not a digit, and
-    _binary_integer rejects it."""
-    whole, point, fraction = literal.partition(".")
-    if point:
-        digits = sum(character in "01" for character in fraction)
-        if digits > fmt.binpnt:
-            raise ValueError(f"binary literal {literal!r} has {digits} fractional digits, "
-                             f"more than the format's {fmt.binpnt}")
-        # The padding would otherwise give a literal without digits some.
-        if not digits and not any(character in "01" for character in whole.replace("0b", "b", 1)):
-            raise ValueError(f"binary literal {literal!r} has no digits")
-        fraction += "0" * (fmt.binpnt - len(fraction))
-    literal = whole + fraction
-    return Fraction(_binary_integer(literal, fmt.signed, fmt.width), 1 << fmt.binpnt)
-
-
-def _hex_integer(literal: str, signed: bool, width: int) -> int:
+def _hex_integer(literal: str, fmt: FiFormat) -> int:
     """A hexadecimal literal is zero-extended to the width, then read as a
     binary literal of that width."""
     body = bin(int(literal.replace("0x", ""), 16))
-    if len(body[2:]) < width:
-        body = "0b" + "0" * (width - len(body[2:])) + body[2:]
-    return _binary_integer(body, signed, width)
+    if len(body[2:]) < fmt.width:
+        body = "0b" + "0" * (fmt.width - len(body[2:])) + body[2:]
+    return _binary_integer(body, fmt)
 
 
 def _decimal_fraction(literal: str) -> Fraction:

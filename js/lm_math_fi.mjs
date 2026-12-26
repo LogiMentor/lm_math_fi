@@ -19,7 +19,8 @@
  *   - a decimal string is the exact rational number it spells, so "0.1" is one
  *     tenth, not the double nearest to it;
  *   - a string is ASCII: any other character in it throws a "parse_error";
- *   - a binary literal with a point has at most `binpnt` digits after it;
+ *   - a binary literal has no whitespace or sign after its prefix, and at most
+ *     one point, with at most `binpnt` digits after it;
  *   - a non-finite input, as a Number (Infinity, -Infinity, NaN) or a string
  *     ("inf", "infinity", "nan", any case, either sign), throws a
  *     "domain_error"; nothing else does, and nothing depends on a 64-bit range.
@@ -42,8 +43,8 @@
  *   7. Underscores in a binary literal are not bits.
  *   8. A signed one-bit value can be read from bits, a raw value or a literal.
  *   9. Literals follow the Python model where 0.1.0 differed: signs and spaces
- *      inside a based literal, a first digit outside the radix, a repeated prefix
- *      letter, and the set of whitespace removed, which is ASCII only.
+ *      inside a hexadecimal literal, a first digit outside the radix, a repeated
+ *      prefix letter, and the set of whitespace removed, which is ASCII only.
  *  10. toFloat() is the exact value rounded to the nearest double in every format.
  *  11. Arguments are not coerced: raw() takes a BigInt, an integer Number or an
  *      integer string, bits() a string, a Number or a BigInt, a rounding or
@@ -57,7 +58,8 @@
  *      2**width of the output.
  *  13. A binary literal with more than binpnt digits after its point throws a
  *      "parse_error", where 0.1.0 ignored the position of the point, and so does
- *      one with a point and no digit. A shorter fraction is padded with zeros, as
+ *      one with a point and no digit, or with a sign or whitespace after its
+ *      prefix, which 0.1.0 skipped. A shorter fraction is padded with zeros, as
  *      before.
  *  14. A format's `signed` and mult_add's `subtract` are Booleans, or undefined for
  *      the default. Anything else throws a "config_error", where 0.1.0 took any
@@ -556,7 +558,7 @@ function _parseString(text, fmt) {
   const literal = stripped.replace(/h/g, "x");
   const head = literal.slice(0, 2);
   if (head.includes("b")) {
-    return { num: _binaryRaw(literal, fmt), den: 1n << BigInt(fmt.binpnt) };
+    return { num: _binaryInteger(literal, fmt), den: 1n << BigInt(fmt.binpnt) };
   }
   if (head.includes("x")) {
     return { num: _hexInteger(literal, fmt), den: 1n << BigInt(fmt.binpnt) };
@@ -567,59 +569,40 @@ function _parseString(text, fmt) {
   return { num: _parseInteger(literal, 10), den: 1n };
 }
 
-// A binary literal as a raw value of the format. With a binary point, the digits
-// after it are padded with zeros to binpnt digits first; more than that are
-// rejected, zeros included. A second point is not a digit, and _binaryInteger
-// rejects it. An underscore is not a digit, and must stand between two digits or
-// right after the prefix.
-function _binaryRaw(literal, fmt) {
-  let digits = literal.replace(/([01b])_(?=[01])/g, "$1");
-  if (digits.includes("_")) {
-    throw new FiError(
-      `binary literal '${literal}' has an underscore that is not between digits`,
-      "parse_error"
-    );
-  }
+// The raw value a binary literal spells in the format. Its digits are the raw
+// value; after a binary point there may be at most binpnt of them, and fewer are
+// padded with zeros. An underscore is not a digit, and must stand between two
+// digits or right after the prefix. A '-' before the prefix negates the result;
+// after the prefix, whitespace and signs are rejected.
+//
+// A literal shorter than the width is extended with its first digit when signed
+// and with zeros when unsigned; a longer one is rejected. Extending by more than
+// two digits changes neither the value nor whether the digits are read, so the
+// rest of the width is left out.
+function _binaryInteger(literal, { width, binpnt, signed }) {
+  const fail = (what) => new FiError(`binary literal '${literal}' ${what}`, "parse_error");
+  const text = literal.replace(/([01b])_(?=[01])/g, "$1");
+  if (text.includes("_")) throw fail("has an underscore that is not between digits");
+  const unprefixed = text.replace("0b", "b");
+  const prefix = unprefixed.indexOf("b");
+  const head = unprefixed.slice(0, prefix);
+  let digits = head.replace(/^[+-]/, "") + unprefixed.slice(prefix + 1);
+  if (/[\s\x1c-\x1f+-]/.test(digits)) throw fail("has whitespace or a sign after its prefix");
   const point = digits.indexOf(".");
-  if (point !== -1) {
-    const whole = digits.slice(0, point);
-    const fraction = digits.slice(point + 1);
-    const count = fraction.replace(/[^01]/g, "").length;
-    if (count > fmt.binpnt) {
-      throw new FiError(
-        `binary literal '${literal}' has ${count} fractional digits, more than the format's ${fmt.binpnt}`,
-        "parse_error"
-      );
-    }
-    // The padding would otherwise give a literal without digits some.
-    if (count === 0 && !/[01]/.test(whole.replace("0b", "b"))) {
-      throw new FiError(`binary literal '${literal}' has no digits`, "parse_error");
-    }
-    digits = whole + fraction + "0".repeat(Math.max(0, fmt.binpnt - fraction.length));
+  const whole = point === -1 ? digits : digits.slice(0, point);
+  const fraction = point === -1 ? "" : digits.slice(point + 1);
+  if (/[^01]/.test(fraction)) throw fail("has more than digits after its binary point"); // a second point included
+  const places = point === -1 ? 0 : binpnt;
+  if (fraction.length > places) {
+    throw fail(`has ${fraction.length} fractional digits, more than the format's ${places}`);
   }
-  return _binaryInteger(digits, fmt);
-}
-
-// A binary literal as an integer of the format's width. A literal shorter than the
-// width is extended with its first digit when signed and with zeros when unsigned;
-// a longer one is rejected. A leading '-' negates the result. Extending by more
-// than two digits changes neither the value nor whether the digits are read, so
-// the rest of the width is left out. The exception is whitespace at the end, as in
-// "0b1\t-": it takes up places without being digits, so the value depends on the
-// width.
-function _binaryInteger(literal, { width, signed }) {
-  let digits = literal.replace("0b", "b").replace("b", "").replace(/[ +]/g, "");
-  const negative = digits[0] === "-";
-  digits = digits.replace(/-/g, "");
-  if (digits[0] !== "0" && digits[0] !== "1") {
-    throw new FiError(`binary literal '${literal}' must start with 0 or 1`, "parse_error");
-  }
-  const length = digits.length;
-  if (length > width) {
-    throw new FiError(`binary val has more bits (${length}) than word (${width})!`, "parse_error");
-  }
-  const extended = /\s$/.test(digits) ? width : Math.min(width, length + 2);
-  digits = (signed ? digits[0] : "0").repeat(extended - length) + digits;
+  // The padding can be as long as binpnt, so the width is checked before it.
+  if (whole.length + places > width) throw fail("has more bits than the format");
+  if (whole + fraction === "") throw fail("has no digits");
+  digits = whole + fraction.padEnd(places, "0");
+  if (digits[0] !== "0" && digits[0] !== "1") throw fail("must start with 0 or 1");
+  const extended = Math.min(width, digits.length + 2);
+  digits = (signed ? digits[0] : "0").repeat(extended - digits.length) + digits;
   let value;
   if (signed) {
     value = digits.length > 1 ? _parseInteger(digits.slice(1), 2) : 0n;
@@ -627,7 +610,7 @@ function _binaryInteger(literal, { width, signed }) {
   } else {
     value = _parseInteger(digits, 2);
   }
-  return negative ? -value : value;
+  return head[0] === "-" ? -value : value;
 }
 
 // A hexadecimal literal is zero-extended to the width, then read as a binary

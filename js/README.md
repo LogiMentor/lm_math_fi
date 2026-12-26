@@ -106,6 +106,9 @@ The string grammar is the Python model's:
   fractional digits: `"0b1.1"` is 1.5 in an unsigned `(16, 12)` format, and `"0b1."`
   is 1. With more it throws, even if they are zeros: `"0b1.01"` and `"0b1.10"` both
   throw at `binpnt` 1. So do `"0b."` and a literal with more than one point.
+- Whitespace or a sign after the prefix of a binary literal throws: `"0b1010 1010"`
+  and `"0b-1"` do. A sign may stand before a prefix without its `0`: in a signed
+  format `"-b01"` is -1.
 - An underscore stands between two digits, or right after the binary prefix as in
   `"0b_1"`, and is not a bit: `"0b1111_1111"` and `"0xF_F"` fit 8 bits.
 - `"inf"`, `"infinity"` and `"nan"`, in any case and with either sign, throw a
@@ -226,16 +229,13 @@ are `raw_signed`.
    - `bits("1", (1, 0, s))`: -1, was a `parse_error`
 9. **Based and decimal literals follow the Python model** in the remaining places
    where 0.1.0 did not:
-   - a sign or a space after a hexadecimal prefix, and a minus sign among binary
-     digits: `fi("0x+f", (8, 0, s))` is 15, was a `parse_error`;
+   - a sign or a space right after a hexadecimal prefix: `fi("0x+f", (8, 0, s))` is
+     15, was a `parse_error`;
    - a `b` after the prefix is not skipped: `fi("0b1b", (8, 0, s))` is a
      `parse_error`, was -1;
    - a first digit outside the radix is rejected. 0.1.0 did not look at the first
      digit of a signed literal exactly as long as the width:
      `fi("0b21", (2, 0, s))` is a `parse_error`, was 1;
-   - in a signed literal exactly as long as the width, a whitespace character
-     other than a space, right after the first digit, takes up a place but is no
-     digit: `fi("0b1\t0", (3, 0, s))` is -4, was a `parse_error`;
    - the whitespace removed around a string is Python's ASCII set: U+001C to
      U+001F are, where 0.1.0 threw. Whitespace that is not ASCII, such as U+00A0
      and U+FEFF, throws a `parse_error`, where 0.1.0 removed it.
@@ -269,7 +269,8 @@ are `raw_signed`.
       was 255
     - `sub(raw(0n, (4, 2, u)), raw(1n, (4, 2, u)), (4, 0, u), { rounding: "trunc_zero" })`:
       0, was 7, because the rounding sees -0.25 rather than 7.75
-13. **A binary literal with excess fractional digits is rejected.** With more than
+13. **A binary literal with excess fractional digits, or with whitespace or a sign
+    after its prefix, is rejected.** With more than
     `binpnt` digits after its point, zeros included, it throws a `parse_error`,
     where 0.1.0 read it as if the point were not there. So does a literal with a
     point and no digit. A shorter fraction is padded with zeros, and a literal
@@ -279,6 +280,14 @@ are `raw_signed`.
     - `fi("0b1.10", (8, 1, u))`: a `parse_error`, was 6
     - `fi("0b.", (8, 3, s))`: a `parse_error`, was 0
     - `fi("0b1.1", (8, 3, u))`: 12, unchanged
+
+    Whitespace or a sign after the prefix throws one too, with a point or without
+    one, where 0.1.0 skipped a space or a plus sign and took a leading minus sign
+    for a negation. Whitespace around the string is still removed.
+    - `fi("0b1010 1010", (8, 0, u))`: a `parse_error`, was 170
+    - `fi("0b1.0 1", (8, 3, u))`: a `parse_error`, was 5
+    - `fi("0b-1", (8, 0, s))`: a `parse_error`, was 1
+    - `fi("0b+1", (8, 0, s))`: a `parse_error`, was -1
 14. **`signed` and `subtract` are Booleans.** Any other value but `undefined`, which
     means the default, throws a `config_error`. 0.1.0 took a truthy value for
     `true` and a falsy one for `false`.

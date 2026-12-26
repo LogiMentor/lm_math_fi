@@ -242,12 +242,29 @@ class ExactModelTest(unittest.TestCase):
                                           ("0b1.011", 2), ("0b1.0_1", 1), ("0b.1", 0))), [])
 
     def test_a_binary_point_needs_a_digit(self) -> None:
-        self.assertEqual(self.raw_values([(literal, binpnt) for literal in ("0b.", "b.", "0b-.")
+        self.assertEqual(self.raw_values([(literal, binpnt) for literal in ("0b.", "b.", "-b.")
                                           for binpnt in range(4)]), [])
 
     def test_a_second_binary_point_is_rejected(self) -> None:
         self.assertEqual(self.raw_values([(literal, binpnt) for literal in ("0b1.0.1", "0b1..", "0b..", "0b..1")
                                           for binpnt in range(4)]), [])
+
+    def test_whitespace_and_signs_after_the_binary_prefix_are_rejected(self) -> None:
+        # 0.1.0 skipped a space or a '+' and took any '-' for a sign.
+        inside = ("0b1 0", "0b1 .1", "0b1.0 1", "0b 1", "b 1", "0b1\t0", "0b1\n0", "0b1\x1c0",
+                  "0b-1", "0b+1", "b-1", "0b1-0", "0b1+", "0b1 -", "-b-1", "0b1.-1")
+        self.assertEqual(self.raw_values([(literal, binpnt) for literal in inside for binpnt in range(4)]), [])
+        with self.assertRaises(ValueError):
+            fi("0b1010 1010", FiFormat(8, 0, False))
+        # A sign before the prefix stays a sign.
+        self.assertEqual(fi("-b01", FiFormat(8, 0, True)).raw_signed, -1)
+        self.assertEqual(fi("+b01", FiFormat(8, 0, True)).raw_signed, 1)
+
+    def test_a_binary_literal_is_checked_before_it_is_padded(self) -> None:
+        # No string holds 2**64 zeros: padding first raised OverflowError.
+        for literal in ("0b1..", "0b1.0.1", "0b1.", "0b11.0"):
+            with self.subTest(literal=literal), self.assertRaises(ValueError):
+                fi(literal, FiFormat(8, 2**64, False))
 
     def test_whitespace_around_a_literal_is_removed_first(self) -> None:
         # 0.1.0 looked for the prefix before removing the whitespace, so
@@ -260,7 +277,6 @@ class ExactModelTest(unittest.TestCase):
                                        ("  0xF ", FiFormat(8, 0, True), 15),
                                        ("\v0hF\f", FiFormat(8, 4, False), 15),
                                        (" 12 ", FiFormat(8, 0, True), 12),
-                                       ("0b1\t0", FiFormat(3, 0, True), -4),
                                        ("\x1c1.5\x1f", FiFormat(8, 1, True), 3)):
             with self.subTest(literal=literal, fmt=fmt):
                 self.assertEqual(fi(literal, fmt).raw_signed, expected)
@@ -394,12 +410,6 @@ class ExactModelTest(unittest.TestCase):
         for width, binpnt in ((0, 0), (-1, 0), (8, -1)):
             with self.subTest(width=width, binpnt=binpnt), self.assertRaises(ValueError):
                 FiFormat(width, binpnt)
-    def accepted_kinds(self, kinds) -> dict[str, list[str]]:
-        """The kinds of which a format field takes any value: what a failure
-        says then does not depend on how a NumPy version prints its scalars."""
-        taken = {kind: self.accepted_in_format(values) for kind, values in kinds.items()}
-        return {field: [kind for kind in kinds if taken[kind][field]] for field in ("width", "binpnt")}
-
 
     def test_format_signed_is_a_bool(self) -> None:
         self.assertEqual(self.accepted(lambda value: FiFormat(8, 0, value), (0, 1, "false", "", None, 1.0, [])), [])

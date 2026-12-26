@@ -673,7 +673,8 @@ def add_literal_grammar_cases(b):
         # whitespace around a literal is removed before its prefix is looked for
         " 0b1 ", "0b1\n", "\t0b101\r\n", "  0xF ", " 0hF", " b1", " 12 ", "\v1.5\f",
         "\x1c1\x1f", " ", " 0b ",
-        # prefixes, signs and spaces inside a based literal
+        # prefixes, and signs and spaces inside a based literal, which a binary one
+        # rejects after its prefix
         "b101", "1b", "0hF", "0b-1", "-b01", "0b+1", "0b1 0 1", "0x-f", "0x+f", "0x f", "0x\x1cf", "x1", "0b1-0",
         "0b", "b", "0b-", "b-", "0x", "0b2", "0b12", "0b1b", "0b10b1", "0b1j", "0xG", "-0b1", "+0x1",
         # several binary points, and points with no digit on one side or on both
@@ -692,9 +693,9 @@ def add_literal_grammar_cases(b):
             b.add_auto("fi", ctor_fi(vstr(literal), *fmt), note=f"grammar {literal!r} fmt={fmt}")
 
     # The first digit of a signed literal exactly as long as the width, which
-    # 0.1.0 did not look at, and whitespace right after it, which it rejected.
+    # 0.1.0 did not look at, and whitespace right after it.
     b.add_error("fi", ctor_fi(vstr("0b21"), 2, 0, True), note="first digit outside the radix")
-    b.add("fi", ctor_fi(vstr("0b1\t0"), 3, 0, True), note="whitespace after the first digit")
+    b.add_error("fi", ctor_fi(vstr("0b1\t0"), 3, 0, True), note="whitespace after the first digit")
 
     # Infinity and NaN, in any case and with either sign, and near misses, which
     # are not literals at all.
@@ -763,6 +764,15 @@ def add_binary_point_cases(b):
                 b.add_auto("fi", ctor_fi(vstr(literal), 8, binpnt, signed),
                            note=f"binary point {literal!r} ->(8,{binpnt}) signed={signed}")
     b.add("fi", ctor_fi(vstr("0b1.1"), 16, 12, False), note="binary point 0b1.1 (16,12,u) == 1.5")
+    # Whitespace and signs after the prefix, with a point and without one, and a
+    # sign before it, which stays a sign.
+    for literal in ("0b1.0 1", "0b1 .1", "0b1010 1010", "0b 1", "b 1", "0b1\t0", "0b1\x1c0",
+                    "0b-1", "0b+1", "b-1", "0b1.-1", "0b1+", "-b-1", "-b01", "+b01", "-b0.1"):
+        for fmt in ((8, 0, False), (8, 3, True), (8, 3, False)):
+            b.add_auto("fi", ctor_fi(vstr(literal), *fmt), note=f"after the prefix {literal!r} fmt={fmt}")
+    # Rejected before the padding, which no string could hold.
+    for literal in ("0b1..", "0b1.0.1", "0b1.", "0b11.0"):
+        b.add_error("fi", ctor_fi(vstr(literal), 8, 1 << 29, False), note=f"unpaddable {literal!r}")
 
 
 def add_unittest_cases(b):
