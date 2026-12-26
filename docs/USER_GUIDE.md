@@ -205,6 +205,9 @@ What an input means:
   prefix there raises `ValueError`: `"0b1010 1010"`, `"0b-1"`, `"0x f"`, `"0x+f"`,
   `"0b10b1"` and `"0x0h1"` do. `"0x0b1"` is 177 in an unsigned 8-bit format,
   because `b` is a hexadecimal digit.
+- A binary or hexadecimal literal starts with its prefix, `"0b"`, `"b"`, `"0x"` or
+  `"0h"`. A sign, a digit or a point before it raises `ValueError`: `"-b01"`,
+  `"1b01"`, `"-0b11"` and `"-0x1"` do.
 - A `float` is the exact value of the double it holds, so `fi(0.1, ...)` is
   the double nearest to one tenth, not one tenth. A NumPy floating scalar
   of any width, `float16`, `float32`, `float64` or `longdouble`, is the exact

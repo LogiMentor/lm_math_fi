@@ -18,9 +18,9 @@ width:
 * a decimal string is the exact rational number it spells, so ``"0.1"`` is
   one tenth, not the double nearest to it;
 * a string is ASCII: any other character in it raises ``ValueError``;
-* a binary or hexadecimal literal holds only digits of its base, and underscores
-  between them, after its prefix; a binary one also a point, with at most
-  ``binpnt`` digits after it;
+* a binary or hexadecimal literal starts with its prefix, and holds only digits
+  of its base, and underscores between them, after it; a binary one also a point,
+  with at most ``binpnt`` digits after it;
 * a non-finite input (infinity or NaN, as a float, a Decimal or a string)
   raises ``OverflowError``; nothing else depends on a 64-bit range.
 
@@ -448,11 +448,12 @@ def _binary_integer(literal: str, fmt: FiFormat) -> int:
     raw value; after a binary point there may be at most binpnt of them, and
     fewer are padded with zeros. A literal shorter than the width is extended
     with its first digit when signed, which is to read its own digits in two's
-    complement, and with zeros when unsigned; a longer one is rejected. A '-'
-    before the prefix negates the result. After the prefix there is nothing but
+    complement, and with zeros when unsigned; a longer one is rejected. Before
+    the 'b' there is nothing but its '0', if that. After it there is nothing but
     digits, one point and the underscores already removed."""
-    head, _, digits = _without_binary_underscores(literal).replace("0b", "b", 1).partition("b")
-    digits = head.lstrip("+-") + digits
+    head, _, digits = _without_binary_underscores(literal).partition("b")
+    if head not in ("", "0"):
+        raise ValueError(f"binary literal {literal!r} does not start with its prefix")
     whole, point, fraction = digits.partition(".")
     if (whole + fraction).strip("01"):
         raise ValueError(f"binary literal {literal!r} has more than binary digits and one point after its prefix")
@@ -469,7 +470,7 @@ def _binary_integer(literal: str, fmt: FiFormat) -> int:
     value = int(digits, 2)
     if fmt.signed and digits[0] == "1":
         value -= 1 << len(digits)
-    return -value if head.startswith("-") else value
+    return value
 
 
 _HEX_DIGITS = re.compile(r"[0-9a-fA-F](_?[0-9a-fA-F])*")

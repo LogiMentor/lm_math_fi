@@ -95,10 +95,10 @@
   full-precision result. The `mult_add` vectors that subtract eighths run in
   every rounding mode; the `sub` vectors and the other `mult_add` vectors use
   the default truncation only.
-- `js/golden_vectors.json` gains 254 vectors of binary and hexadecimal literals:
+- `js/golden_vectors.json` gains 302 vectors of binary and hexadecimal literals:
   with a point, read at binary points on both sides of their own, and with
-  whitespace, a sign or a second prefix after the prefix. The file now holds 7971
-  vectors.
+  whitespace, a sign or a second prefix after the prefix, or anything before it.
+  The file now holds 8019 vectors.
 - Mutations G1-G3 and G5 prove the unsigned subtraction and `g_overflow`. G1
   makes `lm_math_fi_add_sub` always wrap; G2 returns the unsigned subtraction of
   `lm_math_fi_mult_add` to unsigned arithmetic, and "unsigned subtract below zero
@@ -128,15 +128,16 @@
   and the binary literal `"0b1_0"` in a signed 8-bit format. The NumPy one
   exists only with NumPy 2: with NumPy 1, which promotes integers by value,
   fxpmath gives the exact result, and the test requires that there.
-- Mutations I1-I18 prove the input validation. Most remove one check: excess
+- Mutations I1-I20 prove the input validation. Most remove one check: excess
   fractional digits in a binary literal, in the model (I1) and the port (I2); a
   boolean (I3) or a non-integer (I4) in a `FiFormat` of the model; `signed` and
   `subtract`, in the model (I5, I6) and the port (I7, I8); the result width of
   `f_lm_add_sig` (I9) and `f_lm_sub_sig` (I10); a literal with a point and no
-  digit, in the model (I13) and the port (I14); and whitespace, signs and a second
+  digit, in the model (I13) and the port (I14); whitespace, signs and a second
   prefix after the prefix of a binary literal, in the model (I15) and the port
-  (I16), and of a hexadecimal one (I17, I18). I11 and I12 stop padding a short
-  fraction, in the model and the port. They are cross-judged.
+  (I16), and of a hexadecimal one (I17, I18); and anything before a binary prefix
+  (I19, I20). I11 and I12 stop padding a short fraction, in the model and the
+  port. They are cross-judged.
 - D1's judge also rejects a wrong edge operand reported by
   `tb_quantize_wide_vectors`. That bench stops at its first MISMATCH, before the
   summary the judge looked for.
@@ -285,9 +286,12 @@
     0.1.0 skipped a second prefix, a space or a plus sign among binary digits, and
     whitespace or a plus sign right after a hexadecimal prefix, and took a minus
     sign anywhere in a binary literal for a negation. `"0x0b1"` is still 177 in an
-    unsigned 8-bit format, because `b` is a hexadecimal digit. Whitespace around
-    the whole string is still removed, and `"-b01"`, with the sign before the
-    prefix, is still read.
+    unsigned 8-bit format, because `b` is a hexadecimal digit.
+  - A binary or hexadecimal literal starts with its prefix, `"0b"`, `"b"`, `"0x"`
+    or `"0h"`, once the whitespace around the string is removed. A sign, a digit
+    or a point before a binary `b` raises `ValueError`: `"-b01"`, `"+b01"`,
+    `"1b01"`, `"1b"` and `".b01"` do. 0.1.0 read them, in a signed 8-bit format, as
+    -1, 1, -3, -1 and 1. `"-0b11"` and `"-0x1"` raise, as in 0.1.0.
   - Infinity and NaN raise `OverflowError` instead of storing 0, as a float,
     a `Decimal`, a NumPy scalar or a string: `"inf"`, `"infinity"` and
     `"nan"`, in any case and with either sign. 0.1.0 stored 0 for some
@@ -350,9 +354,9 @@
     else throws a `config_error`, where 0.1.0 took any truthy value for `true`,
     the string `"false"` included;
   - a binary literal with too many digits after its point, with two points, or
-    with a point and no digit, and a binary or hexadecimal one with whitespace, a
-    sign or a second prefix after its prefix, throw a `parse_error`, where the
-    model raises `ValueError`.
+    with a point and no digit, a binary or hexadecimal one with whitespace, a
+    sign or a second prefix after its prefix, and one with anything before its
+    prefix throw a `parse_error`, where the model raises `ValueError`.
 - `js/golden_vectors.json` is generated from the exact model, and its schema is
   `lm_math_fi.golden.v2`: the field `reference`, which names the model, replaces
   `fxpmath_version`. Its content, and so any hash pinned on it, changes.

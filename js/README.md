@@ -110,8 +110,9 @@ The string grammar is the Python model's:
   underscores and, when binary, one point. Whitespace, a sign or a second prefix
   there throws: `"0b1010 1010"`, `"0b-1"`, `"0x f"`, `"0b10b1"` and `"0x0h1"` do.
   `"0x0b1"` is 177 in an unsigned 8-bit format, because `b` is a hexadecimal digit.
-  A sign may stand before a binary prefix without its `0`: in a signed format
-  `"-b01"` is -1.
+- A binary or hexadecimal literal starts with its prefix, `"0b"`, `"b"`, `"0x"` or
+  `"0h"`. A sign, a digit or a point before it throws: `"-b01"`, `"1b01"`, `"-0b11"`
+  and `"-0x1"` do.
 - An underscore stands between two digits, or right after the binary prefix as in
   `"0b_1"`, and is not a bit: `"0b1111_1111"` and `"0xF_F"` fit 8 bits.
 - `"inf"`, `"infinity"` and `"nan"`, in any case and with either sign, throw a
@@ -270,8 +271,8 @@ are `raw_signed`.
       was 255
     - `sub(raw(0n, (4, 2, u)), raw(1n, (4, 2, u)), (4, 0, u), { rounding: "trunc_zero" })`:
       0, was 7, because the rounding sees -0.25 rather than 7.75
-13. **A based literal holds only digits after its prefix, and a binary one no excess
-    fractional digits.** With more than `binpnt` digits after its point, zeros
+13. **A based literal starts with its prefix and holds only digits after it, and a
+    binary one no excess fractional digits.** With more than `binpnt` digits after its point, zeros
     included, a binary literal throws a `parse_error`, where 0.1.0 read it as if
     the point were not there. So does one with a point and no digit. A shorter
     fraction is padded with zeros, and a literal without a point is the raw bits,
@@ -293,6 +294,13 @@ are `raw_signed`.
     - `fi("0b10b1", (8, 0, u))`: a `parse_error`, was 3
     - `fi("0x0x1", (8, 0, u))` and `fi("0x0h1", (8, 0, u))`: a `parse_error`, were 1
     - `fi("0x0b1", (8, 0, u))`: 177, unchanged
+
+    So does a sign, a digit or a point before a binary `b` other than its own `0`,
+    where 0.1.0 took the sign for a sign and the rest for part of the value.
+    - `fi("-b01", (8, 0, s))`: a `parse_error`, was -1
+    - `fi("+b01", (8, 0, s))`: a `parse_error`, was 1
+    - `fi("1b01", (8, 0, s))`: a `parse_error`, was -3
+    - `fi(".b1", (8, 3, u))`: a `parse_error`, was 2
 14. **`signed` and `subtract` are Booleans.** Any other value but `undefined`, which
     means the default, throws a `config_error`. 0.1.0 took a truthy value for
     `true` and a falsy one for `false`.

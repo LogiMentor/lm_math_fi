@@ -49,10 +49,10 @@ A judge can be too loose as well as too strict: if two mutations fail the same
 check, a judge that only looks for that check's failure would accept either
 mutation's output for the other. It can also overlook a failure the mutation does
 not explain. So the judges of the JavaScript port's mutations that fail the
-golden replay, M14, B1, B2, I2, I12, I14, I16 and I18, require it to fail on
-exactly the vectors their fault reaches, no fewer and no more: the same fault is applied
-to the exact Python model, in memory, and the vectors whose result it changes are
-the ones that must fail.
+golden replay, M14, B1, B2, I2, I12, I14, I16, I18 and I20, require it to
+fail on exactly the vectors their fault reaches, no fewer and no more: the same
+fault is applied to the exact Python model, in memory, and the vectors whose
+result it changes are the ones that must fail.
 
 The mutations that share a failing check are also cross-judged after the run - every judge's required and forbidden
 patterns are applied to every one of those mutations' outputs, and must accept
@@ -306,7 +306,7 @@ def _fault_decimals_through_float64(model) -> list:
     return [mock.patch.object(model, "_decimal_fraction", lambda literal: Fraction(float(literal)))]
 
 
-# Five faults of the based literals, each as the text it replaces in the model's
+# Six faults of the based literals, each as the text it replaces in the model's
 # _binary_integer, or for the last one _hex_integer. The model's own mutation makes
 # that edit in the file, and the judge of the port's makes it in memory, so both
 # count, pad and skip the same characters.
@@ -315,8 +315,10 @@ FRACTION_NOT_PADDED = ("    digits = whole + fraction.ljust(places, \"0\")\n",
                        "    digits = whole + fraction\n")
 NO_DIGITS_PADDED = ("    if not whole + fraction:\n",
                     "    if not whole + fraction.ljust(places, \"0\"):\n")
-BINARY_REST_SKIPPED = ("    digits = head.lstrip(\"+-\") + digits\n",
-                       "    digits = head.lstrip(\"+-\") + re.sub(r\"0b|[ \\t+-]\", \"\", digits)\n")
+BINARY_HEAD_IGNORED = ("    if head not in (\"\", \"0\"):\n", "    if False:\n")
+BINARY_REST_SKIPPED = ("    whole, point, fraction = digits.partition(\".\")\n",
+                       "    digits = re.sub(r\"0b|[ \\t+-]\", \"\", digits)\n"
+                       "    whole, point, fraction = digits.partition(\".\")\n")
 HEX_REST_SKIPPED = ("    digits = literal[2:]\n",
                     "    digits = re.sub(r\"0x|[ \\t+-]\", \"\", literal[2:])\n")
 
@@ -341,6 +343,7 @@ GOLDEN_FAULTS = {
     "takes excess fractional digits in a binary literal": _edited("_binary_integer", *EXCESS_DIGITS_TAKEN),
     "does not pad a short binary fraction": _edited("_binary_integer", *FRACTION_NOT_PADDED),
     "pads a binary literal that has no digit": _edited("_binary_integer", *NO_DIGITS_PADDED),
+    "ignores what stands before a binary prefix": _edited("_binary_integer", *BINARY_HEAD_IGNORED),
     "skips more than underscores after a binary prefix": _edited("_binary_integer", *BINARY_REST_SKIPPED),
     "skips more than underscores after a hexadecimal prefix": _edited("_hex_integer", *HEX_REST_SKIPPED),
 }
@@ -400,6 +403,7 @@ JS_REPLAY = "golden vectors reproduce the exact Python model bit-for-bit"
 JS_TO_FLOAT = "toFloat is the double nearest to the value"
 JS_SIGNED = "a format's signed is a Boolean"
 JS_SUBTRACT = "mult_add's subtract is a Boolean"
+JS_BASED_PREFIX = "a based literal starts with its prefix"
 JS_BASED_DIGITS = "a based literal holds only digits of its base after its prefix"
 
 
@@ -414,7 +418,8 @@ def js_failures_other_than(*tests: str) -> str:
 # point 1, and "0b1.10", whose extra digit is a zero. I12: 1.5 at binary point 12
 # and "0b1." at 3. I14: "0b." in both signednesses. I16: a space among the digits
 # after the point, a sign right after the prefix and a second prefix. I18: the
-# same for a hexadecimal prefix, with the space right after it.
+# same for a hexadecimal prefix, with the space right after it. I20: a digit, a
+# sign and a point before the prefix.
 M14_TIE = vector_fails(
     "quantize", {"source": _raw(1, 6, 2, True), "fmt": [6, 1, True], "rounding": "nearest_even"},
     r"bits 000001 != 000000;")
@@ -449,6 +454,10 @@ I16_SPACE, I16_SIGN, I16_PREFIX, I18_SPACE, I18_SIGN, I18_PREFIX = (
                  r"expected to throw \(parse_error\) but returned a value$")
     for text, fmt in (("0b1.0 1", [8, 3, False]), ("b-1", [8, 3, False]), ("0b0b1", [8, 1, False]),
                       ("0x f", [8, 1, False]), ("0x-f", [8, 1, False]), ("0x0x1", [8, 1, False])))
+I20_DIGIT, I20_SIGN, I20_POINT = (
+    vector_fails("fi", {"value": {"t": "str", "v": text}, "fmt": [8, 2, False]},
+                 r"expected to throw \(parse_error\) but returned a value$")
+    for text in ("1b01", "-b01", ".b01"))
 
 
 # The declaration M4 turns into an out-of-range constant, as GHDL attributes it.
@@ -789,6 +798,19 @@ def i8_js_subtract_is_truthy() -> None:
     _edit(JS_PORT, "  _requireBoolean(\"subtract\", subtract);\n", "")
 
 
+def i19_model_ignores_before_binary_prefix() -> None:
+    """The model reads a binary literal from its 'b' on, whatever character
+    stands before it."""
+    _edit(MODEL, *BINARY_HEAD_IGNORED)
+
+
+def i20_js_ignores_before_binary_prefix() -> None:
+    """The JavaScript port does the same."""
+    _edit(JS_PORT,
+          "  if (prefix !== 0 && text.slice(0, prefix) !== \"0\") throw",
+          "  if (false) throw")
+
+
 def _signed_helper_unchecked(name: str) -> None:
     # The message stays, so the assertion can still be located: the cases fail
     # because nothing fired, not because the assertion is gone.
@@ -844,8 +866,8 @@ def i15_model_skips_after_binary_prefix() -> None:
 def i16_js_skips_after_binary_prefix() -> None:
     """The JavaScript port does the same."""
     _edit(JS_PORT,
-          "  let digits = head.replace(/^[+-]/, \"\") + unprefixed.slice(prefix + 1);\n",
-          "  let digits = head.replace(/^[+-]/, \"\") + unprefixed.slice(prefix + 1).replace(/0b|[ \\t+-]/g, \"\");\n")
+          "  let digits = text.slice(prefix + 1);\n",
+          "  let digits = text.slice(prefix + 1).replace(/0b|[ \\t+-]/g, \"\");\n")
 
 
 def i17_model_skips_after_hex_prefix() -> None:
@@ -1441,6 +1463,19 @@ GATE_MUTATIONS = [
              Judge(require=(I18_SPACE, I18_SIGN, I18_PREFIX),
                    forbid=(js_failures_other_than(JS_REPLAY, JS_BASED_DIGITS),),
                    golden_fault="skips more than underscores after a hexadecimal prefix")),
+    Mutation("I19", "the model ignores what stands before a binary prefix",
+             "python-model", i19_model_ignores_before_binary_prefix,
+             [("test_a_based_literal_starts_with_its_prefix", "FAIL:")],
+             Judge(require=(r"^FAILED \(failures=1\)$",), forbid=(r"^ERROR: ",),
+                   python_failures=(
+                       ("test_a_based_literal_starts_with_its_prefix",
+                        r"^AssertionError: Lists differ: \['1b01', '1b1', '-b01', '\+b01', '\.b01', "),))),
+    Mutation("I20", "the JavaScript port ignores what stands before a binary prefix",
+             "js-golden", i20_js_ignores_before_binary_prefix,
+             [(JS_REPLAY, "not ok 2 - ")],
+             Judge(require=(I20_DIGIT, I20_SIGN, I20_POINT),
+                   forbid=(js_failures_other_than(JS_REPLAY, JS_BASED_PREFIX),),
+                   golden_fault="ignores what stands before a binary prefix")),
     # The hygiene check lists a failing file by its repository-relative path,
     # as "- <path>: <reason>". The judge matches that line whole, so a file
     # elsewhere whose path merely ends in the same name does not count.
@@ -2013,7 +2048,7 @@ CROSS_JUDGED = ["V6", "V7", "M11", "E1", "E3", "M6", "D1", "D2", "D3", "D4",
                 "D5", "D6", "D7", "A1", "A2", "A3", "M14", "B1", "B2",
                 "G1", "G2", "G4", "G5",
                 "I1", "I2", "I3", "I4", "I5", "I6", "I7", "I8", "I9", "I10",
-                "I11", "I12", "I13", "I14", "I15", "I16", "I17", "I18"]
+                "I11", "I12", "I13", "I14", "I15", "I16", "I17", "I18", "I19", "I20"]
 
 
 # ---------------------------------------------------------------------------

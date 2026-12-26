@@ -764,13 +764,13 @@ def add_binary_point_cases(b):
                 b.add_auto("fi", ctor_fi(vstr(literal), 8, binpnt, signed),
                            note=f"binary point {literal!r} ->(8,{binpnt}) signed={signed}")
     b.add("fi", ctor_fi(vstr("0b1.1"), 16, 12, False), note="binary point 0b1.1 (16,12,u) == 1.5")
-    # Whitespace and signs after the prefix, with a point and without one, and a
-    # sign before it, which stays a sign.
+    # Whitespace and signs after the prefix, with a point and without one, and
+    # signs before it.
     for literal in ("0b1.0 1", "0b1 .1", "0b1010 1010", "0b 1", "b 1", "0b1\t0", "0b1\x1c0",
                     "0b-1", "0b+1", "b-1", "0b1.-1", "0b1+", "-b-1", "-b01", "+b01", "-b0.1"):
         for fmt in ((8, 0, False), (8, 3, True), (8, 3, False)):
             b.add_auto("fi", ctor_fi(vstr(literal), *fmt), note=f"after the prefix {literal!r} fmt={fmt}")
-    b.add("fi", ctor_fi(vstr(".b1"), 8, 3, False), note="point before the prefix .b1 (8,3,u) == 0.5")
+    b.add_error("fi", ctor_fi(vstr(".b1"), 8, 3, False), note="point before the prefix .b1 (8,3,u)")
     # Rejected before the padding, which no string could hold.
     for literal in ("0b1..", "0b1.0.1", "0b1.", "0b11.0"):
         b.add_error("fi", ctor_fi(vstr(literal), 8, 1 << 29, False), note=f"unpaddable {literal!r}")
@@ -780,6 +780,11 @@ def add_binary_point_cases(b):
                     "0x0x1", "0x0h1", "0h0x1", "0h0h1", "0x0X1", "0x0b1", "0h0b1", "0xf_f", "0x0_f", "0x_f"):
         for fmt in ((8, 1, False), (8, 1, True), (4, 1, True), (3, 0, False)):
             b.add_auto("fi", ctor_fi(vstr(literal), *fmt), note=f"after the prefix {literal!r} fmt={fmt}")
+    # Before the prefix there is nothing, and the four prefixes there are.
+    for literal in ("1b01", "1b", "-b01", "+b01", ".b01", "-b1.1", "2b1", "-0b11", "+0b11", "1x1", "-x1", "+h1",
+                    "0b101", "b101", "0x5", "0h5"):
+        for fmt in ((8, 2, False), (8, 2, True), (5, 0, True)):
+            b.add_auto("fi", ctor_fi(vstr(literal), *fmt), note=f"before the prefix {literal!r} fmt={fmt}")
 
 
 def add_unittest_cases(b):

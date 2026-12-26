@@ -19,9 +19,9 @@
  *   - a decimal string is the exact rational number it spells, so "0.1" is one
  *     tenth, not the double nearest to it;
  *   - a string is ASCII: any other character in it throws a "parse_error";
- *   - a binary or hexadecimal literal holds only digits of its base, and
- *     underscores between them, after its prefix; a binary one also a point, with
- *     at most `binpnt` digits after it;
+ *   - a binary or hexadecimal literal starts with its prefix, and holds only
+ *     digits of its base, and underscores between them, after it; a binary one
+ *     also a point, with at most `binpnt` digits after it;
  *   - a non-finite input, as a Number (Infinity, -Infinity, NaN) or a string
  *     ("inf", "infinity", "nan", any case, either sign), throws a
  *     "domain_error"; nothing else does, and nothing depends on a 64-bit range.
@@ -59,8 +59,8 @@
  *  13. A binary literal with more than binpnt digits after its point throws a
  *      "parse_error", where 0.1.0 ignored the position of the point, and so does
  *      one with a point and no digit. So does a binary or hexadecimal literal with
- *      a sign, whitespace or a second prefix after its prefix, which 0.1.0 skipped
- *      in part. A shorter fraction is padded with zeros, as before.
+ *      a sign, whitespace or a second prefix after its prefix, or a binary one with
+ *      a sign, a digit or a point before it, which 0.1.0 read in part. A shorter fraction is padded with zeros, as before.
  *  14. A format's `signed` and mult_add's `subtract` are Booleans, or undefined for
  *      the default. Anything else throws a "config_error", where 0.1.0 took any
  *      truthy value, the string "false" included, for true.
@@ -563,8 +563,8 @@ function _parseString(text, fmt) {
 // The raw value a binary literal spells in the format. Its digits are the raw
 // value; after a binary point there may be at most binpnt of them, and fewer are
 // padded with zeros. An underscore is not a digit, and must stand between two
-// digits or right after the prefix. A '-' before the prefix negates the result.
-// After the prefix there is nothing else.
+// digits or right after the prefix. Before the 'b' there is nothing but its '0', if
+// that, and after it nothing else.
 //
 // A literal shorter than the width is extended with its first digit when signed,
 // which is to read its own digits in two's complement, and with zeros when
@@ -573,10 +573,9 @@ function _binaryInteger(literal, { width, binpnt, signed }) {
   const fail = (what) => new FiError(`binary literal '${literal}' ${what}`, "parse_error");
   const text = literal.replace(/([01b])_(?=[01])/g, "$1");
   if (text.includes("_")) throw fail("has an underscore that is not between digits");
-  const unprefixed = text.replace("0b", "b");
-  const prefix = unprefixed.indexOf("b");
-  const head = unprefixed.slice(0, prefix);
-  let digits = head.replace(/^[+-]/, "") + unprefixed.slice(prefix + 1);
+  const prefix = text.indexOf("b");
+  if (prefix !== 0 && text.slice(0, prefix) !== "0") throw fail("does not start with its prefix");
+  let digits = text.slice(prefix + 1);
   const point = digits.indexOf(".");
   const whole = point === -1 ? digits : digits.slice(0, point);
   const fraction = point === -1 ? "" : digits.slice(point + 1);
@@ -593,7 +592,7 @@ function _binaryInteger(literal, { width, binpnt, signed }) {
   digits = whole + fraction.padEnd(places, "0");
   let value = BigInt("0b" + digits);
   if (signed && digits[0] === "1") value -= 1n << BigInt(digits.length);
-  return head[0] === "-" ? -value : value;
+  return value;
 }
 
 // The raw value a hexadecimal literal spells in the format: its digits, extended

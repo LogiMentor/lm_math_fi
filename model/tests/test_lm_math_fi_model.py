@@ -219,8 +219,7 @@ class ExactModelTest(unittest.TestCase):
 
     def test_a_short_binary_fraction_is_padded_with_zeros(self) -> None:
         cases = (("0b1.1", 1, 3), ("0b1.1", 2, 6), ("0b1.1", 3, 12), ("0b1.", 0, 1), ("0b1.", 3, 8),
-                 ("0b.1", 3, 4), ("b1.01", 3, 10), ("0b1.0_1", 3, 10),
-                 (".b1", 3, 4))  # a point before the prefix, which 0.1.0 padded one digit short
+                 ("0b.1", 3, 4), ("b1.01", 3, 10), ("0b1.0_1", 3, 10))
         self.assertEqual([(literal, binpnt, fi(literal, FiFormat(8, binpnt, False)).raw_signed)
                           for literal, binpnt, _ in cases], list(cases))
         self.assertEqual(fi("0b1.1", FiFormat(16, 12, False)).to_float(), 1.5)
@@ -243,7 +242,7 @@ class ExactModelTest(unittest.TestCase):
                                           ("0b1.011", 2), ("0b1.0_1", 1), ("0b.1", 0))), [])
 
     def test_a_binary_point_needs_a_digit(self) -> None:
-        self.assertEqual(self.raw_values([(literal, binpnt) for literal in ("0b.", "b.", "-b.")
+        self.assertEqual(self.raw_values([(literal, binpnt) for literal in ("0b.", "b.")
                                           for binpnt in range(4)]), [])
 
     def test_a_second_binary_point_is_rejected(self) -> None:
@@ -259,9 +258,6 @@ class ExactModelTest(unittest.TestCase):
             fi("0b1010 1010", FiFormat(8, 0, False))
         # Nor is a second prefix read, which 0.1.0 skipped too.
         self.assertEqual(self.read_in_some_format(("0b10b1", "0b0b1", "b0b1", "0bb1", "0b1.0b1", "0b10B1")), [])
-        # A sign before the prefix stays a sign.
-        self.assertEqual(fi("-b01", FiFormat(8, 0, True)).raw_signed, -1)
-        self.assertEqual(fi("+b01", FiFormat(8, 0, True)).raw_signed, 1)
 
     def read_in_some_format(self, literals) -> list[str]:
         """The literals that any narrow format reads, whatever their value."""
@@ -276,6 +272,16 @@ class ExactModelTest(unittest.TestCase):
                 read.append(literal)
                 break
         return read
+
+    def test_a_based_literal_starts_with_its_prefix(self) -> None:
+        # 0.1.0 took a sign before a binary 'b' for a sign, and a digit or a point
+        # there for part of the value.
+        before = ("1b01", "1b", "1b1", "-b01", "+b01", ".b01", "-b1.1", ".b", "2b1", "bb1", "xb1",
+                  "-0b1", "+0b1", "-0x1", "-x1", "+h1", "1x1", ".x1", "x1", "h1")
+        self.assertEqual(self.read_in_some_format(before), [])
+        for literal in ("0b101", "b101", "0x5", "0h5", " b101\n"):
+            with self.subTest(literal=literal):
+                self.assertEqual(fi(literal, FiFormat(8, 0, False)).raw_signed, 5)
 
     def test_only_digits_follow_the_hexadecimal_prefix(self) -> None:
         # int() reads whitespace, a sign and a second prefix, and so did 0.1.0.

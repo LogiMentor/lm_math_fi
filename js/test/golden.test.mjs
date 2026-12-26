@@ -206,6 +206,19 @@ test("a based literal holds only digits of its base after its prefix", () => {
   assert.equal(fi(" 0hF_f ", new FiFormat(8, 0, true)).raw_signed, -1n);
 });
 
+test("a based literal starts with its prefix", () => {
+  const before = ["1b01", "1b", "1b1", "-b01", "+b01", ".b01", "-b1.1", ".b", "2b1", "bb1", "xb1", "-0b1", "+0b1", "-0x1",
+                  "-x1", "+h1", "1x1", ".x1", "x1", "h1"];
+  for (const literal of before) {
+    for (const [width, binpnt, signed] of [[8, 0, true], [8, 0, false], [8, 3, true], [8, 3, false]]) {
+      assert.throws(() => fi(literal, new FiFormat(width, binpnt, signed)), category("parse_error"), literal);
+    }
+  }
+  for (const literal of ["0b101", "b101", "0x5", "0h5", " b101\n"]) {
+    assert.equal(fi(literal, new FiFormat(8, 0, false)).raw_signed, 5n, literal);
+  }
+});
+
 test("a binary literal is checked before it is padded", () => {
   // 2**29 zeros are longer than a string can be.
   for (const literal of ["0b1..", "0b1.0.1", "0b1.", "0b11.0"]) {
@@ -433,7 +446,7 @@ test("a format may be wider than the largest BigInt", () => {
     assert.equal(fi(-1n, unsigned, { overflow: "saturate" }).raw_signed, 0n);
     assert.throws(() => new FiValue(-1n, unsigned), category("config_error"));
     for (const [literal, asSigned, asUnsigned] of [["0b1", -1n, 1n], ["0b01", 1n, 1n], ["0b101", -3n, 5n],
-                                                   ["-b101", 3n, undefined], ["0x1f", 31n, 31n]]) {
+                                                   ["0x1f", 31n, 31n]]) {
       assert.equal(fi(literal, signed).raw_signed, asSigned, literal);
       if (asUnsigned !== undefined) assert.equal(fi(literal, unsigned).raw_signed, asUnsigned, literal);
     }
