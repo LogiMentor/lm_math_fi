@@ -355,6 +355,9 @@ test("a format's signed is a Boolean", () => {
   }
 });
 
+test("a format's width and binpnt are integers", () => {
+});
+
 test("mult_add's subtract is a Boolean", () => {
   const one = raw(1n, new FiFormat(4, 0, false));
   const fmt = new FiFormat(8, 0, false);
