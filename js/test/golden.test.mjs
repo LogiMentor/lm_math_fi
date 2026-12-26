@@ -335,6 +335,38 @@ test("a rounding or overflow mode is a string", () => {
   }
 });
 
+// Everything here is truthy or falsy, and none of it is a Boolean.
+const notBooleans = [0, 1, 0n, 1n, "", "false", "true", NaN, ...disguises(true), ...disguises(false), ...notScalars];
+
+test("a format's signed is a Boolean", () => {
+  const value = raw(1n, new FiFormat(4, 0, true));
+  for (const signed of notBooleans) {
+    assert.throws(() => new FiFormat(8, 0, signed), category("config_error"));
+    assert.throws(() => value.quantize({ width: 8, binpnt: 0, signed }), category("config_error"));
+  }
+  assert.equal(new FiFormat(8, 0, false).signed, false);
+  for (const fmt of [new FiFormat(8, 0), new FiFormat(8, 0, undefined), new FiFormat(8, 0, true)]) {
+    assert.equal(fmt.signed, true);
+  }
+  assert.equal(value.quantize({ width: 8, binpnt: 0 }).fmt.signed, true);
+  for (const size of [true, 8.5, "8", 8n, null, undefined]) {
+    assert.throws(() => new FiFormat(size, 0), category("config_error"));
+    assert.throws(() => new FiFormat(8, size), category("config_error"));
+  }
+});
+
+test("mult_add's subtract is a Boolean", () => {
+  const one = raw(1n, new FiFormat(4, 0, false));
+  const fmt = new FiFormat(8, 0, false);
+  for (const subtract of notBooleans) {
+    assert.throws(() => mult_add(one, one, one, fmt, { subtract }), category("config_error"));
+  }
+  assert.equal(mult_add(one, one, one, fmt, { subtract: true }).raw_signed, 0n);
+  for (const opts of [undefined, {}, { subtract: undefined }, { subtract: false }]) {
+    assert.equal(mult_add(one, one, one, fmt, opts).raw_signed, 2n);
+  }
+});
+
 test("a FiValue is built only from a BigInt its format holds", () => {
   const signed = new FiFormat(8, 4, true);
   const unsigned = new FiFormat(8, 4, false);

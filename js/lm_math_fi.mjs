@@ -58,6 +58,9 @@
  *  13. A binary literal with a point has exactly binpnt digits after it, or throws
  *      a "parse_error". 0.1.0 padded a shorter fraction and ignored the position
  *      of the point in a longer one.
+ *  14. A format's `signed` and mult_add's `subtract` are Booleans, or undefined for
+ *      the default. Anything else throws a "config_error", where 0.1.0 took any
+ *      truthy value, the string "false" included, for true.
  *
  * raw_signed / raw_unsigned return BigInt to preserve exactness for raws wider
  * than 53 bits. `bits` and `hex` are strings; `toFloat()` returns a Number.
@@ -123,6 +126,13 @@ function _requireModeName(kind, mode) {
 function _typeName(value) {
   if (value === null) return "null";
   return Array.isArray(value) ? "array" : typeof value;
+}
+
+// A truthy value would otherwise pass for true, the string "false" included.
+function _requireBoolean(name, value) {
+  if (typeof value !== "boolean") {
+    throw new FiError(`${name} must be a Boolean, not ${_typeName(value)}`, "config_error");
+  }
 }
 
 function _mapRounding(rounding) {
@@ -227,9 +237,10 @@ function _checkFmt(width, binpnt) {
 export class FiFormat {
   constructor(width, binpnt, signed = true) {
     _checkFmt(width, binpnt);
+    _requireBoolean("signed", signed);
     this.width = width;
     this.binpnt = binpnt;
-    this.signed = Boolean(signed);
+    this.signed = signed;
     Object.freeze(this);
   }
 }
@@ -690,6 +701,7 @@ export function mul(left, right, fmt, opts = {}) {
 
 export function mult_add(left, right, addend, fmt, opts = {}) {
   const { subtract = false, ...qopts } = opts;
+  _requireBoolean("subtract", subtract);
   const product = left.mul(right);
   const result = subtract ? product.sub(addend) : product.add(addend);
   return result.quantize(fmt, qopts);

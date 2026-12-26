@@ -330,6 +330,55 @@ class ExactModelTest(unittest.TestCase):
                 with self.subTest(constructor=constructor, value=value), self.assertRaises(ValueError):
                     constructor(value, FiFormat(4, 0, False))
 
+    def accepted(self, build, values) -> list[str]:
+        """The values, as text, for which build() does not raise TypeError."""
+        taken = []
+        for value in values:
+            try:
+                build(value)
+            except TypeError:
+                continue
+            taken.append(f"{value!r}")
+        return taken
+
+    def test_format_width_and_binpnt_are_not_booleans(self) -> None:
+        self.assertEqual(self.accepted(lambda value: FiFormat(value, 0), (True, False)), [])
+        self.assertEqual(self.accepted(lambda value: FiFormat(8, value), (True, False)), [])
+
+    def test_format_width_and_binpnt_are_integers(self) -> None:
+        values = (8.5, 8.0, "8", None, Fraction(8), Decimal(8), (8,))
+        self.assertEqual(self.accepted(lambda value: FiFormat(value, 0), values), [])
+        self.assertEqual(self.accepted(lambda value: FiFormat(8, value), values), [])
+        for width, binpnt in ((0, 0), (-1, 0), (8, -1)):
+            with self.subTest(width=width, binpnt=binpnt), self.assertRaises(ValueError):
+                FiFormat(width, binpnt)
+
+    def test_format_signed_is_a_bool(self) -> None:
+        self.assertEqual(self.accepted(lambda value: FiFormat(8, 0, value), (0, 1, "false", "", None, 1.0, [])), [])
+
+    def test_mult_add_subtract_is_a_bool(self) -> None:
+        one = raw(1, FiFormat(4, 0, False))
+        fmt = FiFormat(8, 0, False)
+        self.assertEqual(self.accepted(lambda value: mult_add(one, one, one, fmt, subtract=value),
+                                       (0, 1, "false", "", None)), [])
+        self.assertEqual(mult_add(one, one, one, fmt, subtract=True).raw_signed, 0)
+        self.assertEqual(mult_add(one, one, one, fmt, subtract=False).raw_signed, 2)
+
+    def test_format_takes_numpy_integers_and_no_other_numpy_scalar(self) -> None:
+        try:
+            import numpy as np
+        except ModuleNotFoundError:
+            self.skipTest("numpy is not installed")
+        for kind in (np.int8, np.uint8, np.int64, np.uint64):
+            fmt = FiFormat(kind(8), kind(3))
+            self.assertEqual(fmt, FiFormat(8, 3))
+            self.assertIs(type(fmt.width), int)
+            self.assertIs(type(fmt.binpnt), int)
+        for value in (np.bool_(True), np.float64(8.0)):
+            self.assertEqual(self.accepted(lambda width: FiFormat(width, 0), (value,)), [])
+            self.assertEqual(self.accepted(lambda binpnt: FiFormat(8, binpnt), (value,)), [])
+        self.assertEqual(self.accepted(lambda signed: FiFormat(8, 0, signed), (np.bool_(True),)), [])
+
     def test_integer_index_protocol(self) -> None:
         class IndexOnly:
             def __index__(self):

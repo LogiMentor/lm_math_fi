@@ -75,11 +75,18 @@ _NONFINITE_STRINGS = {"inf", "infinity", "nan"}
 
 @dataclass(frozen=True)
 class FiFormat:
+    """A format. ``width`` and ``binpnt`` are integers, a NumPy integer scalar
+    or any other object with ``__index__`` included, and are held as ``int``;
+    ``signed`` is a ``bool``. Anything else raises ``TypeError``."""
+
     width: int
     binpnt: int
     signed: bool = True
 
     def __post_init__(self) -> None:
+        for name in ("width", "binpnt"):
+            object.__setattr__(self, name, _format_integer(name, getattr(self, name)))
+        _require_bool("signed", self.signed)
         if self.width <= 0:
             raise ValueError("width must be positive")
         if self.binpnt < 0:
@@ -258,6 +265,7 @@ def mult_add(
     rounding: str = "trunc_bits",
     overflow: str = "wrap",
 ) -> FiValue:
+    _require_bool("subtract", subtract)
     product = left * right
     result = product - addend if subtract else product + addend
     return result.quantize(fmt, rounding=rounding, overflow=overflow)
@@ -266,6 +274,21 @@ def mult_add(
 # ---------------------------------------------------------------------------
 # Formats, rounding and overflow
 # ---------------------------------------------------------------------------
+
+def _format_integer(name: str, value: Any) -> int:
+    if _is_boolean(value):
+        raise TypeError(f"{name} must be an integer, not a boolean")
+    try:
+        return index(value)
+    except TypeError as exc:
+        raise TypeError(f"{name} must be an integer, not {type(value).__name__}") from exc
+
+
+def _require_bool(name: str, value: Any) -> None:
+    # A truthy value would otherwise pass for True, the string "false" included.
+    if not isinstance(value, bool):
+        raise TypeError(f"{name} must be a bool, not {value!r}")
+
 
 def _low(fmt: FiFormat) -> int:
     """The smallest raw value the format holds."""

@@ -58,6 +58,8 @@ fractional bits, `signed` selects two's-complement. The same rounding keys
 `round_inf`, `floor`, `ceil`, and the `nearest_*` spellings) and overflow keys
 (`wrap`, `saturate`) are accepted. `add`/`sub`/`mul`/`mult_add` and `quantize`
 take `{ rounding, overflow }`; `mult_add` also takes `{ subtract }`.
+`signed` and `subtract` are Booleans; left out, `signed` is `true` and `subtract` is
+`false`.
 
 ### Accessors
 
@@ -123,7 +125,7 @@ A rejected input throws an `FiError`, whose `category` (also `code`) is one of:
 |---|---|
 | `parse_error` | a string that is not a literal, or does not fit the format, or is not an integer where `raw` takes one |
 | `domain_error` | infinity or NaN as an input to `fi`, as a `Number` or as a string, and nothing else |
-| `config_error` | a rounding or overflow mode that is unknown or not a string, a bad format, an input of an unsupported type, a Boolean, a non-integer `Number` given to `raw`, an array or another object given to `raw` or `bits`, a `FiValue` built from anything but a `BigInt` in the range of its format |
+| `config_error` | a rounding or overflow mode that is unknown or not a string, a bad format, a `signed` or `subtract` that is not a Boolean, an input of an unsupported type, a Boolean, a non-integer `Number` given to `raw`, an array or another object given to `raw` or `bits`, a `FiValue` built from anything but a `BigInt` in the range of its format |
 
 ## Supported domain
 
@@ -275,7 +277,14 @@ are `raw_signed`.
     - `fi("0b1.1", (8, 3, u))`: a `parse_error`, was 12
     - `fi("0b1.", (8, 3, s))`: a `parse_error`, was -8
     - `fi("0b.", (8, 3, s))`: a `parse_error`, was 0
-14. **`golden_vectors.json` has a new schema**, `lm_math_fi.golden.v2`: the field
+14. **`signed` and `subtract` are Booleans.** Any other value but `undefined`, which
+    means the default, throws a `config_error`. 0.1.0 took a truthy value for
+    `true` and a falsy one for `false`.
+    - `new FiFormat(8, 0, "false")`: a `config_error`, was a signed format
+    - `new FiFormat(8, 0, 0)` and `new FiFormat(8, 0, null)`: a `config_error`,
+      were unsigned formats
+    - `mult_add(a, b, c, fmt, { subtract: 1 })`: a `config_error`, subtracted
+15. **`golden_vectors.json` has a new schema**, `lm_math_fi.golden.v2`: the field
     `reference` replaces `fxpmath_version`, and the vectors come from the exact
     model.
 

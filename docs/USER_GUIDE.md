@@ -178,6 +178,10 @@ assert result.bits == "000110"
 
 What an input means:
 
+- A format's `width` and `binpnt` are integers, a NumPy integer scalar
+  included, and `signed`, like `mult_add`'s `subtract`, is a `bool`. Anything
+  else raises `TypeError`: `FiFormat(8.0, 0)`, `FiFormat(True, 0)` and
+  `FiFormat(8, 0, "false")` do.
 - An `int`, a bit string (`bits`), a raw value (`raw`) and a binary or
   hexadecimal literal are exact. A literal must have at least one digit, and
   every digit must belong to its radix: `"0b2"` and `"0b-"` raise

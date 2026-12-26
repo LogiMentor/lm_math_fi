@@ -267,6 +267,14 @@
     `OverflowError` for some, and returned a wrong value for others, such as
     an integer whose scaled value passes `2**63` under saturate.
   - A signed one-bit value can be read, which 0.1.0 could not.
+  - Rejected with `TypeError`:
+    - a `FiFormat` whose `width` or `binpnt` is not an integer: a boolean, a
+      float such as 8.5 or 8.0, a string or `None`. 0.1.0 accepted `True` and
+      8.5. A NumPy integer scalar, or any object with `__index__`, is accepted
+      and held as an `int`;
+    - a `FiFormat` whose `signed`, or a `mult_add` whose `subtract`, is not a
+      `bool`: 0.1.0 took any truthy value for `True`, the string `"false"`
+      included. `numpy.bool_` is not a `bool`.
   - Rejected with `ValueError`:
     - a boolean, Python's or NumPy's, in `fi`, `raw` and `bits` alike: 0.1.0
       raised `OverflowError` in `fi`, took `True` as 1 in `raw`, and failed
@@ -310,7 +318,12 @@
     overflow mode is a string, and a `FiValue` is built only from a `BigInt` its
     format holds. A Boolean, an array or another object throws a `config_error`,
     and so does a non-integer `Number` in `raw`; a string that is not an integer,
-    the empty one included, throws a `parse_error` there.
+    the empty one included, throws a `parse_error` there. A format's `signed` and
+    `mult_add`'s `subtract` are Booleans, or `undefined` for the default: anything
+    else throws a `config_error`, where 0.1.0 took any truthy value for `true`,
+    the string `"false"` included;
+  - a binary literal with a point follows the model's new rule, with a
+    `parse_error` where the model raises `ValueError`.
 - `js/golden_vectors.json` is generated from the exact model, and its schema is
   `lm_math_fi.golden.v2`: the field `reference`, which names the model, replaces
   `fxpmath_version`. Its content, and so any hash pinned on it, changes.
