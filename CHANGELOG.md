@@ -19,7 +19,7 @@
   already compiles first.
 - `sim/generic_domain/tb_latency.vhd`, a positive unit of the generic-domain
   gate. It measures every entity's latency at pipeline depths 0 to 3, and
-  `lm_math_fi_add_sub` on both input settings and both output branches, and
+  `lm_math_fi_add_sub` on both input settings and all three output branches, and
   compares each measurement with the entity's latency function and with a
   documented table held in the bench as literals. The gate also checks in
   source that each architecture declares `C_LATENCY` from its function and
@@ -29,8 +29,7 @@
   and character literals do not count.
 - `p_check_latency` in the test package. `tb_lm_math_fi_pkg` pins every
   latency function with literals, and each entity testbench checks the
-  latency its own timing is written for. The regression now runs 122
-  checks.
+  latency its own timing is written for.
 - Mutations E1-E3 in `scripts/check_gate_mutations.py` prove the latency
   checks. E1 adds a register to `lm_math_fi_mult` that its function does not
   count, and the measurement must disagree with the function. E2 computes
@@ -65,7 +64,7 @@
   expectations, written by `scripts/gen_format_vectors.py` through the same two
   references and covered by its `--check`. The bench instantiates
   `lm_math_fi_add_sub`, `lm_math_fi_format`, `lm_math_fi_mult` and
-  `lm_math_fi_mult_add` once for each case of a list it owns, 278 in all, at
+  `lm_math_fi_mult_add` once for each case of a list it owns, at
   widths up to 64 bits: among them a 60-bit product, mixed operand
   signedness, a 64-bit addend, and Q1.31 x Q1.31 -> Q1.31 with the two
   pairs on which a float64 product is one LSB off exact arithmetic as named
@@ -81,6 +80,35 @@
   other than the bench's, each with the files regenerated, and D7 edits one
   expectation by hand. D1 now requires the MISMATCH from both wide benches.
   D5-D7 are cross-judged.
+- `tb_wide_entities` runs 56 `lm_math_fi_mult_add` cases, where it ran 2, signed,
+  rounded to nearest even and saturated. They are unsigned and signed, add and
+  subtract, saturate and wrap, in five rounding modes, with an addend whose
+  binary point is below, above and equal to the product's, and one output wider
+  than the internal result. Three new edges cancel the product exactly, and
+  leave one LSB of the addend on either side of zero.
+- `tb_wide_entities` runs its `lm_math_fi_add_sub` cases in both overflow modes.
+  `tb_latency` also measures the output branch of an unsigned
+  subtraction, and `tb_lm_math_fi_add_sub` checks unsigned `C_LM_ADDSUB`,
+  saturated and wrapped, which brings the regression to 127 checks.
+- `js/golden_vectors.json` gains unsigned `sub` and `mult_add` results at and
+  below zero, saturated, and wrapped into outputs narrower and wider than the
+  full-precision result. The `mult_add` vectors that subtract eighths run in
+  every rounding mode; the `sub` vectors and the other `mult_add` vectors use
+  the default truncation only. The file now holds 7717 vectors.
+- Mutations G1-G3 and G5 prove the unsigned subtraction and `g_overflow`. G1
+  makes `lm_math_fi_add_sub` always wrap; G2 returns the unsigned subtraction of
+  `lm_math_fi_mult_add` to unsigned arithmetic, and "unsigned subtract below zero
+  saturates to 0" must fail; G3 neuters `lm_math_fi_add_sub`'s `g_overflow`
+  assertion, and the gate must say that another one fired; G5 extends a wrapped
+  negative result with zeros. G1, G2, G4 and G5 fail the same two benches, each on its
+  own checks, and are cross-judged.
+- Narrow checks of unsigned subtraction in `lm_math_fi_mult_add` and
+  `lm_math_fi_add_sub`, in `sim/generic_domain/tb_degenerate_formats.vhd`:
+  results above, at and below zero, wrapped and saturated, into outputs as wide
+  as the operands and wider, and rounded. No GHDL gate checked a value of
+  `lm_math_fi_mult_add` with `C_LM_UNSIGNED` and `C_LM_SUB` before. Mutation G4,
+  which adds instead of subtracting there, passed both GHDL gates and now fails
+  the generic-domain gate.
 - `model/tests/test_against_generator.py` requires the Python model to give
   the result of both references of `scripts/gen_format_vectors.py`, RefA and
   RefB, on every vector it writes: the narrow geometries in full, the narrow
@@ -98,7 +126,7 @@
   module but the fxpmath cross-check. Without the flag, a missing fxpmath
   fails the run, as before.
 - Golden vectors for the values float64 arithmetic gets wrong, in
-  `js/golden_vectors.json`, which now holds 7459: the two Q1.31 pairs in every
+  `js/golden_vectors.json`: the two Q1.31 pairs in every
   rounding mode, 54/4 narrowed to 54/2, products up to 180 bits wide,
   multiply-adds above 53 bits on and beside a tie, decimal strings beside the
   float of the same number, the exponent bound, doubles next to a tie, and the
@@ -126,6 +154,41 @@
 
 ### Changed
 
+- `lm_math_fi_add_sub` and `lm_math_fi_mult_add` compute an unsigned subtraction
+  exactly and only then quantize it, so a negative result is no longer wrapped
+  inside the entity first (#7). This changes the results 0.1.0 listed under
+  Known limitations; that limitation is gone:
+  - with `C_LM_SATURATE` a negative result is 0. It was the wrapped value,
+    clamped to the largest unsigned value when that did not fit;
+  - with `C_LM_WRAP` it is the exact result modulo `2**g_dout_w`, also when the
+    output is wider than the internal result. `lm_math_fi_add_sub` on 4-bit
+    operands with an 8-bit output gives 255 for 0 - 1, where it gave 31.
+    Outputs no wider than 0.1.0's internal result are unchanged when no
+    fraction bits are dropped;
+  - a negative result is rounded as the negative number it is, which matters for
+    the modes that depend on the sign: `C_LM_TRUNC_ZERO`, `C_LM_ROUND_ZERO` and
+    `C_LM_ROUND_AWAY`. `lm_math_fi_add_sub` on (4,2) operands, 0 - 0.25 truncated
+    toward zero into (4,0), gives 0, where it gave 7.
+
+  The internal result of an unsigned subtraction is signed and one bit wider.
+  No other configuration changes, and no latency does.
+- `lm_math_fi_add_sub` has a new generic, `g_overflow`, last in the list:
+  `C_LM_WRAP`, the default and the only behaviour it had, or `C_LM_SATURATE`. It
+  replaces the workaround of a full-precision output followed by
+  `lm_math_fi_format`. An unsupported value stops with a diagnostic, as in the
+  other entities.
+- **Interface change:** in the Python model and the JavaScript port, the
+  difference of two unsigned values is signed, because it can be negative. `a - b`
+  in Python and `a.sub(b)` in JavaScript return the exact value in a signed
+  format one bit wider than before: with unsigned `(4, 0)` operands, 0 - 1 is -1
+  in a signed `(6, 0)`, where it was 31 in an unsigned `(5, 0)`. The functions
+  `sub` and `mult_add` quantize that value, so their results change exactly as
+  the RTL's do. Code that reads the format or the raw value of a bare
+  difference sees the change.
+- `scripts/gen_format_vectors.py` composes `lm_math_fi_add_sub` and
+  `lm_math_fi_mult_add` as the exact result followed by one quantization. The
+  committed expectations of unsigned subtractions below zero change with it, in
+  `sim/generic_domain/` and `js/golden_vectors.json`.
 - **Interface change:** `FiValue.value`, the `fxpmath` object the Python
   model's values held, is removed. A `FiValue` now holds `raw_signed`, an
   `int`, and `fmt`; `bits`, `raw_unsigned` and `to_float()` are unchanged.
@@ -136,8 +199,8 @@
   `2**53`, such as the two Q1.31 x Q1.31 -> Q1.31 products 0.1.0 gave one LSB
   high, and reading a bit string, raw value or literal above `2**53` into a
   format with fractional bits, such as the all-ones 54/4 value 0.1.0 read as 0.
-  The rounding and overflow keys and the formats `+`, `-` and `*`
-  grow into are unchanged.
+  The rounding and overflow keys and the formats `+` and `*` grow into are
+  unchanged, as is that of `-` when either operand is signed.
 - The model's inputs, compared with 0.1.0:
   - A decimal string is the exact rational number it spells, so `"0.1"` is
     one tenth rather than the double nearest to it, and can differ from the

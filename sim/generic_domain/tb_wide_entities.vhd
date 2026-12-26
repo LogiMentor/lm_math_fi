@@ -41,9 +41,8 @@
 --   signedness, rounding mode and overflow mode below that is not named is
 --   every one the package accepts, asked of lm_math_fi_pkg through
 --   tb_wide_pkg, so a mode added to the package is required on the next run.
---     add_sub   (54,4) +/- (54,4) -> (54,2): every signedness and rounding
---               mode, both directions. The entity has no overflow generic and
---               wraps; its overflow field is C_LM_WRAP.
+--     add_sub   (54,4) +/- (54,4) -> (54,2): every signedness, rounding mode
+--               and overflow mode, both directions.
 --     format    the six geometries of tb_quantize_wide_vectors: every
 --               signedness, rounding mode and overflow mode.
 --     mult      (30,28) x (30,28) -> (32,28), every pair of operand
@@ -53,8 +52,14 @@
 --               product, truncated and wrapping; and Q1.31 x Q1.31 -> Q1.31,
 --               (32,31) signed throughout, truncated and rounded, each with
 --               every overflow mode.
---     mult_add  (32,31) x (32,31) +/- (64,62) -> (32,31), signed, rounded and
---               saturated, both directions: a 64-bit product and a 65-bit sum.
+--     mult_add  (24,12) x (24,12), whose product has binary point 24, with the
+--               addend's binary point below it, (48,16) -> (32,10), and above
+--               it, (56,30) -> (64,28), the latter wider than the internal
+--               result: every signedness and overflow mode, both directions,
+--               each with C_LM_FLOOR and C_LM_ROUND_AWAY; and (32,31) x (32,31)
+--               +/- (64,62) -> (32,31), a 64-bit product aligned with its
+--               addend: every signedness and overflow mode, both directions,
+--               each with C_LM_ROUND_EVEN, C_LM_CEIL and C_LM_TRUNC_ZERO.
 --
 --   EDGES. Edge ids are per entity, and an operand an edge does not name is
 --   zero. The corners are the six of tb_wide_pkg (zero, one, all_ones,
@@ -66,6 +71,12 @@
 --               at id 6i + j.
 --     mult_add  ids 0 to 215: corners i, j and k of operands a, b and c at id
 --               36i + 6j + k.
+--     mult_add  216 cancel, 217 cancel_past, 218 cancel_short: a is the bit
+--               below its MSB alone and b its signed maximum, so the product is
+--               positive in either signedness; c is the product in c's format,
+--               then one LSB more, then one less, negated when the case adds.
+--               The exact result is 0, then -1 and 1 LSB of c, except when
+--               unsigned operands are added, where c is just a large value.
 --     mult, in the Q1.31 cases only:
 --               36 q131_trunc_pair  1501030296 x 226166666
 --               37 q131_round_pair  1073754169 x 2122434021
@@ -154,7 +165,10 @@ architecture a_tb of tb_wide_entities is
   constant C_Q131_ROUND_A : natural := 1073754169;
   constant C_Q131_ROUND_B : natural := 2122434021;
 
-  constant C_MAX_EDGES : integer := 216;
+  -- The first of the three edges that cancel a product.
+  constant C_CANCEL_EDGE : integer := 216;
+
+  constant C_MAX_EDGES : integer := 219;
   constant C_MAX_CASES : integer := 1024;
   constant C_KEY_LEN   : integer := 15;
 
@@ -199,6 +213,14 @@ architecture a_tb of tb_wide_entities is
     (32, 31, 64, 62), (48, 24, 24, 12), (48, 40, 18, 16),
     (54, 4, 54, 2), (64, 40, 20, 0), (64, 62, 32, 31));
 
+  -- The addend and result formats of the mult_add cases whose addend is not
+  -- aligned with the product, and the rounding modes they name.
+  constant C_MULT_ADD_GEOMETRIES : t_geometry_list := (
+    (48, 16, 32, 10), (56, 30, 64, 28));
+  constant C_MULT_ADD_ROUNDS : t_int_list := (C_LM_FLOOR, C_LM_ROUND_AWAY);
+  -- The rounding modes the aligned mult_add cases name.
+  constant C_ALIGNED_ROUNDS  : t_int_list := (C_LM_ROUND_EVEN, C_LM_CEIL, C_LM_TRUNC_ZERO);
+
   -- The rounding modes the mult cases name.
   constant C_MULT_ROUNDS : t_int_list := (C_LM_TRUNC, C_LM_ROUND);
 
@@ -219,10 +241,14 @@ architecture a_tb of tb_wide_entities is
       if C_REQUIRED_ARITHS(arith) then
         for rnd in C_MODE_LO to C_MODE_HI loop
           if C_REQUIRED_ROUNDS(rnd) then
-            for dir in C_LM_ADD to C_LM_SUB loop
-              v(n) := f_case(E_ADD_SUB, 54, 4, arith, 54, 4, arith, 0, 0,
-                             54, 2, arith, rnd, C_LM_WRAP, dir);
-              n := n + 1;
+            for ovf in C_MODE_LO to C_MODE_HI loop
+              if C_REQUIRED_OVFS(ovf) then
+                for dir in C_LM_ADD to C_LM_SUB loop
+                  v(n) := f_case(E_ADD_SUB, 54, 4, arith, 54, 4, arith, 0, 0,
+                                 54, 2, arith, rnd, ovf, dir);
+                  n := n + 1;
+                end loop;
+              end if;
             end loop;
           end if;
         end loop;
@@ -283,11 +309,42 @@ architecture a_tb of tb_wide_entities is
         end if;
       end loop;
     end loop;
+    -- mult_add (24,12) x (24,12), the addend's binary point below and above the
+    -- product's
+    for arith in C_MODE_LO to C_MODE_HI loop
+      if C_REQUIRED_ARITHS(arith) then
+        for g in C_MULT_ADD_GEOMETRIES'range loop
+          for r in C_MULT_ADD_ROUNDS'range loop
+            for ovf in C_MODE_LO to C_MODE_HI loop
+              if C_REQUIRED_OVFS(ovf) then
+                for dir in C_LM_ADD to C_LM_SUB loop
+                  v(n) := f_case(E_MULT_ADD, 24, 12, arith, 24, 12, arith,
+                                 C_MULT_ADD_GEOMETRIES(g).ow, C_MULT_ADD_GEOMETRIES(g).obp,
+                                 C_MULT_ADD_GEOMETRIES(g).nw, C_MULT_ADD_GEOMETRIES(g).nbp,
+                                 arith, C_MULT_ADD_ROUNDS(r), ovf, dir);
+                  n := n + 1;
+                end loop;
+              end if;
+            end loop;
+          end loop;
+        end loop;
+      end if;
+    end loop;
     -- mult_add (32,31) x (32,31) +/- (64,62) -> (32,31)
-    for dir in C_LM_ADD to C_LM_SUB loop
-      v(n) := f_case(E_MULT_ADD, 32, 31, C_LM_SIGNED, 32, 31, C_LM_SIGNED, 64, 62,
-                     32, 31, C_LM_SIGNED, C_LM_ROUND, C_LM_SATURATE, dir);
-      n := n + 1;
+    for arith in C_MODE_LO to C_MODE_HI loop
+      if C_REQUIRED_ARITHS(arith) then
+        for r in C_ALIGNED_ROUNDS'range loop
+          for ovf in C_MODE_LO to C_MODE_HI loop
+            if C_REQUIRED_OVFS(ovf) then
+              for dir in C_LM_ADD to C_LM_SUB loop
+                v(n) := f_case(E_MULT_ADD, 32, 31, arith, 32, 31, arith, 64, 62,
+                               32, 31, arith, C_ALIGNED_ROUNDS(r), ovf, dir);
+                n := n + 1;
+              end loop;
+            end if;
+          end loop;
+        end loop;
+      end if;
     end loop;
     return v;
   end function;
@@ -374,7 +431,7 @@ architecture a_tb of tb_wide_entities is
       when E_ADD_SUB =>
         return "add_sub " & f_format_image(c.aw, c.abp) & f_direction_sign(c.dir)
              & f_format_image(c.bw, c.bbp) & "->" & f_format_image(c.nw, c.nbp) & " "
-             & f_arith_tag(c.at) & " rounding=" & integer'image(c.rnd);
+             & f_arith_tag(c.at) & " " & f_modes_image(c);
       when E_FORMAT =>
         return "format " & f_format_image(c.aw, c.abp) & "->" & f_format_image(c.nw, c.nbp)
              & " " & f_arith_tag(c.at) & " " & f_modes_image(c);
@@ -408,7 +465,7 @@ architecture a_tb of tb_wide_entities is
         flags := f_edge_applies(c.aw, c.abp, c.nw, c.nbp);
         return flags(id);
       when E_MULT_ADD =>
-        return id >= 0 and id < C_CORNERS ** 3;
+        return id >= 0 and id < C_CANCEL_EDGE + 3;
       when E_MULT =>
         if id >= 0 and id < C_CORNERS ** 2 then
           return true;
@@ -437,6 +494,37 @@ architecture a_tb of tb_wide_entities is
     return v;
   end function;
 
+  -- The operands of the three edges that cancel a product.
+  function f_cancelling_operands(c : t_case; id : integer) return t_operands is
+    constant C_SHIFT : integer := c.cbp - c.abp - c.bbp;
+    variable v       : t_operands;
+    variable product : t_word;
+    variable addend  : t_word;
+  begin
+    v(1) := shift_left(to_unsigned(1, C_MAX_W), c.aw - 2);
+    v(2) := f_corner(c.bw, 4);
+    product := resize(v(1) * v(2), C_MAX_W);
+    if C_SHIFT >= 0 then
+      addend := shift_left(product, C_SHIFT);
+    else
+      addend := shift_right(product, -C_SHIFT);
+      assert shift_left(addend, -C_SHIFT) = product
+        report "tb_wide_entities: " & f_case_image(c) & ": the addend's format cannot hold"
+             & " the product it must cancel"
+        severity failure;
+    end if;
+    if id = C_CANCEL_EDGE + 1 then
+      addend := addend + 1;
+    elsif id = C_CANCEL_EDGE + 2 then
+      addend := addend - 1;
+    end if;
+    if c.dir = C_LM_ADD then
+      addend := not addend + 1;
+    end if;
+    v(3) := addend and f_mask(c.cw);
+    return v;
+  end function;
+
   -- ... the operands of each, from the case alone ...
   function f_case_edge(c : t_case; id : integer) return t_operands is
     variable v      : t_operands := (others => (others => '0'));
@@ -447,6 +535,9 @@ architecture a_tb of tb_wide_entities is
         values := f_edge_values(c.aw, c.abp, c.nw, c.nbp);
         v(1) := values(id);
       when E_MULT_ADD =>
+        if id >= C_CANCEL_EDGE then
+          return f_cancelling_operands(c, id);
+        end if;
         v(1) := f_corner(c.aw, id / 36);
         v(2) := f_corner(c.bw, (id / 6) mod 6);
         v(3) := f_corner(c.cw, id mod 6);
@@ -477,6 +568,12 @@ architecture a_tb of tb_wide_entities is
       when E_FORMAT =>
         return f_edge_name(id);
       when E_MULT_ADD =>
+        case id is
+          when C_CANCEL_EDGE     => return "cancel";
+          when C_CANCEL_EDGE + 1 => return "cancel_past";
+          when C_CANCEL_EDGE + 2 => return "cancel_short";
+          when others            => null;
+        end case;
         return "(" & f_edge_name(id / 36) & "," & f_edge_name((id / 6) mod 6) & ","
              & f_edge_name(id mod 6) & ")";
       when others =>
@@ -536,7 +633,8 @@ begin
           g_din2_binpnt     => C.bbp,
           g_dout_w          => C.nw,
           g_dout_binpnt     => C.nbp,
-          g_round_mode      => C.rnd
+          g_round_mode      => C.rnd,
+          g_overflow        => C.ovf
           )
         port map(
           clk_i     => s_clk(i),

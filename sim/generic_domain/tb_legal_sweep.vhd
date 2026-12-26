@@ -118,33 +118,37 @@ begin
     port map(clk_i => clk_tb, ce_i => s_ce, din_i => s_d6, dout_o => open);
 
   -----------------------------------------------------------------------------
-  -- lm_math_fi_add_sub : direction x representation x round mode x input depth,
-  -- across BOTH output branches (g_dout_w below and at/above C_RES_W)
+  -- lm_math_fi_add_sub : direction x representation x round mode x overflow x
+  -- input depth, across every output branch: g_dout_w below and at/above
+  -- C_RES_W, and below it with a signed result of unsigned operands
   -----------------------------------------------------------------------------
   gen_as_d : for d in C_LM_ADD to C_LM_ADDSUB generate
     gen_as_a : for a in C_LM_UNSIGNED to C_LM_SIGNED generate
       gen_as_r : for r in C_LM_TRUNC_BITS to C_LM_ROUND_AWAY generate
-        gen_as_pi : for pi in 0 to 1 generate
-          -- narrow output: routes through the internal lm_math_fi_format
-          inst_narrow : entity lm_math_fi_lib.lm_math_fi_add_sub
-            generic map(
-              g_direction => d, g_representation => a,
-              g_pipeline_input => pi, g_pipeline_output => 1,
-              g_din1_w => 4, g_din1_binpnt => 1, g_din2_w => 4, g_din2_binpnt => 1,
-              g_dout_w => 3, g_dout_binpnt => 0, g_round_mode => r)
-            port map(clk_i => clk_tb, ce_i => s_ce, sel_add_i => '1',
-                     din1_i => s_d4, din2_i => s_d4, dout_o => open);
+        gen_as_o : for o in C_LM_SATURATE to C_LM_WRAP generate
+          gen_as_pi : for pi in 0 to 1 generate
+            -- narrow output: routes through the internal lm_math_fi_format, or,
+            -- when unsigned operands have a signed result, a quantizer of its own
+            inst_narrow : entity lm_math_fi_lib.lm_math_fi_add_sub
+              generic map(
+                g_direction => d, g_representation => a,
+                g_pipeline_input => pi, g_pipeline_output => 1,
+                g_din1_w => 4, g_din1_binpnt => 1, g_din2_w => 4, g_din2_binpnt => 1,
+                g_dout_w => 3, g_dout_binpnt => 0, g_round_mode => r, g_overflow => o)
+              port map(clk_i => clk_tb, ce_i => s_ce, sel_add_i => '1',
+                       din1_i => s_d4, din2_i => s_d4, dout_o => open);
 
-          -- wide output: routes through the internal lm_math_fi_delay
-          inst_wide : entity lm_math_fi_lib.lm_math_fi_add_sub
-            generic map(
-              g_direction => d, g_representation => a,
-              g_pipeline_input => pi, g_pipeline_output => 0,
-              g_din1_w => 4, g_din1_binpnt => 1, g_din2_w => 4, g_din2_binpnt => 1,
-              g_dout_w => 6, g_dout_binpnt => 1, g_round_mode => r)
-            port map(clk_i => clk_tb, ce_i => s_ce, sel_add_i => '0',
-                     din1_i => s_d4, din2_i => s_d4, dout_o => open);
-        end generate gen_as_pi;
+            -- wide output: routes through the internal lm_math_fi_delay
+            inst_wide : entity lm_math_fi_lib.lm_math_fi_add_sub
+              generic map(
+                g_direction => d, g_representation => a,
+                g_pipeline_input => pi, g_pipeline_output => 0,
+                g_din1_w => 4, g_din1_binpnt => 1, g_din2_w => 4, g_din2_binpnt => 1,
+                g_dout_w => 6, g_dout_binpnt => 1, g_round_mode => r, g_overflow => o)
+              port map(clk_i => clk_tb, ce_i => s_ce, sel_add_i => '0',
+                       din1_i => s_d4, din2_i => s_d4, dout_o => open);
+          end generate gen_as_pi;
+        end generate gen_as_o;
       end generate gen_as_r;
     end generate gen_as_a;
   end generate gen_as_d;
@@ -212,25 +216,27 @@ begin
     end generate gen_min_fmt_r;
   end generate gen_min_fmt_a;
 
-  gen_min_as : for a in C_LM_UNSIGNED to C_LM_SIGNED generate
-    inst_narrow : entity lm_math_fi_lib.lm_math_fi_add_sub
-      generic map(
-        g_direction => C_LM_ADD, g_representation => a,
-        g_pipeline_input => 1, g_pipeline_output => 1,
-        g_din1_w => 1, g_din1_binpnt => 0, g_din2_w => 1, g_din2_binpnt => 0,
-        g_dout_w => 1, g_dout_binpnt => 0, g_round_mode => C_LM_TRUNC_BITS)
-      port map(clk_i => clk_tb, ce_i => s_ce, sel_add_i => '1',
-               din1_i => s_d1, din2_i => s_d1, dout_o => open);
+  gen_min_as_d : for d in C_LM_ADD to C_LM_ADDSUB generate
+    gen_min_as : for a in C_LM_UNSIGNED to C_LM_SIGNED generate
+      inst_narrow : entity lm_math_fi_lib.lm_math_fi_add_sub
+        generic map(
+          g_direction => d, g_representation => a,
+          g_pipeline_input => 1, g_pipeline_output => 1,
+          g_din1_w => 1, g_din1_binpnt => 0, g_din2_w => 1, g_din2_binpnt => 0,
+          g_dout_w => 1, g_dout_binpnt => 0, g_round_mode => C_LM_TRUNC_BITS)
+        port map(clk_i => clk_tb, ce_i => s_ce, sel_add_i => '1',
+                 din1_i => s_d1, din2_i => s_d1, dout_o => open);
 
-    inst_wide : entity lm_math_fi_lib.lm_math_fi_add_sub
-      generic map(
-        g_direction => C_LM_ADD, g_representation => a,
-        g_pipeline_input => 0, g_pipeline_output => 0,
-        g_din1_w => 1, g_din1_binpnt => 0, g_din2_w => 1, g_din2_binpnt => 0,
-        g_dout_w => 2, g_dout_binpnt => 0, g_round_mode => C_LM_TRUNC_BITS)
-      port map(clk_i => clk_tb, ce_i => s_ce, sel_add_i => '1',
-               din1_i => s_d1, din2_i => s_d1, dout_o => open);
-  end generate gen_min_as;
+      inst_wide : entity lm_math_fi_lib.lm_math_fi_add_sub
+        generic map(
+          g_direction => d, g_representation => a,
+          g_pipeline_input => 0, g_pipeline_output => 0,
+          g_din1_w => 1, g_din1_binpnt => 0, g_din2_w => 1, g_din2_binpnt => 0,
+          g_dout_w => 3, g_dout_binpnt => 0, g_round_mode => C_LM_TRUNC_BITS)
+        port map(clk_i => clk_tb, ce_i => s_ce, sel_add_i => '1',
+                 din1_i => s_d1, din2_i => s_d1, dout_o => open);
+    end generate gen_min_as;
+  end generate gen_min_as_d;
 
   gen_min_m_ta : for ta in C_LM_UNSIGNED to C_LM_SIGNED generate
     gen_min_m_tb : for tb in C_LM_UNSIGNED to C_LM_SIGNED generate

@@ -68,9 +68,6 @@ its row is.
 The RTL and the calculator share the `Qm.n` convention and these mode names; no
 check in this repository compares their results.
 
-`lm_math_fi_add_sub` has no overflow generic; see Known limitations in
-[CHANGELOG.md](CHANGELOG.md).
-
 ### Minimal Instantiation
 
 Convert `Q4.12` signed to `Q2.6` signed, rounding to nearest and saturating:
@@ -169,7 +166,7 @@ CONTRIBUTING.md            contribution and local hook notes
 |---|---|---:|---|---|
 | `lm_math_fi_delay` | delay line | `g_delay` clocks | `f_lm_fi_delay_latency(g_delay)` | `g_delay = 0` is combinational. |
 | `lm_math_fi_format` | resize, binary-point conversion, rounding, overflow | `g_pipe_stages` clocks | `f_lm_fi_format_latency(g_pipe_stages)` | Uses `lm_math_fi_delay` for optional output registers. |
-| `lm_math_fi_add_sub` | `a + b`, `a - b`, or runtime add/subtract | `g_pipeline_input + g_pipeline_output` clocks | `f_lm_fi_add_sub_latency(g_pipeline_input, g_pipeline_output)` | `g_pipeline_input` is 0 or 1. `ce_i` gates enabled register stages. |
+| `lm_math_fi_add_sub` | `a + b`, `a - b`, or runtime add/subtract | `g_pipeline_input + g_pipeline_output` clocks | `f_lm_fi_add_sub_latency(g_pipeline_input, g_pipeline_output)` | `g_pipeline_input` is 0 or 1. `ce_i` gates enabled register stages. Supports signed or unsigned operands, output rounding, and overflow handling. |
 | `lm_math_fi_mult` | `a * b` | `1 + g_pipe_stages` clocks | `f_lm_fi_mult_latency(g_pipe_stages)` | Supports signed, unsigned, mixed operands, output rounding, and overflow handling. |
 | `lm_math_fi_mult_add` | `a * b + c` or `a * b - c` | `1 + g_pipe_stages` clocks | `f_lm_fi_mult_add_latency(g_pipe_stages)` | Supports signed or unsigned operands, output rounding, and overflow handling. |
 
@@ -203,6 +200,11 @@ observe the documented latency or add project-specific valid/reset wrapping.
 | `C_LM_ROUND_AWAY` | round to nearest, ties away from zero |
 | `C_LM_WRAP` | wrap overflow |
 | `C_LM_SATURATE` | saturate overflow |
+
+Every entity computes its exact result first and quantizes it once, into the
+output format. An unsigned subtraction in `lm_math_fi_add_sub` or
+`lm_math_fi_mult_add` can therefore go below zero: `C_LM_SATURATE` then gives 0,
+and `C_LM_WRAP` gives the result modulo `2**g_dout_w`.
 
 `C_LM_TRUNC` and `C_LM_ROUND` remain available as short aliases.
 `C_LM_ROUND_NEAREST` and `C_LM_ROUND_INF` are deprecated; use `C_LM_ROUND_EVEN`
@@ -264,7 +266,7 @@ tools are available.
 
 ## Verification Status
 
-The current regression contains 6 VHDL self-checking testbenches with 122 named
+The current regression contains 6 VHDL self-checking testbenches with 127 named
 checks, plus 10 Python reference-model tests. Coverage includes signed and
 unsigned arithmetic, binary-point conversion, overflow wrap/saturation,
 rounding modes, zero-delay behavior, pipeline latency, and clock-enable holds.

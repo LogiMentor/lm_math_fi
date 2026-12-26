@@ -130,7 +130,8 @@ controlled explicitly.
 `lm_math_fi_add_sub` supports static add, static subtract, or runtime selection
 through `sel_add_i` when `g_direction = C_LM_ADDSUB`. `g_pipeline_input` is
 treated as a boolean input-register enable; `g_pipeline_output` is a delay
-count.
+count. The sum or difference is exact, and is then rounded with `g_round_mode`
+and fitted to the output with `g_overflow`, which is `C_LM_WRAP` by default.
 
 `lm_math_fi_mult` registers the product, optionally adds pipeline stages, then
 formats the result with the selected rounding and overflow behavior. The RTL
@@ -140,6 +141,13 @@ tiling or placement guidance for maximum Fmax.
 `lm_math_fi_mult_add` registers `a*b` and `c`, aligns both operands to an
 internal format wide enough for the product and addend integer/fractional
 ranges, adds or subtracts, optionally pipelines, and formats the output.
+
+In both, a subtraction of unsigned operands has a signed internal result, so a
+negative one is still negative when it is quantized. `C_LM_SATURATE` clamps it to
+0. `C_LM_WRAP` reduces it modulo `2**g_dout_w`, also when the output is wider
+than the internal result: unsigned 0 - 1 into 8 bits is 255 whatever the operand
+widths. The rounding mode sees the negative value too, so `C_LM_TRUNC_ZERO` takes
+-0.5 to 0.
 
 ## Reference Model
 
@@ -214,10 +222,12 @@ What an input means:
 
 A result is a `FiValue` holding `raw_signed` and `fmt`; `bits`,
 `raw_unsigned` and `to_float()` are derived from them. `+`, `-` and `*` on two
-values return the exact result in a format grown to hold it, wrapped into
-that format when an unsigned difference goes negative; `add`, `sub`, `mul`
-and `mult_add` then quantize that result to the format you ask for. The
-rounding and overflow keys and the grown formats are those of 0.1.0.
+values return the exact result in a format grown to hold it; `add`, `sub`,
+`mul` and `mult_add` then quantize that result to the format you ask for. A
+difference is always signed, because one of unsigned values can be negative:
+unsigned `(4, 0)` minus unsigned `(4, 0)` is a signed `(6, 0)`, where 0.1.0 gave
+an unsigned `(5, 0)` and wrapped into it. The rounding and overflow keys and the
+other grown formats are those of 0.1.0.
 
 Run the tests with:
 

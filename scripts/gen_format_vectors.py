@@ -42,21 +42,19 @@ TWO REFERENCES FOR THE ARITHMETIC, ONE COMPOSITION PER OPERATION
   each reference, and the two results are compared on the final emitted bit
   string, so corrupting any one of those steps in either reference is caught.
 
-  The composition of each operation - which intermediate width and binary
-  point a module aligns into, where its accumulator wraps, the sum or product
-  of the decoded integers - is written ONCE (_quantize, _mult, _add_sub,
-  _mult_add) and run with each reference plugged in. A slip in a composition
-  reaches both references alike and is not caught by their agreement; it is
-  checked only by the gate's comparison of these expectations against the RTL.
+  The composition of each operation - the binary point a module aligns its
+  operands to, the sum or product of the decoded integers, and that the exact
+  result is quantized once, into the output format - is written ONCE
+  (_quantize, _mult, _add_sub, _mult_add) and run with each reference plugged
+  in. A slip in a composition reaches both references alike and is not caught
+  by their agreement; it is checked by the gate's comparison of these
+  expectations against the RTL, and by the Python model, which composes the
+  operations its own way.
 
-  WHAT THIS DOES NOT BUY. Both references necessarily encode the same model of
-  each module's internal structure, because that model is the shared
-  composition: which intermediate format a module aligns into, and that its
-  accumulator wraps there. Two references cannot disagree about a structure
+  WHAT THIS DOES NOT BUY. Two references cannot disagree about a composition
   they were both handed. The doubling catches an arithmetic slip in decode,
   rescale, rounding or overflow; it does not catch a shared misreading of what
-  a module does, nor a slip in the composition itself. That is what the gate's
-  own comparison against the RTL is for.
+  a module does, nor a slip in the composition itself.
 
 USAGE
   python scripts/gen_format_vectors.py             regenerate every file
@@ -259,26 +257,27 @@ def _mult(R, abits, bbits, aw, abp, aa, bw, bbp, ba, nw, nbp, na, rnd, ovf) -> s
     return bits_of(R.store(R.rescale(held, abp + bbp, nbp, rnd), nw, na, ovf), nw)
 
 
-def _add_sub(R, abits, bbits, aw, abp, bw, bbp, arith, nw, nbp, na, rnd, direction) -> str:
+def _add_sub(R, abits, bbits, aw, abp, bw, bbp, arith, nw, nbp, na, rnd, ovf, direction) -> str:
+    # Exact, then quantize: aligning to the larger binary point drops no bit, and
+    # the result, negative for some unsigned subtractions, is not stored anywhere
+    # before the output format.
     res_bp = max(abp, bbp)
-    res_w = max(aw - abp, bw - bbp) + res_bp + 1
-    a = R.store(R.rescale(R.decode(abits, arith), abp, res_bp, TRUNC_BITS), res_w, arith, WRAP)
-    b = R.store(R.rescale(R.decode(bbits, arith), bbp, res_bp, TRUNC_BITS), res_w, arith, WRAP)
-    acc = R.store(a + b if direction == ADD else a - b, res_w, arith, WRAP)
-    return bits_of(R.store(R.rescale(acc, res_bp, nbp, rnd), nw, na, WRAP), nw)
+    a = R.rescale(R.decode(abits, arith), abp, res_bp, TRUNC_BITS)
+    b = R.rescale(R.decode(bbits, arith), bbp, res_bp, TRUNC_BITS)
+    exact = a + b if direction == ADD else a - b
+    return bits_of(R.store(R.rescale(exact, res_bp, nbp, rnd), nw, na, ovf), nw)
 
 
 def _mult_add(R, abits, bbits, cbits, aw, abp, bw, bbp, cw, cbp, arith,
               nw, nbp, na, rnd, ovf, direction) -> str:
+    # Exact, then quantize, as _add_sub.
     mult_bp = abp + bbp
     sum_bp = max(mult_bp, cbp)
-    sum_w = max((aw + bw) - mult_bp, cw - cbp) + sum_bp + 1
     raw_product = R.decode(abits, arith) * R.decode(bbits, arith)
-    product = R.store(R.rescale(raw_product, mult_bp, sum_bp, TRUNC_BITS), sum_w, arith, WRAP)
-    addend = R.store(R.rescale(R.decode(cbits, arith), cbp, sum_bp, TRUNC_BITS), sum_w, arith, WRAP)
-    acc = R.store(product + addend if direction == ADD else product - addend,
-                  sum_w, arith, WRAP)
-    return bits_of(R.store(R.rescale(acc, sum_bp, nbp, rnd), nw, na, ovf), nw)
+    product = R.rescale(raw_product, mult_bp, sum_bp, TRUNC_BITS)
+    addend = R.rescale(R.decode(cbits, arith), cbp, sum_bp, TRUNC_BITS)
+    exact = product + addend if direction == ADD else product - addend
+    return bits_of(R.store(R.rescale(exact, sum_bp, nbp, rnd), nw, na, ovf), nw)
 
 
 _DISAGREEMENTS: list[str] = []
@@ -706,7 +705,8 @@ def render_wide_file(rows, tally) -> str:
 #            declaration that is not its own case at that position.
 #   edges    per case, the edges the bench computes from the case alone: the
 #            wide catalogue for format; every pairing (or, for mult_add,
-#            every triple) of the six operand corners for the others; the two
+#            every triple) of the six operand corners for the others; a product
+#            the addend cancels, and one LSB either side, for mult_add; the two
 #            Q1.31 reproducer pairs for the Q1.31 mult cases; the ties in the
 #            dropped bits, on the first operand, for add_sub;
 #   samples  ENTITY_SAMPLES per case from one plain xorshift64 stream for the
@@ -768,13 +768,14 @@ ENTITY_CORNER_NAMES = WIDE_EDGE_NAMES[:6]
 def wide_entity_cases() -> list[WideCase]:
     """The bench's cases, in its canonical order."""
     cases = []
-    # add_sub (54,4) +/- (54,4) -> (54,2): every signedness and rounding mode,
-    # both directions. The entity has no overflow generic and wraps.
+    # add_sub (54,4) +/- (54,4) -> (54,2): every signedness, rounding mode and
+    # overflow mode, both directions.
     for arith in ALL_ARITHS:
         for rnd in ALL_ROUNDS:
-            for direction in (ADD, SUB):
-                cases.append(WideCase(E_ADD_SUB, 54, 4, arith, 54, 4, arith, 0, 0,
-                                      54, 2, arith, rnd, WRAP, direction))
+            for ovf in ALL_OVFS:
+                for direction in (ADD, SUB):
+                    cases.append(WideCase(E_ADD_SUB, 54, 4, arith, 54, 4, arith, 0, 0,
+                                          54, 2, arith, rnd, ovf, direction))
     # format on the wide geometries: every signedness, rounding mode and
     # overflow mode.
     for _label, ow, obp, nw, nbp in WIDE_GEOMETRIES:
@@ -801,11 +802,26 @@ def wide_entity_cases() -> list[WideCase]:
         for ovf in ALL_OVFS:
             cases.append(WideCase(E_MULT, 32, 31, SIGNED, 32, 31, SIGNED, 0, 0,
                                   32, 31, SIGNED, rnd, ovf, 0))
-    # mult_add (32,31) x (32,31) +/- (64,62) -> (32,31), signed, rounded and
-    # saturated: a 64-bit product and a 65-bit sum.
-    for direction in (ADD, SUB):
-        cases.append(WideCase(E_MULT_ADD, 32, 31, SIGNED, 32, 31, SIGNED, 64, 62,
-                              32, 31, SIGNED, ROUND_EVEN, SATURATE, direction))
+    # mult_add (24,12) x (24,12), whose product has binary point 24, with an
+    # addend below it, (48,16) -> (32,10), and above it, (56,30) -> (64,28), an
+    # output wider than the internal result: every signedness and overflow mode,
+    # both directions, rounded down and to nearest away from zero.
+    for arith in ALL_ARITHS:
+        for cw, cbp, nw, nbp in ((48, 16, 32, 10), (56, 30, 64, 28)):
+            for rnd in (FLOOR, ROUND_AWAY):
+                for ovf in ALL_OVFS:
+                    for direction in (ADD, SUB):
+                        cases.append(WideCase(E_MULT_ADD, 24, 12, arith, 24, 12, arith, cw, cbp,
+                                              nw, nbp, arith, rnd, ovf, direction))
+    # mult_add (32,31) x (32,31) +/- (64,62) -> (32,31), a 64-bit product aligned
+    # with its addend: every signedness and overflow mode, both directions,
+    # rounded to nearest even, up and toward zero.
+    for arith in ALL_ARITHS:
+        for rnd in (ROUND_EVEN, CEIL, TRUNC_ZERO):
+            for ovf in ALL_OVFS:
+                for direction in (ADD, SUB):
+                    cases.append(WideCase(E_MULT_ADD, 32, 31, arith, 32, 31, arith, 64, 62,
+                                          32, 31, arith, rnd, ovf, direction))
     if any(a >= b for a, b in zip(cases, cases[1:])):
         raise SystemExit("wide_entity_cases() must list the cases in strictly increasing "
                          "canonical order, as tb_wide_entities requires")
@@ -824,6 +840,20 @@ def entity_corner(width: int, corner: int) -> int:
     }[corner]
 
 
+def cancelling_operands(case: WideCase) -> list[tuple[int, int, int, int]]:
+    """Mirrors edges 216 to 218 of f_case_edge in the bench: a product that is
+    positive in either signedness, and the addend that cancels it exactly, then
+    one LSB of the addend past it and one short of it."""
+    a, b = 1 << (case.aw - 2), (1 << (case.bw - 1)) - 1
+    shift = case.cbp - case.abp - case.bbp
+    addend, dropped = (a * b << shift, 0) if shift >= 0 else divmod(a * b, 1 << -shift)
+    if dropped:
+        raise SystemExit("cancelling_operands(): the addend's format cannot hold the product")
+    sign = 1 if case.direction == SUB else -1
+    return [(216 + i, a, b, sign * (addend + offset) & ((1 << case.cw) - 1))
+            for i, offset in enumerate((0, 1, -1))]
+
+
 def wide_entity_edges(case: WideCase) -> list[tuple[int, int, int, int]]:
     """(edge id, operand 1, operand 2, operand 3) for every edge of the case,
     in edge id order. Mirrors f_case_edge_applies and f_case_edge in the bench."""
@@ -833,7 +863,7 @@ def wide_entity_edges(case: WideCase) -> list[tuple[int, int, int, int]]:
     if case.entity == E_MULT_ADD:
         return [(i * 36 + j * 6 + k, entity_corner(case.aw, i), entity_corner(case.bw, j),
                  entity_corner(case.cw, k))
-                for i in range(6) for j in range(6) for k in range(6)]
+                for i in range(6) for j in range(6) for k in range(6)] + cancelling_operands(case)
     edges = [(i * 6 + j, entity_corner(case.aw, i), entity_corner(case.bw, j), 0)
              for i in range(6) for j in range(6)]
     if case.entity == E_MULT and (case.aw, case.abp, case.bw, case.bbp) == (32, 31, 32, 31):
@@ -855,7 +885,7 @@ def wide_entity_expectation(case: WideCase, a: int, b: int, c: int) -> int:
     elif case.entity == E_ADD_SUB:
         bits = add_sub(bits_of(a, case.aw), bits_of(b, case.bw),
                        case.aw, case.abp, case.bw, case.bbp, case.at,
-                       case.nw, case.nbp, case.nt, case.rnd, case.direction)
+                       case.nw, case.nbp, case.nt, case.rnd, case.ovf, case.direction)
     else:
         bits = mult_add(bits_of(a, case.aw), bits_of(b, case.bw), bits_of(c, case.cw),
                         case.aw, case.abp, case.bw, case.bbp, case.cw, case.cbp,
@@ -913,7 +943,9 @@ def render_wide_entity_file(rows, tally) -> str:
         "#              catalogue for format; every pairing, or for mult_add every",
         "#              triple, of the operand corners zero, one, all ones, the MSB",
         "#              alone, the signed maximum, and MSB and LSB, for the others;",
-        "#              the two Q1.31 reproducer pairs for the Q1.31 mult cases; and",
+        "#              a product cancelled exactly, and one LSB either side, for",
+        "#              mult_add; the two Q1.31 reproducer pairs for the Q1.31 mult",
+        "#              cases; and",
         "#              the ties in the dropped bits, on the first operand, for",
         "#              add_sub;",
         f"#     samples  {ENTITY_SAMPLES} per case from one plain xorshift64 stream (x ^= x << 13;",
@@ -983,9 +1015,10 @@ def _mul(tag, note, aw, abp, bw, bbp, nw, nbp, arith, rnd, ovf, values):
                 nw=nw, nbp=nbp, arith=arith, rnd=rnd, ovf=ovf, values=values)
 
 
-def _as(tag, note, aw, abp, bw, bbp, nw, nbp, arith, rnd, direction, values):
+def _as(tag, note, aw, abp, bw, bbp, nw, nbp, arith, rnd, ovf, direction, values):
     return dict(kind="add_sub", tag=tag, note=note, aw=aw, abp=abp, bw=bw, bbp=bbp,
-                nw=nw, nbp=nbp, arith=arith, rnd=rnd, direction=direction, values=values)
+                nw=nw, nbp=nbp, arith=arith, rnd=rnd, ovf=ovf, direction=direction,
+                values=values)
 
 
 def _ma(tag, note, aw, abp, bw, bbp, cw, cbp, nw, nbp, arith, rnd, ovf, direction, values):
@@ -1040,24 +1073,44 @@ ENTITY_CASES = [
     _mul("m_w1_u", "width 1 unsigned", 1, 1, 1, 1, 1, 1, UNSIGNED, ROUND_EVEN, SATURATE, _pairs(W1, W1)),
     _mul("m_w1_s", "width 1 signed", 1, 1, 1, 1, 1, 1, SIGNED, ROUND_EVEN, SATURATE, _pairs(W1, W1)),
     # --- lm_math_fi_add_sub --------------------------------------------------
-    _as("a_ordinary_s", "ordinary narrowing", 4, 1, 4, 1, 6, 2, SIGNED, ROUND_EVEN, ADD,
+    _as("a_ordinary_s", "ordinary narrowing", 4, 1, 4, 1, 6, 2, SIGNED, ROUND_EVEN, WRAP, ADD,
         _pairs((0, 1, 8, 15), (1, 7, 15))),
-    _as("a_bpeq_u", "binary point equal to the width", 4, 4, 4, 4, 4, 4, UNSIGNED, ROUND_EVEN, ADD,
+    _as("a_bpeq_u", "binary point equal to the width", 4, 4, 4, 4, 4, 4, UNSIGNED, ROUND_EVEN, WRAP, ADD,
         _pairs((0, 1, 15), (0, 7, 15))),
-    _as("a_bpeq_s", "binary point equal to the width", 4, 4, 4, 4, 4, 4, SIGNED, ROUND_EVEN, ADD,
+    _as("a_bpeq_s", "binary point equal to the width", 4, 4, 4, 4, 4, 4, SIGNED, ROUND_EVEN, WRAP, ADD,
         _pairs((0, 1, 15), (0, 7, 15))),
-    _as("a_bpgt_s", "binary point above the width", 4, 8, 4, 6, 4, 9, SIGNED, ROUND_EVEN, SUB,
+    _as("a_bpgt_s", "binary point above the width", 4, 8, 4, 6, 4, 9, SIGNED, ROUND_EVEN, WRAP, SUB,
         _pairs((0, 1, 8, 15), (1, 15))),
-    _as("a_bpgt_src_u", "binary point above the width, source", 4, 6, 4, 6, 4, 2, UNSIGNED, TRUNC_BITS, ADD,
+    _as("a_bpgt_src_u", "binary point above the width, source", 4, 6, 4, 6, 4, 2, UNSIGNED, TRUNC_BITS, WRAP, ADD,
         _pairs((0, 1, 15), (1, 15))),
-    _as("a_disj_below_u", "disjoint weights, destination below source", 4, 0, 4, 0, 4, 10, UNSIGNED, TRUNC_BITS, ADD,
+    _as("a_disj_below_u", "disjoint weights, destination below source", 4, 0, 4, 0, 4, 10, UNSIGNED, TRUNC_BITS, WRAP, ADD,
         _pairs((0, 1, 15), (1, 15))),
-    _as("a_disj_above_s", "disjoint weights, destination above source", 4, 8, 4, 8, 4, 0, SIGNED, ROUND_AWAY, ADD,
+    _as("a_disj_above_s", "disjoint weights, destination above source", 4, 8, 4, 8, 4, 0, SIGNED, ROUND_AWAY, WRAP, ADD,
         _pairs((0, 1, 8, 15), (1, 15))),
-    _as("a_overlap1_u", "exactly one bit of weight overlap", 4, 4, 4, 4, 4, 1, UNSIGNED, ROUND_EVEN, ADD,
+    _as("a_overlap1_u", "exactly one bit of weight overlap", 4, 4, 4, 4, 4, 1, UNSIGNED, ROUND_EVEN, WRAP, ADD,
         _pairs((0, 3, 15), (5, 15))),
-    _as("a_w1_u", "width 1 unsigned", 1, 1, 1, 1, 1, 1, UNSIGNED, ROUND_EVEN, ADD, _pairs(W1, W1)),
-    _as("a_w1_s", "width 1 signed", 1, 1, 1, 1, 1, 1, SIGNED, ROUND_EVEN, ADD, _pairs(W1, W1)),
+    _as("a_w1_u", "width 1 unsigned", 1, 1, 1, 1, 1, 1, UNSIGNED, ROUND_EVEN, WRAP, ADD, _pairs(W1, W1)),
+    _as("a_w1_s", "width 1 signed", 1, 1, 1, 1, 1, 1, SIGNED, ROUND_EVEN, WRAP, ADD, _pairs(W1, W1)),
+    _as("a_sub_above_u", "unsigned subtract above zero", 4, 0, 4, 0, 4, 0, UNSIGNED, TRUNC_BITS, WRAP, SUB,
+        [(15, 1), (8, 3), (9, 8), (15, 0)]),
+    _as("a_sub_zero_u", "unsigned subtract to zero", 4, 1, 4, 2, 6, 2, UNSIGNED, TRUNC_BITS, WRAP, SUB,
+        [(0, 0), (1, 2), (7, 14)]),
+    _as("a_sat_narrow_u", "sum above the range saturates", 4, 0, 4, 0, 4, 0, UNSIGNED, TRUNC_BITS, SATURATE, ADD,
+        [(15, 1), (7, 8), (15, 15)]),
+    _as("a_sat_narrow_s", "sum outside the range saturates", 4, 0, 4, 0, 4, 0, SIGNED, TRUNC_BITS, SATURATE, ADD,
+        [(7, 1), (8, 15), (7, 8)]),
+    _as("a_sat_wide_s", "sum outside the range of a wider output saturates",
+        4, 0, 4, 0, 6, 3, SIGNED, TRUNC_BITS, SATURATE, ADD, [(7, 1), (8, 15), (7, 8)]),
+    _as("a_sub_sat_u", "unsigned subtract below zero saturates to 0",
+        4, 0, 4, 0, 4, 0, UNSIGNED, TRUNC_BITS, SATURATE, SUB, [(0, 1), (3, 5), (0, 15), (15, 0)]),
+    _as("a_sub_sat_wide_u", "unsigned subtract below zero saturates to 0 in a wider output",
+        4, 0, 4, 0, 8, 0, UNSIGNED, TRUNC_BITS, SATURATE, SUB, [(0, 1), (3, 5), (0, 15), (15, 0)]),
+    _as("a_sub_wrap_u", "unsigned subtract below zero wraps modulo the output width", 4, 0, 4, 0, 4, 0, UNSIGNED, TRUNC_BITS, WRAP, SUB,
+        [(0, 1), (3, 5), (0, 15)]),
+    _as("a_sub_wide_u", "unsigned subtract below zero wraps modulo a wider output's width",
+        4, 0, 4, 0, 8, 0, UNSIGNED, TRUNC_BITS, WRAP, SUB, [(0, 1), (3, 5), (0, 15)]),
+    _as("a_sub_round_u", "unsigned subtract below zero is rounded toward zero, then wraps",
+        4, 2, 4, 2, 4, 0, UNSIGNED, TRUNC_ZERO, WRAP, SUB, [(0, 1), (0, 4), (3, 9), (0, 15)]),
     # --- lm_math_fi_mult_add -------------------------------------------------
     _ma("ma_bpeq_u", "binary point equal to the width everywhere",
         4, 4, 4, 4, 8, 8, 8, 8, UNSIGNED, ROUND_EVEN, SATURATE, ADD,
@@ -1090,6 +1143,27 @@ ENTITY_CASES = [
         1, 1, 1, 1, 1, 1, 1, 1, UNSIGNED, ROUND_EVEN, SATURATE, ADD, _triples(W1, W1, W1)),
     _ma("ma_w1_s", "width 1 signed everywhere",
         1, 1, 1, 1, 1, 1, 1, 1, SIGNED, ROUND_EVEN, SATURATE, ADD, _triples(W1, W1, W1)),
+    _ma("ma_sub_above_u", "unsigned subtract above zero",
+        4, 0, 4, 0, 8, 0, 8, 0, UNSIGNED, ROUND_EVEN, SATURATE, SUB,
+        [(15, 15, 1), (3, 5, 2), (1, 1, 0), (15, 15, 224)]),
+    _ma("ma_sub_zero_u", "unsigned subtract to zero",
+        4, 0, 4, 0, 8, 1, 8, 1, UNSIGNED, ROUND_EVEN, SATURATE, SUB,
+        [(0, 0, 0), (3, 5, 30), (15, 8, 240)]),
+    _ma("ma_sub_sat_u", "unsigned subtract below zero saturates to 0",
+        4, 0, 4, 0, 8, 0, 8, 0, UNSIGNED, ROUND_EVEN, SATURATE, SUB,
+        [(0, 0, 1), (1, 1, 3), (3, 5, 16), (0, 15, 255)]),
+    _ma("ma_sub_sat_wide_u", "unsigned subtract below zero saturates to 0 in a wider output",
+        4, 0, 4, 0, 4, 0, 16, 0, UNSIGNED, ROUND_EVEN, SATURATE, SUB,
+        [(0, 0, 1), (1, 1, 3), (0, 15, 15)]),
+    _ma("ma_sub_wrap_u", "unsigned subtract below zero wraps modulo the output width",
+        4, 0, 4, 0, 8, 0, 8, 0, UNSIGNED, ROUND_EVEN, WRAP, SUB,
+        [(0, 0, 1), (1, 1, 3), (0, 15, 255)]),
+    _ma("ma_sub_wide_u", "unsigned subtract below zero wraps modulo a wider output's width",
+        4, 0, 4, 0, 8, 0, 20, 0, UNSIGNED, ROUND_EVEN, WRAP, SUB,
+        [(0, 0, 1), (1, 1, 3), (0, 15, 255)]),
+    _ma("ma_sub_round_u", "unsigned subtract below zero is rounded away from zero, then wraps",
+        4, 1, 4, 1, 8, 3, 8, 1, UNSIGNED, ROUND_AWAY, WRAP, SUB,
+        [(0, 0, 1), (0, 0, 2), (1, 1, 6), (3, 3, 255)]),
 ]
 
 ENTITY_OF = {"format": "lm_math_fi_format", "mult": "lm_math_fi_mult",
@@ -1119,7 +1193,7 @@ def entity_expectation(case, vals) -> str:
         return add_sub(bits_of(vals[0], case["aw"]), bits_of(vals[1], case["bw"]),
                        case["aw"], case["abp"], case["bw"], case["bbp"],
                        case["arith"], case["nw"], case["nbp"], case["arith"],
-                       case["rnd"], case["direction"])
+                       case["rnd"], case["ovf"], case["direction"])
     return mult_add(bits_of(vals[0], case["aw"]), bits_of(vals[1], case["bw"]),
                     bits_of(vals[2], case["cw"]),
                     case["aw"], case["abp"], case["bw"], case["bbp"],
@@ -1200,7 +1274,8 @@ def render_entity_tb() -> str:
                 g_din1_w => {case['aw']}, g_din1_binpnt => {case['abp']},
                 g_din2_w => {case['bw']}, g_din2_binpnt => {case['bbp']},
                 g_dout_w => {case['nw']}, g_dout_binpnt => {case['nbp']},
-                g_round_mode => {ROUND_NAME[case['rnd']]})
+                g_round_mode => {ROUND_NAME[case['rnd']]},
+                g_overflow => {OVF_NAME[case['ovf']]})
     port map(clk_i => clk_tb, ce_i => '1', sel_add_i => '1',
              din1_i => s_{tag}_a, din2_i => s_{tag}_b, dout_o => s_{tag}_dout);
 """)
@@ -1285,15 +1360,13 @@ def render_entity_tb() -> str:
 --   written once; the gate's comparison against the RTL is what checks it. The
 --   generator imports nothing from src/, model/ or js/.
 --
---   For the three arithmetic modules the reference also models each module's own
---   internal intermediate format, because that is part of the library's defined
---   behaviour: operands are aligned into the internal format and the accumulator
---   wraps there. That is what makes an unsigned subtraction that goes negative
---   wrap rather than clamp, which sim/tb/tb_lm_math_fi_add_sub.vhd already
---   relies on. That structure is the shared composition, so both references
---   necessarily model it the same way; the doubling catches an arithmetic slip
---   in decode, rescale, rounding or overflow, not a shared misreading of the
---   structure.
+--   For the three arithmetic modules the composition is: the exact sum,
+--   difference, product or product-sum, then one quantization into the output
+--   format. An unsigned subtraction can therefore go negative before it is
+--   quantized: saturation clamps it to 0, and wrapping reduces it modulo two to
+--   the output width. Both references share that composition, so the doubling
+--   catches an arithmetic slip in decode, rescale, rounding or overflow, not a
+--   shared misreading of what a module does.
 
 library ieee;
 use ieee.std_logic_1164.all;

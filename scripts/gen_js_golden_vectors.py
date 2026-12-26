@@ -532,6 +532,9 @@ def build_vectors():
     # ---- 10. the rest of the literal grammar --------------------------------
     add_literal_grammar_cases(b)
 
+    # ---- 11. unsigned subtraction below zero --------------------------------
+    add_unsigned_difference_cases(b)
+
     return b
 
 
@@ -696,6 +699,47 @@ def add_literal_grammar_cases(b):
     for literal in non_finite + near_misses:
         for fmt in ((8, 0, True), (8, 3, False)):
             b.add_error("fi", ctor_fi(vstr(literal), *fmt), note=f"non-finite {literal!r} fmt={fmt}")
+
+
+def add_unsigned_difference_cases(b):
+    """Unsigned sub and mult_add results at and below zero: saturated, which
+    gives 0, and wrapped into outputs narrower and wider than the full-precision
+    result, which gives the result modulo 2**width. No output is exactly as wide
+    as that result, which is 6 bits for the (4,0) sub and 10 for the (4,0)x(4,0)
+    mult_add below."""
+    u4 = (4, 0, False)
+    outputs = [(4, 0), (8, 0), (9, 0), (20, 0), (80, 0)]
+    for a, c in [(0, 1), (3, 5), (0, 15), (5, 5), (15, 1)]:
+        for out_w, out_bp in outputs:
+            for ovf in OVERFLOWS:
+                b.add("sub", {"left": ctor_raw(a, *u4), "right": ctor_raw(c, *u4),
+                              "fmt": fmt_spec(out_w, out_bp, False), "overflow": ovf},
+                      note=f"unsigned sub {a}-{c} ->({out_w},{out_bp}) {ovf}")
+    for left, right, c in [(0, 0, 1), (1, 1, 3), (0, 15, 255), (3, 5, 15), (15, 15, 1)]:
+        for out_w, out_bp in outputs:
+            for ovf in OVERFLOWS:
+                b.add("mult_add", {"left": ctor_raw(left, *u4), "right": ctor_raw(right, *u4),
+                                   "addend": ctor_raw(c, 8, 0, False),
+                                   "fmt": fmt_spec(out_w, out_bp, False), "subtract": True,
+                                   "overflow": ovf},
+                      note=f"unsigned mult_add {left}*{right}-{c} ->({out_w},{out_bp}) {ovf}")
+    # A negative difference is rounded as the negative number it is: 0*0 - c/8
+    # halfway between two values of the output, and beside it.
+    for c in (1, 2, 3, 6):
+        for rnd in ALL_ROUNDINGS:
+            for ovf in OVERFLOWS:
+                b.add("mult_add", {"left": ctor_raw(0, 4, 1, False), "right": ctor_raw(0, 4, 1, False),
+                                   "addend": ctor_raw(c, 8, 3, False), "fmt": fmt_spec(12, 1, False),
+                                   "subtract": True, "rounding": rnd, "overflow": ovf},
+                      note=f"unsigned mult_add -{c}/8 ->(12,1) {rnd} {ovf}")
+    # The same above 53 and 64 bits.
+    ones = (1 << 64) - 1
+    for out_w in (32, 64, 200):
+        for ovf in OVERFLOWS:
+            b.add("mult_add", {"left": ctor_raw(1, 64, 32, False), "right": ctor_raw(1, 64, 32, False),
+                               "addend": ctor_raw(ones, 64, 10, False),
+                               "fmt": fmt_spec(out_w, 10, False), "subtract": True, "overflow": ovf},
+                  note=f"unsigned mult_add below zero, wide ->({out_w},10) {ovf}")
 
 
 def add_unittest_cases(b):
