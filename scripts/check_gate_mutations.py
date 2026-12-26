@@ -752,7 +752,10 @@ def e3_mult_function_off_by_one() -> None:
 OTHER_THAN_WIDE_BENCH = r"^\s*- (?!tb_quantize_wide_vectors: )"
 WIDE_MISMATCH = r"tb_quantize_wide_vectors: MISMATCH "
 # The notes and the summary failure of each requirement the wide bench states.
-WIDE_EDGE_NOTE = r"tb_quantize_wide_vectors: (W1 fails|.*(absent in \d+ of|edge rows do not carry))"
+# The bench stops at its first MISMATCH, before it can print the summaries of W1
+# and W2, so each pattern also matches the note printed at the wrong row itself.
+WIDE_EDGE_NOTE = (r"tb_quantize_wide_vectors: (W1 fails|.*(absent in \d+ of|edge rows do not carry"
+                  r"| edge '[^']*': file input ))")
 WIDE_SAMPLE_NOTE = r"tb_quantize_wide_vectors: (W2 fails|.*seeded sequence)"
 WIDE_CLASS_NOTE = r"tb_quantize_wide_vectors: (W3 fails|no declared geometry covers)"
 WIDE_ORDER_NOTE = (r"tb_quantize_wide_vectors: (W4 fails|.*does not follow its predecessor"
