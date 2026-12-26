@@ -189,6 +189,11 @@
   `sub` and `mult_add` quantize that value, so their results change exactly as
   the RTL's do. Code that reads the format or the raw value of a bare
   difference sees the change.
+- `lm_math_fi_pkg.f_lm_add_sig` and `f_lm_sub_sig` stop with a diagnostic when
+  `res_w` is narrower than either operand. Such a call returned neither the sum
+  nor its low bits: `numeric_std`'s signed `resize` keeps the sign bit and drops
+  the bits just below it. No entity makes one. `f_lm_add_uns` and `f_lm_sub_uns`
+  are unchanged: a narrower result there is the exact one modulo `2**res_w`.
 - `scripts/gen_format_vectors.py` composes `lm_math_fi_add_sub` and
   `lm_math_fi_mult_add` as the exact result followed by one quantization. The
   committed expectations of unsigned subtractions below zero change with it, in

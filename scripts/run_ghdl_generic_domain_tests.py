@@ -181,9 +181,13 @@ UNIT_SOURCE = {
     "tb_neg_pkg": "src/lm_math_fi_pkg.vhd",
 }
 
-# The package's two assertions are not about a generic, so they are anchored on
-# what they are about instead.
-PACKAGE_ANCHOR = {"g_round_mode": "rounding mode", "g_overflow": "overflow mode"}
+# The package's assertions are not about a generic, so they are anchored on what
+# they are about instead. One assertion checks both operands of a helper.
+PACKAGE_ANCHOR = {
+    "g_round_mode": "rounding mode", "g_overflow": "overflow mode",
+    "g_add_l_w": "f_lm_add_sig", "g_add_r_w": "f_lm_add_sig",
+    "g_sub_l_w": "f_lm_sub_sig", "g_sub_r_w": "f_lm_sub_sig",
+}
 
 # An assert statement and the report text that follows it, so each assertion can
 # be located in the source and keyed by what it checks.
@@ -300,6 +304,31 @@ CASES = [
         "f_lm_quantize rejects an overflow mode that is neither saturate nor wrap",
         ["lm_math_fi_pkg.f_lm_quantize: overflow mode 0 is not a supported value",
          OVERFLOW_VALUES],
+    ),
+    # --- lm_math_fi_pkg.f_lm_add_sig and f_lm_sub_sig ------------------------
+    assertion_case(
+        "tb_neg_pkg", "g_add_l_w", "5",
+        "f_lm_add_sig rejects a result narrower than its first operand",
+        ["lm_math_fi_pkg.f_lm_add_sig: res_w = 4 is narrower than an operand",
+         "the operands have 5 and 4 bits"],
+    ),
+    assertion_case(
+        "tb_neg_pkg", "g_add_r_w", "5",
+        "f_lm_add_sig rejects a result narrower than its second operand",
+        ["lm_math_fi_pkg.f_lm_add_sig: res_w = 4 is narrower than an operand",
+         "the operands have 4 and 5 bits"],
+    ),
+    assertion_case(
+        "tb_neg_pkg", "g_sub_l_w", "5",
+        "f_lm_sub_sig rejects a result narrower than its first operand",
+        ["lm_math_fi_pkg.f_lm_sub_sig: res_w = 4 is narrower than an operand",
+         "the operands have 5 and 4 bits"],
+    ),
+    assertion_case(
+        "tb_neg_pkg", "g_sub_r_w", "5",
+        "f_lm_sub_sig rejects a result narrower than its second operand",
+        ["lm_math_fi_pkg.f_lm_sub_sig: res_w = 4 is narrower than an operand",
+         "the operands have 4 and 5 bits"],
     ),
     # --- lm_math_fi_delay ---------------------------------------------------
     subtype_case("tb_neg_delay", "g_data_w", "0", "a zero-width port is not a configuration"),
@@ -484,7 +513,7 @@ def locate_assertions(rel: str) -> dict[str, list[int]]:
             if match:
                 found.setdefault(match.group("generic"), []).append(start)
             else:
-                for anchor in PACKAGE_ANCHOR.values():
+                for anchor in dict.fromkeys(PACKAGE_ANCHOR.values()):
                     if anchor in joined:
                         found.setdefault(anchor, []).append(start)
             index = scan + 1

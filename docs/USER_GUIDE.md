@@ -91,6 +91,10 @@ express: a negative binary point, meaning a word whose least significant bit
 carries a weight above `2**0`. Entities cannot be given one, because their
 generics are `natural`.
 
+The helpers `f_lm_add_sig` and `f_lm_sub_sig` need a `res_w` at least as large as
+both operands, and stop with a diagnostic otherwise. `f_lm_add_uns` and
+`f_lm_sub_uns` accept a smaller one and return the result modulo `2**res_w`.
+
 ## Clocking, Clock Enable, And Reset
 
 All sequential modules use `clk_i`. No module currently has a reset port.
