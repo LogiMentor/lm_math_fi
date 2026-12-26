@@ -1308,8 +1308,8 @@ GATE_MUTATIONS = [
              Judge(require=(r"^FAILED \(failures=1\)$",), forbid=(r"^ERROR: ",),
                    python_failures=(
                        ("test_format_width_and_binpnt_are_not_booleans",
-                        r"^AssertionError: \{'width': \['True', 'False'(, 'True')?\], "
-                        r"'binpnt': \['True', 'False'(, 'True')?\]\} != "),))),
+                        r"^AssertionError: \{'width': \['bool', 'NumPy bool'\], "
+                        r"'binpnt': \['bool', 'NumPy bool'\]\} != "),))),
     Mutation("I4", "the model's FiFormat takes a width or binary point that is not an integer",
              "python-model", i4_model_format_takes_fractions,
              [("test_format_width_and_binpnt_are_integers", "FAIL:")],
@@ -1318,8 +1318,7 @@ GATE_MUTATIONS = [
                        ("test_format_width_and_binpnt_are_integers",
                         r"^AssertionError: \{'width': \['8\.5', '8\.0', "),
                        ("test_format_takes_numpy_integers_and_no_other_numpy_scalar",
-                        r"^AssertionError: \{'width': \['(np\.float64\()?8\.0\)?'\], "
-                        r"'binpnt': \['(np\.float64\()?8\.0\)?'\]\} != ")))),
+                        r"^AssertionError: \{'width': \['NumPy float64'\], 'binpnt': \['NumPy float64'\]\} != ")))),
     Mutation("I5", "the model's FiFormat takes any object as signed",
              "python-model", i5_model_signed_is_truthy,
              [("test_format_signed_is_a_bool", "FAIL:")],
@@ -1329,7 +1328,7 @@ GATE_MUTATIONS = [
                         r"^AssertionError: Lists differ: \['0', '1', \"'false'\", \"''\", 'None', '1\.0', "
                         r"'\[\]'\] != \[\]$"),
                        ("test_format_takes_numpy_integers_and_no_other_numpy_scalar",
-                        r"^AssertionError: Lists differ: \['(np\.True_|True)'\] != \[\]$")))),
+                        r"^AssertionError: 1 != 0$")))),
     Mutation("I6", "the model's mult_add takes any object as subtract",
              "python-model", i6_model_subtract_is_truthy,
              [("test_mult_add_subtract_is_a_bool", "FAIL:")],

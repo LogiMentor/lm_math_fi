@@ -8,6 +8,7 @@ from fractions import Fraction
 import pathlib
 import subprocess
 import sys
+from types import SimpleNamespace
 import unittest
 
 from lm_math_fi_model import FiFormat, FiValue, add, bits, fi, mul, mult_add, quantize, raw, sub
@@ -362,15 +363,30 @@ class ExactModelTest(unittest.TestCase):
         return {"width": self.accepted(lambda value: FiFormat(value, 0), values),
                 "binpnt": self.accepted(lambda value: FiFormat(8, value), values)}
 
+    def accepted_kinds(self, kinds) -> dict[str, list[str]]:
+        """The kinds of which a format field takes any value: what a failure
+        says then does not depend on how a NumPy version prints its scalars."""
+        taken = {kind: self.accepted_in_format(values) for kind, values in kinds.items()}
+        return {field: [kind for kind in kinds if taken[kind][field]] for field in ("width", "binpnt")}
+
     def test_format_width_and_binpnt_are_not_booleans(self) -> None:
-        # NumPy 1 gives its boolean scalars an __index__, and NumPy 2 does not, so
-        # there only the check for a boolean rejects them.
+        # Older NumPy versions give their boolean scalars an __index__, so there
+        # only the check for a boolean rejects them. The class stands in for one
+        # whatever version is installed, if any.
+        class IndexableNumpyBool:
+            dtype = SimpleNamespace(kind="b")
+
+            def __index__(self):
+                return 1
+
+        numpy_booleans = [IndexableNumpyBool()]
         try:
             from numpy import bool_
-            values = (True, False, bool_(True))
+            numpy_booleans.append(bool_(True))
         except ModuleNotFoundError:
-            values = (True, False)
-        self.assertEqual(self.accepted_in_format(values), {"width": [], "binpnt": []})
+            pass
+        self.assertEqual(self.accepted_kinds({"bool": (True, False), "NumPy bool": numpy_booleans}),
+                         {"width": [], "binpnt": []})
 
     def test_format_width_and_binpnt_are_integers(self) -> None:
         values = (8.5, 8.0, "8", None, Fraction(8), Decimal(8), (8,))
@@ -378,6 +394,12 @@ class ExactModelTest(unittest.TestCase):
         for width, binpnt in ((0, 0), (-1, 0), (8, -1)):
             with self.subTest(width=width, binpnt=binpnt), self.assertRaises(ValueError):
                 FiFormat(width, binpnt)
+    def accepted_kinds(self, kinds) -> dict[str, list[str]]:
+        """The kinds of which a format field takes any value: what a failure
+        says then does not depend on how a NumPy version prints its scalars."""
+        taken = {kind: self.accepted_in_format(values) for kind, values in kinds.items()}
+        return {field: [kind for kind in kinds if taken[kind][field]] for field in ("width", "binpnt")}
+
 
     def test_format_signed_is_a_bool(self) -> None:
         self.assertEqual(self.accepted(lambda value: FiFormat(8, 0, value), (0, 1, "false", "", None, 1.0, [])), [])
@@ -395,8 +417,8 @@ class ExactModelTest(unittest.TestCase):
             import numpy as np
         except ModuleNotFoundError:
             self.skipTest("numpy is not installed")
-        self.assertEqual(self.accepted_in_format((np.float64(8.0),)), {"width": [], "binpnt": []})
-        self.assertEqual(self.accepted(lambda signed: FiFormat(8, 0, signed), (np.bool_(True),)), [])
+        self.assertEqual(self.accepted_kinds({"NumPy float64": (np.float64(8.0),)}), {"width": [], "binpnt": []})
+        self.assertEqual(len(self.accepted(lambda signed: FiFormat(8, 0, signed), (np.bool_(True),))), 0)
         for kind in (np.int8, np.uint8, np.int64, np.uint64):
             fmt = FiFormat(kind(8), kind(3))
             self.assertEqual(fmt, FiFormat(8, 3))
