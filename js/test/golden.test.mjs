@@ -189,9 +189,21 @@ test("whitespace around a literal is removed before its prefix is looked for", (
   assert.equal(fi("  0xF ", signed).raw_signed, 15n);
   assert.equal(fi("\v0hF\f", unsigned).raw_signed, 15n);
   assert.equal(fi("\x1c12\x1f", signed).raw_signed, 12n);
-  for (const literal of ["", "  ", " 0b ", "0b1\t-", "0b1\t0", "0b 1", "0b1.0 1"]) {
+  for (const literal of ["", "  ", " 0b "]) {
     assert.throws(() => fi(literal, signed), category("parse_error"), JSON.stringify(literal));
   }
+});
+
+test("a based literal holds only digits of its base after its prefix", () => {
+  const inside = ["0b1 0", "0b1.0 1", "0b1\t0", "0b-1", "0b+1", "0b10b1", "0b0b1", "b0b1", "0bb1",
+                  "0x f", "0x\tf", "0x+f", "0x-f", "0xf f", "0x0x1", "0x0h1", "0h0x1", "0h0h1", "0x0X1"];
+  for (const literal of inside) {
+    for (const [width, signed] of [[8, true], [8, false], [4, true], [4, false], [3, false]]) {
+      assert.throws(() => fi(literal, new FiFormat(width, 0, signed)), category("parse_error"), literal);
+    }
+  }
+  assert.equal(fi("0x0b1", new FiFormat(8, 0, false)).raw_signed, 177n); // 'b' is a hexadecimal digit
+  assert.equal(fi(" 0hF_f ", new FiFormat(8, 0, true)).raw_signed, -1n);
 });
 
 test("a binary literal is checked before it is padded", () => {

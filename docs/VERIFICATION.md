@@ -142,9 +142,9 @@ deliberate tampering, outside the scope stated above. It is caught by the
 provenance check, `python scripts/gen_js_golden_vectors.py --check`, which
 regenerates the vectors and compares them byte for byte.
 
-**Exact failures of the JavaScript port's mutations.** M14, B1, B2, I2, I12, I14 and
-I16 must make the golden replay fail on exactly the vectors their fault reaches.
-The harness finds those by applying the same fault to the exact Python model in memory and
+**Exact failures of the JavaScript port's mutations.** M14, B1, B2, I2, I12, I14,
+I16 and I18 must make the golden replay fail on exactly the vectors their fault
+reaches. The harness finds those by applying the same fault to the exact Python model in memory and
 replaying the generator's vectors: the ones whose result changes must fail, and
 no other may. The committed vector file is not consulted, so a vector that fails
 for another reason, a corrupted expectation included, is rejected. The replay

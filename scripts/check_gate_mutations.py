@@ -49,8 +49,8 @@ A judge can be too loose as well as too strict: if two mutations fail the same
 check, a judge that only looks for that check's failure would accept either
 mutation's output for the other. It can also overlook a failure the mutation does
 not explain. So the judges of the JavaScript port's mutations that fail the
-golden replay, M14, B1, B2, I2, I12, I14 and I16, require it to fail on exactly
-the vectors their fault reaches, no fewer and no more: the same fault is applied
+golden replay, M14, B1, B2, I2, I12, I14, I16 and I18, require it to fail on
+exactly the vectors their fault reaches, no fewer and no more: the same fault is applied
 to the exact Python model, in memory, and the vectors whose result it changes are
 the ones that must fail.
 
@@ -306,29 +306,31 @@ def _fault_decimals_through_float64(model) -> list:
     return [mock.patch.object(model, "_decimal_fraction", lambda literal: Fraction(float(literal)))]
 
 
-# Four faults of the binary literals, each as the text it replaces in the model's
-# _binary_integer. The model's own mutation makes that edit in the file, and the
-# judge of the port's makes it in memory, so both count and pad the same digits.
+# Five faults of the based literals, each as the text it replaces in the model's
+# _binary_integer, or for the last one _hex_integer. The model's own mutation makes
+# that edit in the file, and the judge of the port's makes it in memory, so both
+# count, pad and skip the same characters.
 EXCESS_DIGITS_TAKEN = ("    if len(fraction) > places:\n", "    if False:\n")
 FRACTION_NOT_PADDED = ("    digits = whole + fraction.ljust(places, \"0\")\n",
                        "    digits = whole + fraction\n")
 NO_DIGITS_PADDED = ("    if not whole + fraction:\n",
                     "    if not whole + fraction.ljust(places, \"0\"):\n")
-SPACES_AND_SIGNS_SKIPPED = ("    digits = head.lstrip(\"+-\") + digits\n",
-                            "    digits = head.lstrip(\"+-\") + re.sub(r\"[ \\t+-]\", \"\", digits)\n")
+BINARY_REST_SKIPPED = ("    digits = head.lstrip(\"+-\") + digits\n",
+                       "    digits = head.lstrip(\"+-\") + re.sub(r\"0b|[ \\t+-]\", \"\", digits)\n")
+HEX_REST_SKIPPED = ("    digits = literal[2:]\n",
+                    "    digits = re.sub(r\"0x|[ \\t+-]\", \"\", literal[2:])\n")
 
 
-def _edited_binary_integer(old: str, new: str):
-    """The fault that makes this edit to the model's _binary_integer, in
-    memory."""
+def _edited(function: str, old: str, new: str):
+    """The fault that makes this edit to a function of the model, in memory."""
     def fault(model) -> list:
-        source = inspect.getsource(model._binary_integer)
+        source = inspect.getsource(getattr(model, function))
         if source.count(old) != 1:
-            raise SystemExit(f"expected exactly one {old!r} in the model's _binary_integer; "
+            raise SystemExit(f"expected exactly one {old!r} in the model's {function}; "
                              "the fault has to be updated")
         edited: dict = {}
         exec("from __future__ import annotations\n" + source.replace(old, new), vars(model), edited)
-        return [mock.patch.object(model, "_binary_integer", edited["_binary_integer"])]
+        return [mock.patch.object(model, function, edited[function])]
     return fault
 
 
@@ -336,10 +338,11 @@ GOLDEN_FAULTS = {
     "rounds every nearest-even tie up": _fault_ties_up,
     "narrows through float64": _fault_narrowing_through_float64,
     "reads a decimal string as a double": _fault_decimals_through_float64,
-    "takes excess fractional digits in a binary literal": _edited_binary_integer(*EXCESS_DIGITS_TAKEN),
-    "does not pad a short binary fraction": _edited_binary_integer(*FRACTION_NOT_PADDED),
-    "pads a binary literal that has no digit": _edited_binary_integer(*NO_DIGITS_PADDED),
-    "skips whitespace and signs in a binary literal": _edited_binary_integer(*SPACES_AND_SIGNS_SKIPPED),
+    "takes excess fractional digits in a binary literal": _edited("_binary_integer", *EXCESS_DIGITS_TAKEN),
+    "does not pad a short binary fraction": _edited("_binary_integer", *FRACTION_NOT_PADDED),
+    "pads a binary literal that has no digit": _edited("_binary_integer", *NO_DIGITS_PADDED),
+    "skips more than underscores after a binary prefix": _edited("_binary_integer", *BINARY_REST_SKIPPED),
+    "skips more than underscores after a hexadecimal prefix": _edited("_hex_integer", *HEX_REST_SKIPPED),
 }
 
 
@@ -397,7 +400,7 @@ JS_REPLAY = "golden vectors reproduce the exact Python model bit-for-bit"
 JS_TO_FLOAT = "toFloat is the double nearest to the value"
 JS_SIGNED = "a format's signed is a Boolean"
 JS_SUBTRACT = "mult_add's subtract is a Boolean"
-JS_OUTER_SPACE = "whitespace around a literal is removed before its prefix is looked for"
+JS_BASED_DIGITS = "a based literal holds only digits of its base after its prefix"
 
 
 def js_failures_other_than(*tests: str) -> str:
@@ -410,7 +413,8 @@ def js_failures_other_than(*tests: str) -> str:
 # strings whose nearest double rounds to another value. I2: "0b1.01" at binary
 # point 1, and "0b1.10", whose extra digit is a zero. I12: 1.5 at binary point 12
 # and "0b1." at 3. I14: "0b." in both signednesses. I16: a space among the digits
-# after the point, and a sign right after the prefix.
+# after the point, a sign right after the prefix and a second prefix. I18: the
+# same for a hexadecimal prefix, with the space right after it.
 M14_TIE = vector_fails(
     "quantize", {"source": _raw(1, 6, 2, True), "fmt": [6, 1, True], "rounding": "nearest_even"},
     r"bits 000001 != 000000;")
@@ -440,10 +444,11 @@ I14_SIGNED, I14_UNSIGNED = (
     vector_fails("fi", {"value": {"t": "str", "v": "0b."}, "fmt": [8, 2, signed]},
                  r"expected to throw \(parse_error\) but returned a value$")
     for signed in (True, False))
-I16_SPACE, I16_SIGN = (
-    vector_fails("fi", {"value": {"t": "str", "v": text}, "fmt": [8, 3, False]},
+I16_SPACE, I16_SIGN, I16_PREFIX, I18_SPACE, I18_SIGN, I18_PREFIX = (
+    vector_fails("fi", {"value": {"t": "str", "v": text}, "fmt": fmt},
                  r"expected to throw \(parse_error\) but returned a value$")
-    for text in ("0b1.0 1", "b-1"))
+    for text, fmt in (("0b1.0 1", [8, 3, False]), ("b-1", [8, 3, False]), ("0b0b1", [8, 1, False]),
+                      ("0x f", [8, 1, False]), ("0x-f", [8, 1, False]), ("0x0x1", [8, 1, False])))
 
 
 # The declaration M4 turns into an out-of-range constant, as GHDL attributes it.
@@ -830,17 +835,29 @@ def i14_js_pads_no_digits() -> None:
           "  if (whole + fraction.padEnd(places, \"0\") === \"\") throw")
 
 
-def i15_model_skips_spaces_and_signs() -> None:
-    """The model skips whitespace and signs after the prefix of a binary
-    literal, as if they were not there."""
-    _edit(MODEL, *SPACES_AND_SIGNS_SKIPPED)
+def i15_model_skips_after_binary_prefix() -> None:
+    """The model skips whitespace, signs and a second prefix after the prefix of
+    a binary literal, as if they were not there."""
+    _edit(MODEL, *BINARY_REST_SKIPPED)
 
 
-def i16_js_skips_spaces_and_signs() -> None:
+def i16_js_skips_after_binary_prefix() -> None:
     """The JavaScript port does the same."""
     _edit(JS_PORT,
           "  let digits = head.replace(/^[+-]/, \"\") + unprefixed.slice(prefix + 1);\n",
-          "  let digits = head.replace(/^[+-]/, \"\") + unprefixed.slice(prefix + 1).replace(/[ \\t+-]/g, \"\");\n")
+          "  let digits = head.replace(/^[+-]/, \"\") + unprefixed.slice(prefix + 1).replace(/0b|[ \\t+-]/g, \"\");\n")
+
+
+def i17_model_skips_after_hex_prefix() -> None:
+    """The model does so after the prefix of a hexadecimal literal."""
+    _edit(MODEL, *HEX_REST_SKIPPED)
+
+
+def i18_js_skips_after_hex_prefix() -> None:
+    """The JavaScript port does so too."""
+    _edit(JS_PORT,
+          "  const digits = literal.slice(2);\n",
+          "  const digits = literal.slice(2).replace(/0x|[ \\t+-]/g, \"\");\n")
 
 
 # ---------------------------------------------------------------------------
@@ -1398,19 +1415,32 @@ GATE_MUTATIONS = [
              Judge(require=(I14_SIGNED, I14_UNSIGNED),
                    forbid=(js_failures_other_than(JS_REPLAY),),
                    golden_fault="pads a binary literal that has no digit")),
-    Mutation("I15", "the model skips whitespace and signs after the prefix of a binary literal",
-             "python-model", i15_model_skips_spaces_and_signs,
+    Mutation("I15", "the model skips whitespace, signs and a second prefix after a binary prefix",
+             "python-model", i15_model_skips_after_binary_prefix,
              [("test_whitespace_and_signs_after_the_binary_prefix_are_rejected", "FAIL:")],
              Judge(require=(r"^FAILED \(failures=1\)$",), forbid=(r"^ERROR: ",),
                    python_failures=(
                        ("test_whitespace_and_signs_after_the_binary_prefix_are_rejected",
                         r"^AssertionError: Lists differ: \[\('0b1 0', 0, 2\), "),))),
-    Mutation("I16", "the JavaScript port skips whitespace and signs after the prefix of a binary literal",
-             "js-golden", i16_js_skips_spaces_and_signs,
+    Mutation("I16", "the JavaScript port skips whitespace, signs and a second prefix after a binary prefix",
+             "js-golden", i16_js_skips_after_binary_prefix,
              [(JS_REPLAY, "not ok 2 - ")],
-             Judge(require=(I16_SPACE, I16_SIGN),
-                   forbid=(js_failures_other_than(JS_REPLAY, JS_OUTER_SPACE),),
-                   golden_fault="skips whitespace and signs in a binary literal")),
+             Judge(require=(I16_SPACE, I16_SIGN, I16_PREFIX),
+                   forbid=(js_failures_other_than(JS_REPLAY, JS_BASED_DIGITS),),
+                   golden_fault="skips more than underscores after a binary prefix")),
+    Mutation("I17", "the model skips whitespace, signs and a second prefix after a hexadecimal prefix",
+             "python-model", i17_model_skips_after_hex_prefix,
+             [("test_only_digits_follow_the_hexadecimal_prefix", "FAIL:")],
+             Judge(require=(r"^FAILED \(failures=1\)$",), forbid=(r"^ERROR: ",),
+                   python_failures=(
+                       ("test_only_digits_follow_the_hexadecimal_prefix",
+                        r"^AssertionError: Lists differ: \['0x f', '0x\+f', '0x-f', '0x0x1', "),))),
+    Mutation("I18", "the JavaScript port skips whitespace, signs and a second prefix after a hexadecimal prefix",
+             "js-golden", i18_js_skips_after_hex_prefix,
+             [(JS_REPLAY, "not ok 2 - ")],
+             Judge(require=(I18_SPACE, I18_SIGN, I18_PREFIX),
+                   forbid=(js_failures_other_than(JS_REPLAY, JS_BASED_DIGITS),),
+                   golden_fault="skips more than underscores after a hexadecimal prefix")),
     # The hygiene check lists a failing file by its repository-relative path,
     # as "- <path>: <reason>". The judge matches that line whole, so a file
     # elsewhere whose path merely ends in the same name does not count.
@@ -1983,7 +2013,7 @@ CROSS_JUDGED = ["V6", "V7", "M11", "E1", "E3", "M6", "D1", "D2", "D3", "D4",
                 "D5", "D6", "D7", "A1", "A2", "A3", "M14", "B1", "B2",
                 "G1", "G2", "G4", "G5",
                 "I1", "I2", "I3", "I4", "I5", "I6", "I7", "I8", "I9", "I10",
-                "I11", "I12", "I13", "I14", "I15", "I16"]
+                "I11", "I12", "I13", "I14", "I15", "I16", "I17", "I18"]
 
 
 # ---------------------------------------------------------------------------

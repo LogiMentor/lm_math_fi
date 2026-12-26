@@ -673,8 +673,8 @@ def add_literal_grammar_cases(b):
         # whitespace around a literal is removed before its prefix is looked for
         " 0b1 ", "0b1\n", "\t0b101\r\n", "  0xF ", " 0hF", " b1", " 12 ", "\v1.5\f",
         "\x1c1\x1f", " ", " 0b ",
-        # prefixes, and signs and spaces inside a based literal, which a binary one
-        # rejects after its prefix
+        # prefixes, and signs and spaces inside a based literal, which are rejected
+        # after its prefix
         "b101", "1b", "0hF", "0b-1", "-b01", "0b+1", "0b1 0 1", "0x-f", "0x+f", "0x f", "0x\x1cf", "x1", "0b1-0",
         "0b", "b", "0b-", "b-", "0x", "0b2", "0b12", "0b1b", "0b10b1", "0b1j", "0xG", "-0b1", "+0x1",
         # several binary points, and points with no digit on one side or on both
@@ -774,6 +774,12 @@ def add_binary_point_cases(b):
     # Rejected before the padding, which no string could hold.
     for literal in ("0b1..", "0b1.0.1", "0b1.", "0b11.0"):
         b.add_error("fi", ctor_fi(vstr(literal), 8, 1 << 29, False), note=f"unpaddable {literal!r}")
+    # After the prefix of a based literal, a second prefix, and for a hexadecimal
+    # one whitespace and signs too. The 'b' in "0x0b1" is a digit.
+    for literal in ("0b10b1", "0b0b1", "b0b1", "0bb1", "0b1.0b1", "0x f", "0x\tf", "0x+f", "0x-f", "0xf f",
+                    "0x0x1", "0x0h1", "0h0x1", "0h0h1", "0x0X1", "0x0b1", "0h0b1", "0xf_f", "0x0_f", "0x_f"):
+        for fmt in ((8, 1, False), (8, 1, True), (4, 1, True), (3, 0, False)):
+            b.add_auto("fi", ctor_fi(vstr(literal), *fmt), note=f"after the prefix {literal!r} fmt={fmt}")
 
 
 def add_unittest_cases(b):

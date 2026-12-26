@@ -95,9 +95,10 @@
   full-precision result. The `mult_add` vectors that subtract eighths run in
   every rounding mode; the `sub` vectors and the other `mult_add` vectors use
   the default truncation only.
-- `js/golden_vectors.json` gains 174 vectors of binary literals: with a point, read
-  at binary points on both sides of their own, and with whitespace or a sign
-  before and after the prefix. The file now holds 7891 vectors.
+- `js/golden_vectors.json` gains 254 vectors of binary and hexadecimal literals:
+  with a point, read at binary points on both sides of their own, and with
+  whitespace, a sign or a second prefix after the prefix. The file now holds 7971
+  vectors.
 - Mutations G1-G3 and G5 prove the unsigned subtraction and `g_overflow`. G1
   makes `lm_math_fi_add_sub` always wrap; G2 returns the unsigned subtraction of
   `lm_math_fi_mult_add` to unsigned arithmetic, and "unsigned subtract below zero
@@ -127,15 +128,15 @@
   and the binary literal `"0b1_0"` in a signed 8-bit format. The NumPy one
   exists only with NumPy 2: with NumPy 1, which promotes integers by value,
   fxpmath gives the exact result, and the test requires that there.
-- Mutations I1-I16 prove the input validation. Most remove one check: excess
+- Mutations I1-I18 prove the input validation. Most remove one check: excess
   fractional digits in a binary literal, in the model (I1) and the port (I2); a
   boolean (I3) or a non-integer (I4) in a `FiFormat` of the model; `signed` and
   `subtract`, in the model (I5, I6) and the port (I7, I8); the result width of
   `f_lm_add_sig` (I9) and `f_lm_sub_sig` (I10); a literal with a point and no
-  digit, in the model (I13) and the port (I14); and whitespace and signs after
-  the prefix of a binary literal, in the model (I15) and the port (I16). I11 and
-  I12 stop padding a short fraction, in the model and the port. They are
-  cross-judged.
+  digit, in the model (I13) and the port (I14); and whitespace, signs and a second
+  prefix after the prefix of a binary literal, in the model (I15) and the port
+  (I16), and of a hexadecimal one (I17, I18). I11 and I12 stop padding a short
+  fraction, in the model and the port. They are cross-judged.
 - D1's judge also rejects a wrong edge operand reported by
   `tb_quantize_wide_vectors`. That bench stops at its first MISMATCH, before the
   summary the judge looked for.
@@ -277,11 +278,16 @@
     none. A shorter fraction is still padded with zeros, `"0b1.1"` being 1.5 in
     an unsigned `(16, 12)` format, and a literal without a point is still the
     raw bits, at any binary point.
-  - Whitespace or a sign after the prefix of a binary literal raises
-    `ValueError`: `"0b1.0 1"`, `"0b1010 1010"`, `"0b-1"` and `"0b+1"` do. 0.1.0
-    skipped a space or a plus sign, and took a minus sign anywhere for a
-    negation. Whitespace around the whole string is still removed, and `"-b01"`,
-    with the sign before the prefix, is still read.
+  - After its prefix, a binary or hexadecimal literal holds only digits of its
+    base, underscores and, when binary, one point. Anything else raises
+    `ValueError`: whitespace or a sign, as in `"0b1010 1010"`, `"0b-1"`, `"0x f"`
+    and `"0x+f"`, and a second prefix, as in `"0b10b1"`, `"0x0x1"` and `"0x0h1"`.
+    0.1.0 skipped a second prefix, a space or a plus sign among binary digits, and
+    whitespace or a plus sign right after a hexadecimal prefix, and took a minus
+    sign anywhere in a binary literal for a negation. `"0x0b1"` is still 177 in an
+    unsigned 8-bit format, because `b` is a hexadecimal digit. Whitespace around
+    the whole string is still removed, and `"-b01"`, with the sign before the
+    prefix, is still read.
   - Infinity and NaN raise `OverflowError` instead of storing 0, as a float,
     a `Decimal`, a NumPy scalar or a string: `"inf"`, `"infinity"` and
     `"nan"`, in any case and with either sign. 0.1.0 stored 0 for some
@@ -328,9 +334,9 @@
   - a `Number` is rounded exactly, also one next to a tie, and every finite
     one is a value at every binary point;
   - literals follow the model's grammar: underscores in a binary literal are
-    not bits, a signed one-bit value can be read, and signs, spaces, repeated
-    prefix letters and surrounding whitespace are treated as the model treats
-    them. So is the first digit of a signed literal exactly as long as the width:
+    not bits, a signed one-bit value can be read, and surrounding whitespace is
+    treated as the model treats it. So is the first digit of a signed literal
+    exactly as long as the width:
     `fi("0b21", (2, 0, signed))` throws a `parse_error`, where 0.1.0 gave 1;
   - `toFloat()` is the exact value rounded to the nearest double in every format,
     and an infinity only when that rounding exceeds `Number.MAX_VALUE`;
@@ -343,9 +349,10 @@
     `mult_add`'s `subtract` are Booleans, or `undefined` for the default: anything
     else throws a `config_error`, where 0.1.0 took any truthy value for `true`,
     the string `"false"` included;
-  - a binary literal with too many digits after its point, with two points, with
-    a point and no digit, or with whitespace or a sign after its prefix throws a `parse_error`, where the model raises
-    `ValueError`.
+  - a binary literal with too many digits after its point, with two points, or
+    with a point and no digit, and a binary or hexadecimal one with whitespace, a
+    sign or a second prefix after its prefix, throw a `parse_error`, where the
+    model raises `ValueError`.
 - `js/golden_vectors.json` is generated from the exact model, and its schema is
   `lm_math_fi.golden.v2`: the field `reference`, which names the model, replaces
   `fxpmath_version`. Its content, and so any hash pinned on it, changes.

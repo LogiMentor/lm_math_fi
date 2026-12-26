@@ -257,9 +257,35 @@ class ExactModelTest(unittest.TestCase):
         self.assertEqual(self.raw_values([(literal, binpnt) for literal in inside for binpnt in range(4)]), [])
         with self.assertRaises(ValueError):
             fi("0b1010 1010", FiFormat(8, 0, False))
+        # Nor is a second prefix read, which 0.1.0 skipped too.
+        self.assertEqual(self.read_in_some_format(("0b10b1", "0b0b1", "b0b1", "0bb1", "0b1.0b1", "0b10B1")), [])
         # A sign before the prefix stays a sign.
         self.assertEqual(fi("-b01", FiFormat(8, 0, True)).raw_signed, -1)
         self.assertEqual(fi("+b01", FiFormat(8, 0, True)).raw_signed, 1)
+
+    def read_in_some_format(self, literals) -> list[str]:
+        """The literals that any narrow format reads, whatever their value."""
+        read = []
+        for literal in literals:
+            for fmt in (FiFormat(width, binpnt, signed) for width in range(1, 10)
+                        for binpnt in (0, 3) for signed in (True, False)):
+                try:
+                    fi(literal, fmt)
+                except ValueError:
+                    continue
+                read.append(literal)
+                break
+        return read
+
+    def test_only_digits_follow_the_hexadecimal_prefix(self) -> None:
+        # int() reads whitespace, a sign and a second prefix, and so did 0.1.0.
+        inside = ("0x f", "0x+f", "0x-f", "0x0x1", "0x\tf", "0xf f", "0xf+", "0x0h1", "0h0x1", "0h0h1",
+                  "0x0X1", "0x\x1cf", "0x.f", "0x")
+        self.assertEqual(self.read_in_some_format(inside), [])
+        # 'b' is a hexadecimal digit, and whitespace around the literal is removed.
+        self.assertEqual(fi("0x0b1", FiFormat(8, 0, False)).raw_signed, 177)
+        self.assertEqual(fi("0x0b1", FiFormat(8, 0, True)).raw_signed, -79)
+        self.assertEqual(fi(" 0hF_f ", FiFormat(8, 0, True)).raw_signed, -1)
 
     def test_a_binary_literal_is_checked_before_it_is_padded(self) -> None:
         # No string holds 2**64 zeros: padding first raised OverflowError.
@@ -347,7 +373,7 @@ class ExactModelTest(unittest.TestCase):
                              ("0b2", FiFormat(8, 2, False)), ("0b12", FiFormat(8, 0)),
                              ("0b1.2", FiFormat(8, 2)), ("0b1b", FiFormat(8, 0)),
                              ("0b21", FiFormat(2, 0)),
-                             ("0b10b1", FiFormat(8, 2)), ("0xG", FiFormat(8, 0))):
+                             ("0xG", FiFormat(8, 0))):
             with self.subTest(literal=literal, fmt=fmt), self.assertRaises(ValueError):
                 fi(literal, fmt)
 
