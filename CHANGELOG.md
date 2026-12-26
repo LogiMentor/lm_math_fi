@@ -269,6 +269,13 @@
   every job that sets up Node.js, and uses `actions/checkout` and
   `actions/setup-node` v7, which themselves run on Node.js 24.
 
+- `.gitattributes` fixes the line endings of every text file to LF, in the
+  repository and in every working tree. A clone with `core.autocrlf=true`
+  converted the generated files, and the `--check` of both generators failed on
+  an untouched tree. Five files that were stored with CRLF are now LF:
+  `CHANGELOG.md`, `CONTRIBUTING.md`, `TESTPLAN.md`, `docs/VERIFICATION.md` and
+  `sim/generic_domain/tb_quantize_vectors.vhd`. Their text does not change.
+
 ### Deprecated
 
 - `C_LM_ROUND_NEAREST` and `C_LM_ROUND_INF` are deprecated in favour of
