@@ -152,6 +152,21 @@ architecture a_tb of tb_degenerate_formats is
   signal s_a_w1_s_a    : std_logic_vector(0 downto 0) := (others => '0');
   signal s_a_w1_s_b    : std_logic_vector(0 downto 0) := (others => '0');
   signal s_a_w1_s_dout : std_logic_vector(0 downto 0);
+  signal s_a_sub_above_u_a    : std_logic_vector(3 downto 0) := (others => '0');
+  signal s_a_sub_above_u_b    : std_logic_vector(3 downto 0) := (others => '0');
+  signal s_a_sub_above_u_dout : std_logic_vector(3 downto 0);
+  signal s_a_sub_zero_u_a    : std_logic_vector(3 downto 0) := (others => '0');
+  signal s_a_sub_zero_u_b    : std_logic_vector(3 downto 0) := (others => '0');
+  signal s_a_sub_zero_u_dout : std_logic_vector(5 downto 0);
+  signal s_a_sub_wrap_u_a    : std_logic_vector(3 downto 0) := (others => '0');
+  signal s_a_sub_wrap_u_b    : std_logic_vector(3 downto 0) := (others => '0');
+  signal s_a_sub_wrap_u_dout : std_logic_vector(3 downto 0);
+  signal s_a_sub_wide_u_a    : std_logic_vector(3 downto 0) := (others => '0');
+  signal s_a_sub_wide_u_b    : std_logic_vector(3 downto 0) := (others => '0');
+  signal s_a_sub_wide_u_dout : std_logic_vector(7 downto 0);
+  signal s_a_sub_round_u_a    : std_logic_vector(3 downto 0) := (others => '0');
+  signal s_a_sub_round_u_b    : std_logic_vector(3 downto 0) := (others => '0');
+  signal s_a_sub_round_u_dout : std_logic_vector(3 downto 0);
   signal s_ma_bpeq_u_a    : std_logic_vector(3 downto 0) := (others => '0');
   signal s_ma_bpeq_u_b    : std_logic_vector(3 downto 0) := (others => '0');
   signal s_ma_bpeq_u_c    : std_logic_vector(7 downto 0) := (others => '0');
@@ -196,6 +211,34 @@ architecture a_tb of tb_degenerate_formats is
   signal s_ma_w1_s_b    : std_logic_vector(0 downto 0) := (others => '0');
   signal s_ma_w1_s_c    : std_logic_vector(0 downto 0) := (others => '0');
   signal s_ma_w1_s_dout : std_logic_vector(0 downto 0);
+  signal s_ma_sub_above_u_a    : std_logic_vector(3 downto 0) := (others => '0');
+  signal s_ma_sub_above_u_b    : std_logic_vector(3 downto 0) := (others => '0');
+  signal s_ma_sub_above_u_c    : std_logic_vector(7 downto 0) := (others => '0');
+  signal s_ma_sub_above_u_dout : std_logic_vector(7 downto 0);
+  signal s_ma_sub_zero_u_a    : std_logic_vector(3 downto 0) := (others => '0');
+  signal s_ma_sub_zero_u_b    : std_logic_vector(3 downto 0) := (others => '0');
+  signal s_ma_sub_zero_u_c    : std_logic_vector(7 downto 0) := (others => '0');
+  signal s_ma_sub_zero_u_dout : std_logic_vector(7 downto 0);
+  signal s_ma_sub_sat_u_a    : std_logic_vector(3 downto 0) := (others => '0');
+  signal s_ma_sub_sat_u_b    : std_logic_vector(3 downto 0) := (others => '0');
+  signal s_ma_sub_sat_u_c    : std_logic_vector(7 downto 0) := (others => '0');
+  signal s_ma_sub_sat_u_dout : std_logic_vector(7 downto 0);
+  signal s_ma_sub_sat_wide_u_a    : std_logic_vector(3 downto 0) := (others => '0');
+  signal s_ma_sub_sat_wide_u_b    : std_logic_vector(3 downto 0) := (others => '0');
+  signal s_ma_sub_sat_wide_u_c    : std_logic_vector(3 downto 0) := (others => '0');
+  signal s_ma_sub_sat_wide_u_dout : std_logic_vector(15 downto 0);
+  signal s_ma_sub_wrap_u_a    : std_logic_vector(3 downto 0) := (others => '0');
+  signal s_ma_sub_wrap_u_b    : std_logic_vector(3 downto 0) := (others => '0');
+  signal s_ma_sub_wrap_u_c    : std_logic_vector(7 downto 0) := (others => '0');
+  signal s_ma_sub_wrap_u_dout : std_logic_vector(7 downto 0);
+  signal s_ma_sub_wide_u_a    : std_logic_vector(3 downto 0) := (others => '0');
+  signal s_ma_sub_wide_u_b    : std_logic_vector(3 downto 0) := (others => '0');
+  signal s_ma_sub_wide_u_c    : std_logic_vector(7 downto 0) := (others => '0');
+  signal s_ma_sub_wide_u_dout : std_logic_vector(19 downto 0);
+  signal s_ma_sub_round_u_a    : std_logic_vector(3 downto 0) := (others => '0');
+  signal s_ma_sub_round_u_b    : std_logic_vector(3 downto 0) := (others => '0');
+  signal s_ma_sub_round_u_c    : std_logic_vector(7 downto 0) := (others => '0');
+  signal s_ma_sub_round_u_dout : std_logic_vector(7 downto 0);
 
   -- Settle long enough for the modules with a registered stage (mult and
   -- mult_add are one clock; format and add_sub are combinational here).
@@ -578,6 +621,61 @@ begin
     port map(clk_i => clk_tb, ce_i => '1', sel_add_i => '1',
              din1_i => s_a_w1_s_a, din2_i => s_a_w1_s_b, dout_o => s_a_w1_s_dout);
 
+  inst_a_sub_above_u : entity lm_math_fi_lib.lm_math_fi_add_sub
+    generic map(g_direction => C_LM_SUB,
+                g_representation => C_LM_UNSIGNED,
+                g_pipeline_input => 0, g_pipeline_output => 0,
+                g_din1_w => 4, g_din1_binpnt => 0,
+                g_din2_w => 4, g_din2_binpnt => 0,
+                g_dout_w => 4, g_dout_binpnt => 0,
+                g_round_mode => C_LM_TRUNC_BITS)
+    port map(clk_i => clk_tb, ce_i => '1', sel_add_i => '1',
+             din1_i => s_a_sub_above_u_a, din2_i => s_a_sub_above_u_b, dout_o => s_a_sub_above_u_dout);
+
+  inst_a_sub_zero_u : entity lm_math_fi_lib.lm_math_fi_add_sub
+    generic map(g_direction => C_LM_SUB,
+                g_representation => C_LM_UNSIGNED,
+                g_pipeline_input => 0, g_pipeline_output => 0,
+                g_din1_w => 4, g_din1_binpnt => 1,
+                g_din2_w => 4, g_din2_binpnt => 2,
+                g_dout_w => 6, g_dout_binpnt => 2,
+                g_round_mode => C_LM_TRUNC_BITS)
+    port map(clk_i => clk_tb, ce_i => '1', sel_add_i => '1',
+             din1_i => s_a_sub_zero_u_a, din2_i => s_a_sub_zero_u_b, dout_o => s_a_sub_zero_u_dout);
+
+  inst_a_sub_wrap_u : entity lm_math_fi_lib.lm_math_fi_add_sub
+    generic map(g_direction => C_LM_SUB,
+                g_representation => C_LM_UNSIGNED,
+                g_pipeline_input => 0, g_pipeline_output => 0,
+                g_din1_w => 4, g_din1_binpnt => 0,
+                g_din2_w => 4, g_din2_binpnt => 0,
+                g_dout_w => 4, g_dout_binpnt => 0,
+                g_round_mode => C_LM_TRUNC_BITS)
+    port map(clk_i => clk_tb, ce_i => '1', sel_add_i => '1',
+             din1_i => s_a_sub_wrap_u_a, din2_i => s_a_sub_wrap_u_b, dout_o => s_a_sub_wrap_u_dout);
+
+  inst_a_sub_wide_u : entity lm_math_fi_lib.lm_math_fi_add_sub
+    generic map(g_direction => C_LM_SUB,
+                g_representation => C_LM_UNSIGNED,
+                g_pipeline_input => 0, g_pipeline_output => 0,
+                g_din1_w => 4, g_din1_binpnt => 0,
+                g_din2_w => 4, g_din2_binpnt => 0,
+                g_dout_w => 8, g_dout_binpnt => 0,
+                g_round_mode => C_LM_TRUNC_BITS)
+    port map(clk_i => clk_tb, ce_i => '1', sel_add_i => '1',
+             din1_i => s_a_sub_wide_u_a, din2_i => s_a_sub_wide_u_b, dout_o => s_a_sub_wide_u_dout);
+
+  inst_a_sub_round_u : entity lm_math_fi_lib.lm_math_fi_add_sub
+    generic map(g_direction => C_LM_SUB,
+                g_representation => C_LM_UNSIGNED,
+                g_pipeline_input => 0, g_pipeline_output => 0,
+                g_din1_w => 4, g_din1_binpnt => 2,
+                g_din2_w => 4, g_din2_binpnt => 2,
+                g_dout_w => 4, g_dout_binpnt => 0,
+                g_round_mode => C_LM_TRUNC_ZERO)
+    port map(clk_i => clk_tb, ce_i => '1', sel_add_i => '1',
+             din1_i => s_a_sub_round_u_a, din2_i => s_a_sub_round_u_b, dout_o => s_a_sub_round_u_dout);
+
   inst_ma_bpeq_u : entity lm_math_fi_lib.lm_math_fi_mult_add
     generic map(g_din_a_w => 4, g_din_a_binpnt => 4,
                 g_din_b_w => 4, g_din_b_binpnt => 4,
@@ -709,6 +807,90 @@ begin
                 g_overflow => C_LM_SATURATE, g_pipe_stages => 0)
     port map(clk_i => clk_tb, ce_i => '1', din1_i => s_ma_w1_s_a, din2_i => s_ma_w1_s_b,
              din3_i => s_ma_w1_s_c, dout_o => s_ma_w1_s_dout);
+
+  inst_ma_sub_above_u : entity lm_math_fi_lib.lm_math_fi_mult_add
+    generic map(g_din_a_w => 4, g_din_a_binpnt => 0,
+                g_din_b_w => 4, g_din_b_binpnt => 0,
+                g_din_c_w => 8, g_din_c_binpnt => 0,
+                g_dout_w => 8, g_dout_binpnt => 0,
+                g_add_sub => C_LM_SUB,
+                g_round_mode => C_LM_ROUND_EVEN,
+                g_representation => C_LM_UNSIGNED,
+                g_overflow => C_LM_SATURATE, g_pipe_stages => 0)
+    port map(clk_i => clk_tb, ce_i => '1', din1_i => s_ma_sub_above_u_a, din2_i => s_ma_sub_above_u_b,
+             din3_i => s_ma_sub_above_u_c, dout_o => s_ma_sub_above_u_dout);
+
+  inst_ma_sub_zero_u : entity lm_math_fi_lib.lm_math_fi_mult_add
+    generic map(g_din_a_w => 4, g_din_a_binpnt => 0,
+                g_din_b_w => 4, g_din_b_binpnt => 0,
+                g_din_c_w => 8, g_din_c_binpnt => 1,
+                g_dout_w => 8, g_dout_binpnt => 1,
+                g_add_sub => C_LM_SUB,
+                g_round_mode => C_LM_ROUND_EVEN,
+                g_representation => C_LM_UNSIGNED,
+                g_overflow => C_LM_SATURATE, g_pipe_stages => 0)
+    port map(clk_i => clk_tb, ce_i => '1', din1_i => s_ma_sub_zero_u_a, din2_i => s_ma_sub_zero_u_b,
+             din3_i => s_ma_sub_zero_u_c, dout_o => s_ma_sub_zero_u_dout);
+
+  inst_ma_sub_sat_u : entity lm_math_fi_lib.lm_math_fi_mult_add
+    generic map(g_din_a_w => 4, g_din_a_binpnt => 0,
+                g_din_b_w => 4, g_din_b_binpnt => 0,
+                g_din_c_w => 8, g_din_c_binpnt => 0,
+                g_dout_w => 8, g_dout_binpnt => 0,
+                g_add_sub => C_LM_SUB,
+                g_round_mode => C_LM_ROUND_EVEN,
+                g_representation => C_LM_UNSIGNED,
+                g_overflow => C_LM_SATURATE, g_pipe_stages => 0)
+    port map(clk_i => clk_tb, ce_i => '1', din1_i => s_ma_sub_sat_u_a, din2_i => s_ma_sub_sat_u_b,
+             din3_i => s_ma_sub_sat_u_c, dout_o => s_ma_sub_sat_u_dout);
+
+  inst_ma_sub_sat_wide_u : entity lm_math_fi_lib.lm_math_fi_mult_add
+    generic map(g_din_a_w => 4, g_din_a_binpnt => 0,
+                g_din_b_w => 4, g_din_b_binpnt => 0,
+                g_din_c_w => 4, g_din_c_binpnt => 0,
+                g_dout_w => 16, g_dout_binpnt => 0,
+                g_add_sub => C_LM_SUB,
+                g_round_mode => C_LM_ROUND_EVEN,
+                g_representation => C_LM_UNSIGNED,
+                g_overflow => C_LM_SATURATE, g_pipe_stages => 0)
+    port map(clk_i => clk_tb, ce_i => '1', din1_i => s_ma_sub_sat_wide_u_a, din2_i => s_ma_sub_sat_wide_u_b,
+             din3_i => s_ma_sub_sat_wide_u_c, dout_o => s_ma_sub_sat_wide_u_dout);
+
+  inst_ma_sub_wrap_u : entity lm_math_fi_lib.lm_math_fi_mult_add
+    generic map(g_din_a_w => 4, g_din_a_binpnt => 0,
+                g_din_b_w => 4, g_din_b_binpnt => 0,
+                g_din_c_w => 8, g_din_c_binpnt => 0,
+                g_dout_w => 8, g_dout_binpnt => 0,
+                g_add_sub => C_LM_SUB,
+                g_round_mode => C_LM_ROUND_EVEN,
+                g_representation => C_LM_UNSIGNED,
+                g_overflow => C_LM_WRAP, g_pipe_stages => 0)
+    port map(clk_i => clk_tb, ce_i => '1', din1_i => s_ma_sub_wrap_u_a, din2_i => s_ma_sub_wrap_u_b,
+             din3_i => s_ma_sub_wrap_u_c, dout_o => s_ma_sub_wrap_u_dout);
+
+  inst_ma_sub_wide_u : entity lm_math_fi_lib.lm_math_fi_mult_add
+    generic map(g_din_a_w => 4, g_din_a_binpnt => 0,
+                g_din_b_w => 4, g_din_b_binpnt => 0,
+                g_din_c_w => 8, g_din_c_binpnt => 0,
+                g_dout_w => 20, g_dout_binpnt => 0,
+                g_add_sub => C_LM_SUB,
+                g_round_mode => C_LM_ROUND_EVEN,
+                g_representation => C_LM_UNSIGNED,
+                g_overflow => C_LM_WRAP, g_pipe_stages => 0)
+    port map(clk_i => clk_tb, ce_i => '1', din1_i => s_ma_sub_wide_u_a, din2_i => s_ma_sub_wide_u_b,
+             din3_i => s_ma_sub_wide_u_c, dout_o => s_ma_sub_wide_u_dout);
+
+  inst_ma_sub_round_u : entity lm_math_fi_lib.lm_math_fi_mult_add
+    generic map(g_din_a_w => 4, g_din_a_binpnt => 1,
+                g_din_b_w => 4, g_din_b_binpnt => 1,
+                g_din_c_w => 8, g_din_c_binpnt => 3,
+                g_dout_w => 8, g_dout_binpnt => 1,
+                g_add_sub => C_LM_SUB,
+                g_round_mode => C_LM_ROUND_AWAY,
+                g_representation => C_LM_UNSIGNED,
+                g_overflow => C_LM_WRAP, g_pipe_stages => 0)
+    port map(clk_i => clk_tb, ce_i => '1', din1_i => s_ma_sub_round_u_a, din2_i => s_ma_sub_round_u_b,
+             din3_i => s_ma_sub_round_u_c, dout_o => s_ma_sub_round_u_dout);
 
   proc_main : process
   begin
@@ -1456,6 +1638,67 @@ begin
     p_settle(clk_tb);
     p_check_slv(s_a_w1_s_dout, "0", "width 1 signed S(1,1)+(1,1) -> (1,1) in=1/1");
 
+    -- unsigned subtract above zero: U(4,0)-(4,0) -> (4,0)
+    s_a_sub_above_u_a <= "1111"; s_a_sub_above_u_b <= "0001";
+    p_settle(clk_tb);
+    p_check_slv(s_a_sub_above_u_dout, "1110", "unsigned subtract above zero U(4,0)-(4,0) -> (4,0) in=15/1");
+    s_a_sub_above_u_a <= "1000"; s_a_sub_above_u_b <= "0011";
+    p_settle(clk_tb);
+    p_check_slv(s_a_sub_above_u_dout, "0101", "unsigned subtract above zero U(4,0)-(4,0) -> (4,0) in=8/3");
+    s_a_sub_above_u_a <= "1001"; s_a_sub_above_u_b <= "1000";
+    p_settle(clk_tb);
+    p_check_slv(s_a_sub_above_u_dout, "0001", "unsigned subtract above zero U(4,0)-(4,0) -> (4,0) in=9/8");
+    s_a_sub_above_u_a <= "1111"; s_a_sub_above_u_b <= "0000";
+    p_settle(clk_tb);
+    p_check_slv(s_a_sub_above_u_dout, "1111", "unsigned subtract above zero U(4,0)-(4,0) -> (4,0) in=15/0");
+
+    -- unsigned subtract to zero: U(4,1)-(4,2) -> (6,2)
+    s_a_sub_zero_u_a <= "0000"; s_a_sub_zero_u_b <= "0000";
+    p_settle(clk_tb);
+    p_check_slv(s_a_sub_zero_u_dout, "000000", "unsigned subtract to zero U(4,1)-(4,2) -> (6,2) in=0/0");
+    s_a_sub_zero_u_a <= "0001"; s_a_sub_zero_u_b <= "0010";
+    p_settle(clk_tb);
+    p_check_slv(s_a_sub_zero_u_dout, "000000", "unsigned subtract to zero U(4,1)-(4,2) -> (6,2) in=1/2");
+    s_a_sub_zero_u_a <= "0111"; s_a_sub_zero_u_b <= "1110";
+    p_settle(clk_tb);
+    p_check_slv(s_a_sub_zero_u_dout, "000000", "unsigned subtract to zero U(4,1)-(4,2) -> (6,2) in=7/14");
+
+    -- unsigned subtract below zero, wrap: U(4,0)-(4,0) -> (4,0)
+    s_a_sub_wrap_u_a <= "0000"; s_a_sub_wrap_u_b <= "0001";
+    p_settle(clk_tb);
+    p_check_slv(s_a_sub_wrap_u_dout, "1111", "unsigned subtract below zero, wrap U(4,0)-(4,0) -> (4,0) in=0/1");
+    s_a_sub_wrap_u_a <= "0011"; s_a_sub_wrap_u_b <= "0101";
+    p_settle(clk_tb);
+    p_check_slv(s_a_sub_wrap_u_dout, "1110", "unsigned subtract below zero, wrap U(4,0)-(4,0) -> (4,0) in=3/5");
+    s_a_sub_wrap_u_a <= "0000"; s_a_sub_wrap_u_b <= "1111";
+    p_settle(clk_tb);
+    p_check_slv(s_a_sub_wrap_u_dout, "0001", "unsigned subtract below zero, wrap U(4,0)-(4,0) -> (4,0) in=0/15");
+
+    -- unsigned subtract below zero, wrap into a wider output: U(4,0)-(4,0) -> (8,0)
+    s_a_sub_wide_u_a <= "0000"; s_a_sub_wide_u_b <= "0001";
+    p_settle(clk_tb);
+    p_check_slv(s_a_sub_wide_u_dout, "00011111", "unsigned subtract below zero, wrap into a wider output U(4,0)-(4,0) -> (8,0) in=0/1");
+    s_a_sub_wide_u_a <= "0011"; s_a_sub_wide_u_b <= "0101";
+    p_settle(clk_tb);
+    p_check_slv(s_a_sub_wide_u_dout, "00011110", "unsigned subtract below zero, wrap into a wider output U(4,0)-(4,0) -> (8,0) in=3/5");
+    s_a_sub_wide_u_a <= "0000"; s_a_sub_wide_u_b <= "1111";
+    p_settle(clk_tb);
+    p_check_slv(s_a_sub_wide_u_dout, "00010001", "unsigned subtract below zero, wrap into a wider output U(4,0)-(4,0) -> (8,0) in=0/15");
+
+    -- unsigned subtract below zero, rounded toward zero: U(4,2)-(4,2) -> (4,0)
+    s_a_sub_round_u_a <= "0000"; s_a_sub_round_u_b <= "0001";
+    p_settle(clk_tb);
+    p_check_slv(s_a_sub_round_u_dout, "0111", "unsigned subtract below zero, rounded toward zero U(4,2)-(4,2) -> (4,0) in=0/1");
+    s_a_sub_round_u_a <= "0000"; s_a_sub_round_u_b <= "0100";
+    p_settle(clk_tb);
+    p_check_slv(s_a_sub_round_u_dout, "0111", "unsigned subtract below zero, rounded toward zero U(4,2)-(4,2) -> (4,0) in=0/4");
+    s_a_sub_round_u_a <= "0011"; s_a_sub_round_u_b <= "1001";
+    p_settle(clk_tb);
+    p_check_slv(s_a_sub_round_u_dout, "0110", "unsigned subtract below zero, rounded toward zero U(4,2)-(4,2) -> (4,0) in=3/9");
+    s_a_sub_round_u_a <= "0000"; s_a_sub_round_u_b <= "1111";
+    p_settle(clk_tb);
+    p_check_slv(s_a_sub_round_u_dout, "0100", "unsigned subtract below zero, rounded toward zero U(4,2)-(4,2) -> (4,0) in=0/15");
+
     -- binary point equal to the width everywhere: U(4,4)x(4,4)+(8,8) -> (8,8)
     s_ma_bpeq_u_a <= "0000"; s_ma_bpeq_u_b <= "0000"; s_ma_bpeq_u_c <= "00000000";
     p_settle(clk_tb);
@@ -1916,7 +2159,93 @@ begin
     p_settle(clk_tb);
     p_check_slv(s_ma_w1_s_dout, "0", "width 1 signed everywhere S(1,1)x(1,1)+(1,1) -> (1,1) in=1/1/1");
 
-    report "TEST PASSED: tb_degenerate_formats (370 checks)" severity note;
+    -- unsigned subtract above zero: U(4,0)x(4,0)-(8,0) -> (8,0)
+    s_ma_sub_above_u_a <= "1111"; s_ma_sub_above_u_b <= "1111"; s_ma_sub_above_u_c <= "00000001";
+    p_settle(clk_tb);
+    p_check_slv(s_ma_sub_above_u_dout, "11100000", "unsigned subtract above zero U(4,0)x(4,0)-(8,0) -> (8,0) in=15/15/1");
+    s_ma_sub_above_u_a <= "0011"; s_ma_sub_above_u_b <= "0101"; s_ma_sub_above_u_c <= "00000010";
+    p_settle(clk_tb);
+    p_check_slv(s_ma_sub_above_u_dout, "00001101", "unsigned subtract above zero U(4,0)x(4,0)-(8,0) -> (8,0) in=3/5/2");
+    s_ma_sub_above_u_a <= "0001"; s_ma_sub_above_u_b <= "0001"; s_ma_sub_above_u_c <= "00000000";
+    p_settle(clk_tb);
+    p_check_slv(s_ma_sub_above_u_dout, "00000001", "unsigned subtract above zero U(4,0)x(4,0)-(8,0) -> (8,0) in=1/1/0");
+    s_ma_sub_above_u_a <= "1111"; s_ma_sub_above_u_b <= "1111"; s_ma_sub_above_u_c <= "11100000";
+    p_settle(clk_tb);
+    p_check_slv(s_ma_sub_above_u_dout, "00000001", "unsigned subtract above zero U(4,0)x(4,0)-(8,0) -> (8,0) in=15/15/224");
+
+    -- unsigned subtract to zero: U(4,0)x(4,0)-(8,1) -> (8,1)
+    s_ma_sub_zero_u_a <= "0000"; s_ma_sub_zero_u_b <= "0000"; s_ma_sub_zero_u_c <= "00000000";
+    p_settle(clk_tb);
+    p_check_slv(s_ma_sub_zero_u_dout, "00000000", "unsigned subtract to zero U(4,0)x(4,0)-(8,1) -> (8,1) in=0/0/0");
+    s_ma_sub_zero_u_a <= "0011"; s_ma_sub_zero_u_b <= "0101"; s_ma_sub_zero_u_c <= "00011110";
+    p_settle(clk_tb);
+    p_check_slv(s_ma_sub_zero_u_dout, "00000000", "unsigned subtract to zero U(4,0)x(4,0)-(8,1) -> (8,1) in=3/5/30");
+    s_ma_sub_zero_u_a <= "1111"; s_ma_sub_zero_u_b <= "1000"; s_ma_sub_zero_u_c <= "11110000";
+    p_settle(clk_tb);
+    p_check_slv(s_ma_sub_zero_u_dout, "00000000", "unsigned subtract to zero U(4,0)x(4,0)-(8,1) -> (8,1) in=15/8/240");
+
+    -- unsigned subtract below zero, saturate: U(4,0)x(4,0)-(8,0) -> (8,0)
+    s_ma_sub_sat_u_a <= "0000"; s_ma_sub_sat_u_b <= "0000"; s_ma_sub_sat_u_c <= "00000001";
+    p_settle(clk_tb);
+    p_check_slv(s_ma_sub_sat_u_dout, "11111111", "unsigned subtract below zero, saturate U(4,0)x(4,0)-(8,0) -> (8,0) in=0/0/1");
+    s_ma_sub_sat_u_a <= "0001"; s_ma_sub_sat_u_b <= "0001"; s_ma_sub_sat_u_c <= "00000011";
+    p_settle(clk_tb);
+    p_check_slv(s_ma_sub_sat_u_dout, "11111111", "unsigned subtract below zero, saturate U(4,0)x(4,0)-(8,0) -> (8,0) in=1/1/3");
+    s_ma_sub_sat_u_a <= "0011"; s_ma_sub_sat_u_b <= "0101"; s_ma_sub_sat_u_c <= "00010000";
+    p_settle(clk_tb);
+    p_check_slv(s_ma_sub_sat_u_dout, "11111111", "unsigned subtract below zero, saturate U(4,0)x(4,0)-(8,0) -> (8,0) in=3/5/16");
+    s_ma_sub_sat_u_a <= "0000"; s_ma_sub_sat_u_b <= "1111"; s_ma_sub_sat_u_c <= "11111111";
+    p_settle(clk_tb);
+    p_check_slv(s_ma_sub_sat_u_dout, "11111111", "unsigned subtract below zero, saturate U(4,0)x(4,0)-(8,0) -> (8,0) in=0/15/255");
+
+    -- unsigned subtract below zero, saturate into a wider output: U(4,0)x(4,0)-(4,0) -> (16,0)
+    s_ma_sub_sat_wide_u_a <= "0000"; s_ma_sub_sat_wide_u_b <= "0000"; s_ma_sub_sat_wide_u_c <= "0001";
+    p_settle(clk_tb);
+    p_check_slv(s_ma_sub_sat_wide_u_dout, "0000000111111111", "unsigned subtract below zero, saturate into a wider output U(4,0)x(4,0)-(4,0) -> (16,0) in=0/0/1");
+    s_ma_sub_sat_wide_u_a <= "0001"; s_ma_sub_sat_wide_u_b <= "0001"; s_ma_sub_sat_wide_u_c <= "0011";
+    p_settle(clk_tb);
+    p_check_slv(s_ma_sub_sat_wide_u_dout, "0000000111111110", "unsigned subtract below zero, saturate into a wider output U(4,0)x(4,0)-(4,0) -> (16,0) in=1/1/3");
+    s_ma_sub_sat_wide_u_a <= "0000"; s_ma_sub_sat_wide_u_b <= "1111"; s_ma_sub_sat_wide_u_c <= "1111";
+    p_settle(clk_tb);
+    p_check_slv(s_ma_sub_sat_wide_u_dout, "0000000111110001", "unsigned subtract below zero, saturate into a wider output U(4,0)x(4,0)-(4,0) -> (16,0) in=0/15/15");
+
+    -- unsigned subtract below zero, wrap: U(4,0)x(4,0)-(8,0) -> (8,0)
+    s_ma_sub_wrap_u_a <= "0000"; s_ma_sub_wrap_u_b <= "0000"; s_ma_sub_wrap_u_c <= "00000001";
+    p_settle(clk_tb);
+    p_check_slv(s_ma_sub_wrap_u_dout, "11111111", "unsigned subtract below zero, wrap U(4,0)x(4,0)-(8,0) -> (8,0) in=0/0/1");
+    s_ma_sub_wrap_u_a <= "0001"; s_ma_sub_wrap_u_b <= "0001"; s_ma_sub_wrap_u_c <= "00000011";
+    p_settle(clk_tb);
+    p_check_slv(s_ma_sub_wrap_u_dout, "11111110", "unsigned subtract below zero, wrap U(4,0)x(4,0)-(8,0) -> (8,0) in=1/1/3");
+    s_ma_sub_wrap_u_a <= "0000"; s_ma_sub_wrap_u_b <= "1111"; s_ma_sub_wrap_u_c <= "11111111";
+    p_settle(clk_tb);
+    p_check_slv(s_ma_sub_wrap_u_dout, "00000001", "unsigned subtract below zero, wrap U(4,0)x(4,0)-(8,0) -> (8,0) in=0/15/255");
+
+    -- unsigned subtract below zero, wrap into a wider output: U(4,0)x(4,0)-(8,0) -> (20,0)
+    s_ma_sub_wide_u_a <= "0000"; s_ma_sub_wide_u_b <= "0000"; s_ma_sub_wide_u_c <= "00000001";
+    p_settle(clk_tb);
+    p_check_slv(s_ma_sub_wide_u_dout, "00000000000111111111", "unsigned subtract below zero, wrap into a wider output U(4,0)x(4,0)-(8,0) -> (20,0) in=0/0/1");
+    s_ma_sub_wide_u_a <= "0001"; s_ma_sub_wide_u_b <= "0001"; s_ma_sub_wide_u_c <= "00000011";
+    p_settle(clk_tb);
+    p_check_slv(s_ma_sub_wide_u_dout, "00000000000111111110", "unsigned subtract below zero, wrap into a wider output U(4,0)x(4,0)-(8,0) -> (20,0) in=1/1/3");
+    s_ma_sub_wide_u_a <= "0000"; s_ma_sub_wide_u_b <= "1111"; s_ma_sub_wide_u_c <= "11111111";
+    p_settle(clk_tb);
+    p_check_slv(s_ma_sub_wide_u_dout, "00000000000100000001", "unsigned subtract below zero, wrap into a wider output U(4,0)x(4,0)-(8,0) -> (20,0) in=0/15/255");
+
+    -- unsigned subtract below zero, rounded away from zero: U(4,1)x(4,1)-(8,3) -> (8,1)
+    s_ma_sub_round_u_a <= "0000"; s_ma_sub_round_u_b <= "0000"; s_ma_sub_round_u_c <= "00000001";
+    p_settle(clk_tb);
+    p_check_slv(s_ma_sub_round_u_dout, "00000000", "unsigned subtract below zero, rounded away from zero U(4,1)x(4,1)-(8,3) -> (8,1) in=0/0/1");
+    s_ma_sub_round_u_a <= "0000"; s_ma_sub_round_u_b <= "0000"; s_ma_sub_round_u_c <= "00000010";
+    p_settle(clk_tb);
+    p_check_slv(s_ma_sub_round_u_dout, "00000000", "unsigned subtract below zero, rounded away from zero U(4,1)x(4,1)-(8,3) -> (8,1) in=0/0/2");
+    s_ma_sub_round_u_a <= "0001"; s_ma_sub_round_u_b <= "0001"; s_ma_sub_round_u_c <= "00000110";
+    p_settle(clk_tb);
+    p_check_slv(s_ma_sub_round_u_dout, "11111111", "unsigned subtract below zero, rounded away from zero U(4,1)x(4,1)-(8,3) -> (8,1) in=1/1/6");
+    s_ma_sub_round_u_a <= "0011"; s_ma_sub_round_u_b <= "0011"; s_ma_sub_round_u_c <= "11111111";
+    p_settle(clk_tb);
+    p_check_slv(s_ma_sub_round_u_dout, "11000101", "unsigned subtract below zero, rounded away from zero U(4,1)x(4,1)-(8,3) -> (8,1) in=3/3/255");
+
+    report "TEST PASSED: tb_degenerate_formats (411 checks)" severity note;
     s_done <= true;
     wait;
   end process proc_main;

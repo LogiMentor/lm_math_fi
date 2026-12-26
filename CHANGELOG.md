@@ -81,6 +81,13 @@
   other than the bench's, each with the files regenerated, and D7 edits one
   expectation by hand. D1 now requires the MISMATCH from both wide benches.
   D5-D7 are cross-judged.
+- Narrow checks of unsigned subtraction in `lm_math_fi_mult_add` and
+  `lm_math_fi_add_sub`, in `sim/generic_domain/tb_degenerate_formats.vhd`:
+  results above, at and below zero, wrapped and saturated, into outputs as wide
+  as the operands and wider, and rounded. No GHDL gate checked a value of
+  `lm_math_fi_mult_add` with `C_LM_UNSIGNED` and `C_LM_SUB` before. Mutation G4,
+  which adds instead of subtracting there, passed both GHDL gates and now fails
+  the generic-domain gate.
 - `model/tests/test_against_generator.py` requires the Python model to give
   the result of both references of `scripts/gen_format_vectors.py`, RefA and
   RefB, on every vector it writes: the narrow geometries in full, the narrow

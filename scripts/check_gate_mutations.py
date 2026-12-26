@@ -881,6 +881,26 @@ def d7_hand_edited_entity_expectation() -> None:
     path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 
 
+# ---------------------------------------------------------------------------
+# Unsigned subtraction. The narrow checks in tb_degenerate_formats name what
+# they subtract, so each judge can require its own check to be the one that
+# failed.
+# ---------------------------------------------------------------------------
+
+# A check of p_check_slv in the shared test package, as GHDL prints its failure.
+CHECK_FAILURE = r"tb_lm_math_fi_test_pkg\.vhd:\d+:\d+:@[^:]+:\(assertion failure\): "
+# A failure of any check in the generic-domain gate other than
+# tb_degenerate_formats, as the runner lists it at the end.
+OTHER_THAN_DEGENERATE = r"^\s*- (?!tb_degenerate_formats: )"
+
+
+def g4_unsigned_sub_adds() -> None:
+    """lm_math_fi_mult_add adds the addend in its unsigned subtract branch."""
+    _edit(SRC_MULT_ADD,
+          "        - unsigned(f_lm_quantize(s_din3,",
+          "        + unsigned(f_lm_quantize(s_din3,")
+
+
 def m15_source_loses_copyright_header() -> None:
     """A source file loses its copyright line."""
     _edit(SRC_FORMAT,
@@ -1225,6 +1245,16 @@ GATE_MUTATIONS = [
                    forbid=(provenance_fails(VECTORS), provenance_fails(WIDE_VECTORS),
                            other_generator_errors(WIDE_ENTITY_VECTORS), ENTITY_LINE_DIAGNOSTIC,
                            r"^\s*- (?!scripts/gen_format_vectors\.py: |tb_wide_entities: )"))),
+    # The first unsigned subtraction the gate checks in lm_math_fi_mult_add has a
+    # positive result, 15 * 15 - 1, so an adder in its place is one check away
+    # from every rule about negative results. The judge requires that check,
+    # with both values, and forbids a failure in any other unit.
+    Mutation("G4", "mult_add adds where it should subtract, unsigned",
+             "generic-domain", g4_unsigned_sub_adds,
+             [("tb_degenerate_formats", "simulation failed")],
+             Judge(require=(CHECK_FAILURE + r"unsigned subtract above zero U\(4,0\)x\(4,0\)-\(8,0\) "
+                            r"-> \(8,0\) in=15/15/1 expected=0xE0 actual=0xE2$",),
+                   forbid=(OTHER_THAN_DEGENERATE,))),
     # Narrowing through float64 is exact up to 2**53, so the narrow agreement
     # tests pass and the wide ones fail. The judge requires the two Q1.31 unit
     # tests to fail with the float64 result, one LSB high, and both wide
@@ -1278,7 +1308,7 @@ GATE_MUTATIONS = [
                         r"rounding=ceil overflow=saturate input 001101: model 0110, RefA 0111, "
                         r"RefB 0111\\n"),
                        ("test_narrow_entity_cases",
-                        r"^AssertionError: .65 of 370 narrow entity vectors disagree, in 18 geometries; "
+                        r"^AssertionError: .69 of 411 narrow entity vectors disagree, in 19 geometries; "
                         r"the first is f_ordinary_u format \(6,2\)->\(4,1\) U->U "
                         r"rounding=round_even overflow=saturate\\n"),
                        ("test_wide_geometries",
