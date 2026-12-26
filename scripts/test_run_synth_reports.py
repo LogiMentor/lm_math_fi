@@ -191,6 +191,7 @@ class SynthReportTest(unittest.TestCase):
     def test_a_tool_named_by_path_or_directory_is_not_replaced(self) -> None:
         self.good_vivado()
         for option, value in (("--vivado", str(self.dir / "none" / "vivado")),
+                              ("--vivado", "./vivado"),
                               ("--vivado", "vivado-2099"),
                               ("--vivado-dir", str(self.dir / "none"))):
             self.assert_result(self.run_script("--tools", "vivado", option, value), 2, vivado="missing")

@@ -224,9 +224,9 @@ def executable_names(tool: str, executable: str) -> list[str]:
 def resolve_tool(tool: str, executable: str, install_dir: str) -> str | None:
     """The executable to run, or None. An executable or directory the user names
     is the only place looked at: another copy on PATH never stands in for it."""
-    exe_path = Path(executable)
-    if executable and (exe_path.is_absolute() or exe_path.parent != Path(".")):
-        candidate = abs_path(exe_path)
+    # Tested on the text, because Path("./vivado") is the same as Path("vivado").
+    if "/" in executable or os.sep in executable:
+        candidate = abs_path(executable)
         return str(candidate) if candidate.is_file() else None
 
     names = executable_names(tool, executable)
