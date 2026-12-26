@@ -170,9 +170,39 @@
   fault. A judge for the Python gate names every test that must fail together
   with the assertion that test must report, so an allowed test failing for
   another reason is rejected.
+- `scripts/test_run_synth_reports.py` tests `scripts/run_synth_reports.py` with
+  mock vendor tools: an exit code of 0 with no report, a missing tool, a tool
+  failure, a negative slack and old reports, among others. CI runs it on every
+  push. It is a gate of its own in `scripts/check_gate_mutations.py`, and
+  mutations S1-S8, which are cross-judged, prove it: a build that passes on its
+  exit code alone (S1), a requested tool whose absence is forgiven (S2), old
+  reports read as new (S3-S5), a negative slack accepted (S6), a tool failure
+  hidden by good reports (S7) and a slack taken for another clock (S8).
 
 ### Changed
 
+- `scripts/run_synth_reports.py` no longer reports a build as `pass` from the
+  tool's exit code alone. Each build is now `scripted`, `missing`, `tool_failed`,
+  `metrics_missing`, `timing_fail` or `pass`, which replace `pass` and `fail(N)`:
+  - `pass` needs timing, LUT, register and DSP figures from the build's own
+    reports, and timing that is met.
+  - A tool named in `--tools` that is not found fails the run, even if another is
+    present. It was skipped without a word. With `--tools auto` it is listed as
+    `missing`.
+  - An executable or directory given for a tool is the only place looked at.
+    Another copy on `PATH` could stand in for it.
+  - With `--keep-build`, only reports written after the start of a build count for
+    it. The slack of an earlier build, made for a slower clock, could be read as
+    this build's and give a false Fmax.
+  - The slack is the worst one reported, no longer the first, and one that is not
+    finite, or that belongs to another clock period, is not used.
+  - The summaries gain the tool version, device, commit, clock period and
+    generics of each build, and the reason for its status. The CSV columns that
+    existed keep their names and order.
+  - The tool's output is saved as `run_<tool>.log`, because Vivado writes a
+    `vivado.log` of its own in the same directory.
+  - An empty `--tools` or `--module` list, and a clock period that is not a
+    positive number, are errors.
 - `lm_math_fi_add_sub` and `lm_math_fi_mult_add` compute an unsigned subtraction
   exactly and only then quantize it, so a negative result is no longer wrapped
   inside the entity first (#7). This changes the results 0.1.0 listed under

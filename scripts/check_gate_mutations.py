@@ -10,7 +10,7 @@ STATED REASON - then puts everything back.
 
 Every mutation names the gate it runs, one of GATES below: the generic-domain
 gate, the GHDL regression, the Python model tests, the JavaScript golden-vector
-replay or the repository hygiene check. Only that gate is run for it, and its
+replay, the repository hygiene check or the synthesis-report tests. Only that gate is run for it, and its
 output is the only output judged. Each gate is first run once on the unmodified
 tree and must pass there, so a mutation is never credited with a failure the
 tree already had. The vector-file mutations V1-V10 name the generic-domain gate
@@ -122,13 +122,16 @@ JS_TEST = "js/test/golden.test.mjs"
 JS_VECTORS = "js/golden_vectors.json"
 SRC_PKG = "src/lm_math_fi_pkg.vhd"
 README = "README.md"
+SYNTH = "scripts/run_synth_reports.py"
+SYNTH_TEST = "scripts/test_run_synth_reports.py"
 
 # Every file a mutation may edit. Their bytes are snapshotted before the first
 # mutation and written back after each one, and _edit() refuses a file that is
 # not listed, so a new mutation cannot leave a tracked file modified behind it.
 TOUCHED = [RUNNER, GEN, TB_DELAY, TB_FORMAT, SRC_DELAY, SRC_FORMAT, SRC_ADD_SUB,
            SRC_MULT, SRC_MULT_ADD, VECTORS, ENTITY_TB, MODEL, JS_PORT, SRC_PKG,
-           README, WIDE_VECTORS, WIDE_ENTITY_VECTORS, MODEL_CROSSCHECK]
+           README, WIDE_VECTORS, WIDE_ENTITY_VECTORS, MODEL_CROSSCHECK,
+           SYNTH]
 
 # The gates a mutation can target, in the order their baselines run. Each is
 # the command CI runs for that gate, with one exception: the JavaScript replay
@@ -140,6 +143,7 @@ GATES = {
     "python-model": "the Python model tests (scripts/run_python_model_tests.py)",
     "js-golden": "the JavaScript golden-vector replay (js/test/golden.test.mjs)",
     "hygiene": "the repository hygiene check (scripts/check_repo_hygiene.py --no-history)",
+    "synth-report": "the synthesis-report tests (scripts/test_run_synth_reports.py)",
 }
 
 
@@ -150,6 +154,7 @@ def gate_command(gate: str, ghdl: str, node: str) -> list[str]:
         "python-model": [sys.executable, "scripts/run_python_model_tests.py"],
         "js-golden": [node, "--test", "--test-reporter=tap", JS_TEST],
         "hygiene": [sys.executable, "scripts/check_repo_hygiene.py", "--no-history"],
+        "synth-report": [sys.executable, SYNTH_TEST],
     }
     return commands[gate]
 
@@ -1169,6 +1174,62 @@ def m15_source_loses_copyright_header() -> None:
           "")
 
 
+def s1_synth_passes_without_figures() -> None:
+    """A build whose tool returned 0 passes, whatever it reported."""
+    _edit(SYNTH,
+          '"timing_fail" if violation else "metrics_missing" if missing else "pass"',
+          '"timing_fail" if violation else "pass"')
+
+
+def s2_synth_forgives_a_missing_tool() -> None:
+    """A tool named in --tools that is not found does not fail the run."""
+    _edit(SYNTH, '({"missing"} if args.tools == "auto" else set())', '{"missing"}')
+
+
+SYNTH_FRESH = "        if stamp[0] > start_ns and before.get(path) != stamp:\n"
+
+
+def s3_synth_reads_every_report() -> None:
+    """Reports left by an earlier build are read as this build's."""
+    _edit(SYNTH, SYNTH_FRESH, "        if True:\n")
+
+
+def s4_synth_ignores_when_the_run_started() -> None:
+    """A report that appears during the build counts, however old it is."""
+    _edit(SYNTH, SYNTH_FRESH, "        if before.get(path) != stamp:\n")
+
+
+def s5_synth_ignores_what_was_there() -> None:
+    """A report counts if it is dated after the start, even one that was there."""
+    _edit(SYNTH, SYNTH_FRESH, "        if stamp[0] > start_ns:\n")
+
+
+def s6_synth_ignores_a_negative_slack() -> None:
+    """A negative slack is not a violation."""
+    _edit(SYNTH, "timing.worst_slack_ns is not None and is_negative(timing.worst_slack_ns)", "False")
+
+
+def s7_synth_ignores_the_exit_code() -> None:
+    """A tool that fails after writing good reports is judged on the reports."""
+    _edit(SYNTH, "    if returncode != 0:\n", "    if returncode is None:\n")
+
+
+def s8_synth_ignores_the_stated_clock() -> None:
+    """A slack counts even if the build was constrained with another clock."""
+    _edit(SYNTH, 'if key == "CLOCK_PERIOD_NS" and (', 'if False and (')
+
+
+def synth_turned(status: str, tool: str) -> str:
+    """The assertion of a synthesis-report test whose build passes where the
+    given status, and a failed run, were expected."""
+    return (rf"^AssertionError: Tuples differ: \(\{{'{tool}': '{status}'\}}, 1\) "
+            rf"!= \(\{{'{tool}': 'pass'\}}, 0\)")
+
+
+# An old slack of 0 ns at 10 ns, read as if the build had run at 2 ns.
+SYNTH_FALSE_500_MHZ = r"^AssertionError: Tuples differ: \('', '', ''\) != \('500\.00', '0\.000', ''\)$"
+
+
 PHASES = ("analysis", "elaboration")
 
 
@@ -1476,6 +1537,50 @@ GATE_MUTATIONS = [
              Judge(require=(I20_DIGIT, I20_SIGN, I20_POINT),
                    forbid=(js_failures_other_than(JS_REPLAY, JS_BASED_PREFIX),),
                    golden_fault="ignores what stands before a binary prefix")),
+    # The synthesis-report tests drive the script with mock vendor tools. Each
+    # judge names every test its fault must fail, with the status it produces,
+    # and rejects any other failure.
+    *(Mutation(tag, note, "synth-report", mutate,
+               [(failures[0][0], "FAIL:")],
+               Judge(require=(rf"^FAILED \(failures={len(failures)}\)$",), forbid=(r"^ERROR: ",),
+                     python_failures=failures))
+      for tag, note, mutate, failures in (
+          ("S1", "a synthesis build passes on its exit code alone", s1_synth_passes_without_figures,
+           tuple((test, synth_turned("metrics_missing", tool)) for test, tool in (
+               ("test_exit_0_without_a_report_does_not_pass", "vivado"),
+               ("test_every_required_figure_must_be_reported", "vivado"),
+               ("test_a_slack_that_is_not_a_finite_number_is_not_a_figure", "vivado"),
+               ("test_a_slack_for_another_clock_is_not_used", "vivado"),
+               ("test_an_old_report_is_not_read_with_keep_build", "quartus"),
+               ("test_an_old_report_dated_in_the_future_is_not_read", "quartus"),
+               ("test_a_copied_old_report_is_not_read", "quartus"),
+               ("test_the_build_directory_is_emptied_by_default", "quartus")))),
+          ("S2", "a requested synthesis tool that is missing does not fail the run",
+           s2_synth_forgives_a_missing_tool,
+           (("test_a_requested_tool_that_is_missing_fails_the_run",
+             r"^AssertionError: Tuples differ: \(\{'vivado': 'pass', 'quartus': 'missing'\}, 1\) "
+             r"!= \(\{'vivado': 'pass', 'quartus': 'missing'\}, 0\)$"),)),
+          ("S3", "every report in a kept build directory is read", s3_synth_reads_every_report,
+           (("test_an_old_report_is_not_read_with_keep_build", synth_turned("metrics_missing", "quartus")),
+            ("test_an_old_report_dated_in_the_future_is_not_read",
+             synth_turned("metrics_missing", "quartus")),
+            ("test_a_copied_old_report_is_not_read", synth_turned("metrics_missing", "quartus")),
+            ("test_a_kept_build_passes_on_its_new_reports_alone",
+             r"^AssertionError: Tuples differ: \('666\.67', '13'\) != \('500\.00', '13'\)$"))),
+          ("S4", "a report older than the build counts if it appears during it",
+           s4_synth_ignores_when_the_run_started,
+           (("test_a_copied_old_report_is_not_read", SYNTH_FALSE_500_MHZ),)),
+          ("S5", "a report that was there before the build counts if it is dated after it",
+           s5_synth_ignores_what_was_there,
+           (("test_an_old_report_dated_in_the_future_is_not_read", SYNTH_FALSE_500_MHZ),)),
+          ("S6", "a negative slack passes", s6_synth_ignores_a_negative_slack,
+           (("test_a_negative_slack_fails", synth_turned("timing_fail", "vivado")),
+            ("test_the_worst_slack_of_every_analysis_counts", synth_turned("timing_fail", "quartus")))),
+          ("S7", "a synthesis tool that fails is judged on its reports", s7_synth_ignores_the_exit_code,
+           (("test_a_tool_failure_is_not_hidden_by_good_reports", synth_turned("tool_failed", "vivado")),)),
+          ("S8", "a slack counts for a clock the build was not constrained with",
+           s8_synth_ignores_the_stated_clock,
+           (("test_a_slack_for_another_clock_is_not_used", synth_turned("metrics_missing", "vivado")),)))),
     # The hygiene check lists a failing file by its repository-relative path,
     # as "- <path>: <reason>". The judge matches that line whole, so a file
     # elsewhere whose path merely ends in the same name does not count.
@@ -2048,7 +2153,8 @@ CROSS_JUDGED = ["V6", "V7", "M11", "E1", "E3", "M6", "D1", "D2", "D3", "D4",
                 "D5", "D6", "D7", "A1", "A2", "A3", "M14", "B1", "B2",
                 "G1", "G2", "G4", "G5",
                 "I1", "I2", "I3", "I4", "I5", "I6", "I7", "I8", "I9", "I10",
-                "I11", "I12", "I13", "I14", "I15", "I16", "I17", "I18", "I19", "I20"]
+                "I11", "I12", "I13", "I14", "I15", "I16", "I17", "I18", "I19", "I20",
+                "S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8"]
 
 
 # ---------------------------------------------------------------------------
@@ -2217,10 +2323,12 @@ PHASE_FAILURES = {
 # cancelled one.
 TEST_TOTALS = {
     "python-model": r"^Ran (\d+) tests? in ",
+    "synth-report": r"^Ran (\d+) tests? in ",
     "js-golden": r"^# tests (\d+)$",
 }
 TESTS_NOT_RUN = {
     "python-model": (r"^(?:OK|FAILED) \(.*\bskipped=(\d+)",),
+    "synth-report": (r"^(?:OK|FAILED) \(.*\bskipped=(\d+)",),
     "js-golden": (r"^# skipped (\d+)$", r"^# todo (\d+)$", r"^# cancelled (\d+)$"),
 }
 
@@ -2316,6 +2424,7 @@ FAILURE_LINE_STARTS = ("FAIL", "- ", "ERROR:", "not ok")
 # failing assertion.
 EXPECTED_IN_GATE_OUTPUT = {
     "python-model": {"Traceback (most recent call last)"},
+    "synth-report": {"Traceback (most recent call last)"},
 }
 
 

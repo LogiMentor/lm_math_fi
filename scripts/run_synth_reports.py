@@ -2,20 +2,44 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 LogiMentor
 
-"""Run local FPGA builds and collect timing/utilization summaries."""
+"""Run local FPGA builds and collect timing/utilization summaries.
+
+Every requested build ends in one of these statuses:
+
+  scripted         --emit-only: the vendor script was written, nothing was run
+  missing          the tool was not found, so nothing was built
+  tool_failed      the tool could not be started or returned a non-zero code
+  metrics_missing  the tool returned 0, but this build produced no usable timing,
+                   LUT, register or DSP figure
+  timing_fail      the build reports a negative slack, or an Fmax below the target
+  pass             the tool returned 0, every figure above was read from this
+                   build, and timing is met
+
+The run returns 0 only if every build is pass or scripted. The one exception is
+a tool that --tools auto looked for and did not find: it is listed as missing and
+does not fail the run, unless no tool was found at all.
+"""
 
 from __future__ import annotations
 
 import argparse
 import csv
+import math
 import os
 import platform
 import re
 import shutil
 import subprocess
 import sys
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
+
+# The shared VHDL lexer lives next to this script. A bytecode cache beside it
+# would be generated output outside build/.
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from vhdl_lexer import vhdl_code_lines  # noqa: E402
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -82,30 +106,45 @@ SYNTH_TOPS = [
 
 UTIL_PATTERNS = {
     "lut": [
-        r"Slice LUTs\s*\|\s*([0-9,]+)",
-        r"Total LUTs\s*[:;]\s*([0-9,]+)",
-        r"Combinational ALUTs\s*[:;]\s*([0-9,]+)",
-        r"Logic LUTs\s*[:;]\s*([0-9,]+)",
+        # Vivado marks a count taken before placement with an asterisk.
+        r"Slice LUTs\*?[ \t]*\|[ \t]*([0-9,]+)",
+        r"Total LUTs[ \t]*[:;][ \t]*([0-9,]+)",
+        r"Combinational ALUTs[ \t]*[:;][ \t]*([0-9,]+)",
+        r"Combinational ALUT usage for logic[ \t]*[:;][ \t]*([0-9,]+)",
+        r"Logic LUTs[ \t]*[:;][ \t]*([0-9,]+)",
     ],
     "reg": [
-        r"Slice Registers\s*\|\s*([0-9,]+)",
-        r"Total registers\s*[:;]\s*([0-9,]+)",
-        r"Dedicated logic registers\s*[:;]\s*([0-9,]+)",
-        r"Registers\s*[:;]\s*([0-9,]+)",
+        r"Slice Registers[ \t]*\|[ \t]*([0-9,]+)",
+        r"Total registers[ \t]*[:;][ \t]*([0-9,]+)",
+        r"Dedicated logic registers[ \t]*[:;][ \t]*([0-9,]+)",
+        r"Registers[ \t]*[:;][ \t]*([0-9,]+)",
     ],
     "dsp": [
-        r"DSPs\s*\|\s*([0-9,]+)",
-        r"DSP Blocks\s*[:;]\s*([0-9,]+)",
-        r"embedded multiplier.*?[:;]\s*([0-9,]+)",
-        r"Mult(?:iplier)?s?\s*[:;]\s*([0-9,]+)",
+        r"DSPs[ \t]*\|[ \t]*([0-9,]+)",
+        r"DSP Blocks[ \t]*[:;][ \t]*([0-9,]+)",
+        r"embedded multiplier.*?[:;][ \t]*([0-9,]+)",
+        r"Mult(?:iplier)?s?[ \t]*[:;][ \t]*([0-9,]+)",
     ],
     "ram": [
-        r"Block RAM Tile\s*\|\s*([0-9,]+)",
-        r"Block RAMs?\s*[:;]\s*([0-9,]+)",
-        r"Memory bits\s*[:;]\s*([0-9,]+)",
-        r"EBRs?\s*[:;]\s*([0-9,]+)",
+        r"Block RAM Tile[ \t]*\|[ \t]*([0-9,]+)",
+        r"Block RAMs?[ \t]*[:;][ \t]*([0-9,]+)",
+        r"Memory bits[ \t]*[:;][ \t]*([0-9,]+)",
+        r"EBRs?[ \t]*[:;][ \t]*([0-9,]+)",
     ],
 }
+
+# The figures a build must report, with timing, before it can pass.
+REQUIRED_UTILIZATION = ("lut", "reg", "dsp")
+
+# The version each tool prints in its banner or in the header of its reports.
+VERSION_PATTERNS = {
+    "vivado": r"\bVivado\s+v([0-9][\w.]*)",
+    "quartus": r"\bVersion\s+([0-9][\w.]*(?:\s+Build\s+[0-9]+)?)",
+    "radiant": r"\bRadiant\b[^\n]*?\b([0-9]+\.[0-9][0-9.]*)",
+    "libero": r"\bLibero\b[^\n]*?\bv?([0-9]+\.[0-9][0-9.]*)",
+}
+
+UNKNOWN = "unknown"
 
 TOOL_SUBDIRS = {
     "vivado": ("", "bin"),
@@ -115,10 +154,10 @@ TOOL_SUBDIRS = {
 }
 
 TOOL_BASENAMES = {
-    "vivado": ("vivado",),
-    "quartus": ("quartus_sh",),
-    "radiant": ("radiantc",),
-    "libero": ("libero",),
+    "vivado": "vivado",
+    "quartus": "quartus_sh",
+    "radiant": "radiantc",
+    "libero": "libero",
 }
 
 
@@ -128,10 +167,24 @@ class SynthResult:
     top: str
     status: str
     report_dir: Path
-    log_file: Path
+    device: str
+    commit: str
+    clock_period_ns: float
+    generics: str
+    detail: str = ""
+    tool_version: str = ""
     fmax_mhz: float | None = None
     wns_ns: float | None = None
     utilization: dict[str, str] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class Timing:
+    """What a build says about its timing: the worst setup slack, the worst slack
+    of any kind and the lowest Fmax the tool itself states."""
+    setup_slack_ns: float | None = None
+    worst_slack_ns: float | None = None
+    stated_fmax_mhz: float | None = None
 
 
 def host_is_windows() -> bool:
@@ -162,49 +215,76 @@ def path_is_relative_to(path: Path, parent: Path) -> bool:
 
 
 def executable_names(tool: str, executable: str) -> list[str]:
-    roots: list[str] = []
-    if executable:
-        roots.append(Path(executable).name)
-    roots.extend(TOOL_BASENAMES[tool])
-
-    names: list[str] = []
-    for root in roots:
-        root_lower = root.lower()
-        candidates = [root]
-        if host_is_windows() and not root_lower.endswith((".bat", ".exe")):
-            candidates.extend([root + ".bat", root + ".exe"])
-        for name in candidates:
-            if name not in names:
-                names.append(name)
-    return names
+    name = Path(executable).name or TOOL_BASENAMES[tool]
+    if host_is_windows() and not name.lower().endswith((".bat", ".exe")):
+        return [name, name + ".bat", name + ".exe"]
+    return [name]
 
 
 def resolve_tool(tool: str, executable: str, install_dir: str) -> str | None:
+    """The executable to run, or None. An executable or directory the user names
+    is the only place looked at: another copy on PATH never stands in for it."""
     exe_path = Path(executable)
     if executable and (exe_path.is_absolute() or exe_path.parent != Path(".")):
         candidate = abs_path(exe_path)
-        if candidate.exists():
-            return str(candidate)
+        return str(candidate) if candidate.is_file() else None
 
+    names = executable_names(tool, executable)
     if install_dir:
         root = abs_path(install_dir)
         for subdir in TOOL_SUBDIRS[tool]:
-            search_dir = root / subdir if subdir else root
-            for name in executable_names(tool, executable):
-                candidate = search_dir / name
-                if candidate.exists():
+            for name in names:
+                candidate = root / subdir / name
+                if candidate.is_file():
                     return str(candidate)
         return None
 
-    if executable:
-        found = shutil.which(executable)
-        if found:
-            return found
-    for name in executable_names(tool, ""):
+    for name in names:
         found = shutil.which(name)
         if found:
             return found
     return None
+
+
+def device_name(tool: str) -> str:
+    return {
+        "vivado": VIVADO_PART,
+        "quartus": f"{QUARTUS_FAMILY} {QUARTUS_DEVICE}",
+        "radiant": RADIANT_DEVICE,
+        "libero": f"{LIBERO_FAMILY} {LIBERO_DIE} {LIBERO_PACKAGE} {LIBERO_SPEED}",
+    }[tool]
+
+
+def source_commit(root: Path) -> str:
+    """The commit checked out at `root`, marked -dirty if the tree differs from
+    it, or "unknown" where `root` is not the top of a Git checkout."""
+    def git(*args: str) -> str:
+        return subprocess.run(["git", *args], cwd=root, check=True, text=True, encoding="utf-8",
+                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout.strip()
+
+    try:
+        if Path(git("rev-parse", "--show-toplevel")).resolve() != root.resolve():
+            return UNKNOWN
+        return git("rev-parse", "HEAD") + ("-dirty" if git("status", "--porcelain") else "")
+    except (OSError, subprocess.CalledProcessError):
+        return UNKNOWN
+
+
+def default_generics(top: str) -> str:
+    """Each generic of `top` and its default, as the entity declares them. The
+    generated scripts set no generic, so these are the values that are built."""
+    code = "\n".join(vhdl_code_lines((ROOT / "src" / f"{top}.vhd").read_text(encoding="utf-8")))
+    entity = re.search(rf"\bentity\s+{top}\s+is\s+generic\s*\((.*?)\)\s*;\s*port\b", code,
+                       re.DOTALL | re.IGNORECASE)
+    values = []
+    for declaration in entity.group(1).split(";") if entity else []:
+        match = re.fullmatch(r"\s*(\w+)\s*:[^:]*:=\s*(\S+)\s*", declaration)
+        if match is None:
+            raise SystemExit(f"cannot read a generic of {top}: {declaration.strip()!r}")
+        values.append(f"{match.group(1)}={match.group(2)}")
+    if not values:
+        raise SystemExit(f"cannot read the generics of {top}")
+    return " ".join(values)
 
 
 def tcl_path(path: Path | str) -> str:
@@ -366,76 +446,108 @@ def command_for(tool: str, command: str, script: Path) -> list[str]:
     raise ValueError(f"unknown tool: {tool}")
 
 
-def run_command(command: list[str], cwd: Path, log_file: Path) -> int:
+def run_command(command: list[str], cwd: Path, log_file: Path) -> tuple[int | None, str]:
+    """The tool's return code, None if it could not be started, and its output."""
     printable = " ".join(command)
     print(f"+ {printable}", flush=True)
+    output: list[str] = []
     with log_file.open("w", encoding="utf-8", newline="\n") as log:
         log.write(f"+ {printable}\n")
         log.flush()
-        proc = subprocess.Popen(
-            command,
-            cwd=cwd,
-            text=True,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-        )
+        try:
+            proc = subprocess.Popen(
+                command,
+                cwd=cwd,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+            )
+        except OSError as exc:
+            log.write(f"{exc}\n")
+            return None, str(exc)
         assert proc.stdout is not None
         for line in proc.stdout:
             sys.stdout.write(line)
             log.write(line)
-        return proc.wait()
+            output.append(line)
+        return proc.wait(), "".join(output)
 
 
 def parse_number(text: str) -> float | None:
-    cleaned = text.replace(",", "").strip()
+    """A finite number, or None: a tool writes an unconstrained slack as inf."""
     try:
-        return float(cleaned)
+        value = float(text.replace(",", "").strip())
     except ValueError:
         return None
+    return value if math.isfinite(value) else None
 
 
-def parse_int_text(text: str) -> str | None:
-    match = re.search(r"([0-9][0-9,]*)", text)
-    if not match:
-        return None
-    return match.group(1).replace(",", "")
+def is_negative(value: float) -> bool:
+    """Whether a slack is a violation. A printed -0.000 is one, rounded."""
+    return math.copysign(1.0, value) < 0
 
 
-def parse_metrics(text: str, fallback_period_ns: float) -> tuple[float | None, float | None]:
-    wns_ns: float | None = None
-    period_ns: float | None = None
-    fmax_mhz: float | None = None
+def worst(values: list[float]) -> float | None:
+    return min(values, key=lambda value: (value, not is_negative(value)), default=None)
 
-    for key, value in re.findall(r"LM_SYNTH_METRIC\s+([A-Z0-9_]+)=([^\s]+)", text):
+
+SLACK_PATTERN = re.compile(
+    r"(?:\bslack\s*[:=]|\bWNS\(ns\)\s*[:|])\s*(-?[0-9]+(?:\.[0-9]+)?(?:e[-+]?[0-9]+)?)", re.IGNORECASE)
+
+
+def parse_timing(text: str, clock_period_ns: float) -> tuple[Timing, str]:
+    """The timing a build reports, and why it cannot be used, if it cannot.
+
+    A slack belongs to the clock the build was constrained with, so a build that
+    states another clock than this run asked for has no usable timing."""
+    setup: list[float] = []
+    other: list[float] = []
+    fmax: list[float] = []
+
+    for key, value in re.findall(r"^LM_SYNTH_METRIC ([A-Z0-9_]+)=(\S+)\s*$", text, re.MULTILINE):
         number = parse_number(value)
-        if number is None:
-            continue
-        if key == "WNS_NS":
-            wns_ns = number
-        elif key == "CLOCK_PERIOD_NS":
-            period_ns = number
-        elif key == "FMAX_MHZ":
-            fmax_mhz = number
+        if key == "CLOCK_PERIOD_NS" and (number is None or abs(number - clock_period_ns) > 1e-6):
+            return Timing(), f"the build states a clock of {value} ns, not {clock_period_ns:.3f} ns"
+        if key == "WNS_NS" and number is not None:
+            setup.append(number)
 
-    if fmax_mhz is None:
-        match = re.search(r"Fmax[^0-9\n\r-]*([0-9]+(?:\.[0-9]+)?)\s*MHz", text, re.IGNORECASE)
-        if match:
-            fmax_mhz = parse_number(match.group(1))
+    # The analysis a slack belongs to is named before it on its line or, by
+    # Quartus, on a "Type :" line just above.
+    previous = ""
+    for line in text.splitlines():
+        match = SLACK_PATTERN.search(line)
+        number = parse_number(match.group(1)) if match else None
+        if number is not None:
+            kind = line[:match.start()] + (previous if re.match(r"\s*Type\s*:", previous) else "")
+            is_setup = not re.search(r"hold|recovery|removal|pulse", kind, re.IGNORECASE)
+            (setup if is_setup else other).append(number)
+        previous = line
 
-    if wns_ns is None:
-        for pattern in (r"WNS\(ns\)\s*[:|]\s*(-?[0-9]+(?:\.[0-9]+)?)", r"slack\s*[:=]\s*(-?[0-9]+(?:\.[0-9]+)?)"):
-            match = re.search(pattern, text, re.IGNORECASE)
-            if match:
-                wns_ns = parse_number(match.group(1))
-                break
+    for value in re.findall(r"Fmax[^0-9\n\r-]*([0-9]+(?:\.[0-9]+)?)\s*MHz", text, re.IGNORECASE):
+        fmax.append(float(value))
 
-    if fmax_mhz is None and wns_ns is not None:
-        period = period_ns or fallback_period_ns
-        achieved = period - wns_ns
-        if achieved > 0:
-            fmax_mhz = 1000.0 / achieved
+    return Timing(worst(setup), worst(setup + other), min(fmax, default=None)), ""
 
-    return fmax_mhz, wns_ns
+
+def fmax_of(timing: Timing, clock_period_ns: float) -> float | None:
+    if timing.stated_fmax_mhz is not None:
+        return timing.stated_fmax_mhz or None
+    if timing.setup_slack_ns is None or timing.setup_slack_ns >= clock_period_ns:
+        return None
+    return 1000.0 / (clock_period_ns - timing.setup_slack_ns)
+
+
+def timing_violation(timing: Timing, clock_period_ns: float) -> str:
+    """What the build violates, or "" if it reports no violation."""
+    if timing.worst_slack_ns is not None and is_negative(timing.worst_slack_ns):
+        return f"worst slack {timing.worst_slack_ns:.3f} ns"
+    # A stated Fmax is rounded, so it is compared to one part in ten thousand.
+    target = 1000.0 / clock_period_ns
+    if timing.stated_fmax_mhz is not None and timing.stated_fmax_mhz < target * (1 - 1e-4):
+        return f"Fmax {timing.stated_fmax_mhz:.2f} MHz, below the {target:.2f} MHz target"
+    return ""
 
 
 def parse_utilization(text: str) -> dict[str, str]:
@@ -443,151 +555,196 @@ def parse_utilization(text: str) -> dict[str, str]:
     for key, patterns in UTIL_PATTERNS.items():
         for pattern in patterns:
             match = re.search(pattern, text, re.IGNORECASE)
-            if not match:
-                continue
-            value = parse_int_text(match.group(1))
-            if value is not None:
-                values[key] = value
+            if match and match.group(1).strip(","):
+                values[key] = match.group(1).replace(",", "")
                 break
     return values
 
 
-def collect_report_text(report_dir: Path, log_file: Path) -> str:
-    chunks: list[str] = []
-    if log_file.exists():
-        chunks.append(log_file.read_text(encoding="utf-8", errors="replace"))
+def parse_version(tool: str, text: str) -> str:
+    match = re.search(VERSION_PATTERNS[tool], text)
+    return match.group(1) if match else UNKNOWN
 
-    suffixes = {".rpt", ".summary", ".sta", ".fit", ".map", ".mrp", ".twr", ".log"}
+
+REPORT_SUFFIXES = {".rpt", ".summary", ".sta", ".fit", ".map", ".mrp", ".twr", ".log"}
+
+# Modification time and size of each report.
+ReportStamps = dict[Path, tuple[int, int]]
+
+
+def report_stamps(report_dir: Path) -> ReportStamps:
+    stamps: ReportStamps = {}
     for path in sorted(report_dir.rglob("*")):
-        if not path.is_file() or path == log_file:
-            continue
-        if path.suffix.lower() not in suffixes:
-            continue
-        try:
+        if path.is_file() and path.suffix.lower() in REPORT_SUFFIXES:
+            info = path.stat()
+            stamps[path] = (info.st_mtime_ns, info.st_size)
+    return stamps
+
+
+def mark_start(work_dir: Path) -> int:
+    """The file system's time now, returned once that clock has moved past it, so
+    that a file written afterwards is strictly newer and an older one is not."""
+    marker = work_dir / "run_start.stamp"
+    marker.write_text("start\n", encoding="utf-8")
+    start = marker.stat().st_mtime_ns
+    deadline = time.monotonic() + 10
+    while marker.stat().st_mtime_ns <= start:
+        if time.monotonic() > deadline:
+            raise SystemExit(f"the clock of the file system holding {work_dir} does not advance")
+        time.sleep(0.001)
+        marker.write_text("start\n", encoding="utf-8")
+    return start
+
+
+def collect_report_text(report_dir: Path, start_ns: int, before: ReportStamps) -> str:
+    """The reports this build wrote: newer than its start, and not among those
+    that were already there. A kept report dated in the future is still old."""
+    chunks: list[str] = []
+    for path, stamp in report_stamps(report_dir).items():
+        if stamp[0] > start_ns and before.get(path) != stamp:
             chunks.append(path.read_text(encoding="utf-8", errors="replace"))
-        except OSError:
-            continue
     return "\n".join(chunks)
 
 
 def build_one(
     tool: str,
     top: str,
-    command: str,
+    command: str | None,
     output_root: Path,
     clock_period_ns: float,
+    commit: str,
     emit_only: bool,
 ) -> SynthResult:
     work_dir = tool_work_dir(output_root, tool, top)
-    work_dir.mkdir(parents=True, exist_ok=True)
-    script = SCRIPT_WRITERS[tool](top, work_dir, clock_period_ns)
-    log_file = work_dir / f"{tool}.log"
-
-    if emit_only:
-        return SynthResult(tool=tool, top=top, status="scripted", report_dir=work_dir, log_file=log_file)
-
-    cmd = command_for(tool, command, script)
-    rc = run_command(cmd, work_dir, log_file)
-    report_text = collect_report_text(work_dir, log_file)
-    fmax_mhz, wns_ns = parse_metrics(report_text, clock_period_ns)
-    utilization = parse_utilization(report_text)
-    status = "pass" if rc == 0 else f"fail({rc})"
-    return SynthResult(
+    result = SynthResult(
         tool=tool,
         top=top,
-        status=status,
+        status="scripted",
         report_dir=work_dir,
-        log_file=log_file,
-        fmax_mhz=fmax_mhz,
-        wns_ns=wns_ns,
-        utilization=utilization,
+        device=device_name(tool),
+        commit=commit,
+        clock_period_ns=clock_period_ns,
+        generics=default_generics(top),
     )
+    if command is None and not emit_only:
+        result.status = "missing"
+        result.detail = "tool not found"
+        return result
+
+    work_dir.mkdir(parents=True, exist_ok=True)
+    script = SCRIPT_WRITERS[tool](top, work_dir, clock_period_ns)
+    if command is None or emit_only:
+        return result
+
+    # Not <tool>.log: Vivado writes a vivado.log of its own in this directory.
+    log_file = work_dir / f"run_{tool}.log"
+    log_file.unlink(missing_ok=True)
+    before = report_stamps(work_dir)
+    start_ns = mark_start(work_dir)
+    returncode, output = run_command(command_for(tool, command, script), work_dir, log_file)
+    text = output + "\n" + collect_report_text(work_dir, start_ns, before)
+    result.tool_version = parse_version(tool, text)
+    if returncode != 0:
+        result.status = "tool_failed"
+        result.detail = (f"could not be started: {output}" if returncode is None
+                         else f"exit code {returncode}")
+        return result
+
+    timing, unusable = parse_timing(text, clock_period_ns)
+    result.wns_ns = timing.setup_slack_ns
+    result.fmax_mhz = fmax_of(timing, clock_period_ns)
+    result.utilization = parse_utilization(text)
+    missing = [] if result.fmax_mhz is not None else ["timing"]
+    missing += [key for key in REQUIRED_UTILIZATION if key not in result.utilization]
+    violation = timing_violation(timing, clock_period_ns)
+    notes = [violation, unusable, "not reported: " + ", ".join(missing) if missing else ""]
+    result.detail = "; ".join(note for note in notes if note)
+    result.status = "timing_fail" if violation else "metrics_missing" if missing else "pass"
+    return result
+
+
+def split_names(values: list[str], known: tuple[str, ...] | list[str], what: str) -> list[str]:
+    """The names in comma-separated `values`, once each. Naming none is an error:
+    a run that builds nothing must not look like one that succeeded."""
+    names = [item.strip().lower() for value in values for item in value.split(",") if item.strip()]
+    unknown = [name for name in names if name not in known]
+    if unknown:
+        raise argparse.ArgumentTypeError(f"unknown {what}(s): {', '.join(unknown)}")
+    if not names:
+        raise argparse.ArgumentTypeError(f"no {what} named")
+    return list(dict.fromkeys(names))
 
 
 def parse_tools(value: str) -> list[str]:
     if value == "auto":
         return list(DEFAULT_TOOLS)
-    requested = [item.strip().lower() for item in value.split(",") if item.strip()]
-    unknown = [tool for tool in requested if tool not in DEFAULT_TOOLS]
-    if unknown:
-        raise argparse.ArgumentTypeError(f"unknown tool(s): {', '.join(unknown)}")
-    return requested
+    return split_names([value], DEFAULT_TOOLS, "tool")
 
 
 def parse_modules(values: list[str] | None) -> list[str]:
-    if not values:
+    if values is None:
         return list(SYNTH_TOPS)
-    modules: list[str] = []
-    for value in values:
-        modules.extend(item.strip() for item in value.split(",") if item.strip())
-    unknown = [module for module in modules if module not in SYNTH_TOPS]
-    if unknown:
-        raise argparse.ArgumentTypeError(f"unknown module(s): {', '.join(unknown)}")
-    return modules
+    return split_names(values, SYNTH_TOPS, "module")
 
 
-def format_float(value: float | None) -> str:
-    if value is None:
-        return ""
-    return f"{value:.2f}"
+def parse_period(value: str) -> float:
+    """A clock period in the picosecond resolution the constraints are written in."""
+    number = parse_number(value)
+    if number is None or round(number, 3) <= 0:
+        raise argparse.ArgumentTypeError(f"not a clock period in ns: {value!r}")
+    return round(number, 3)
 
 
-def write_summary(results: list[SynthResult], output_root: Path, clock_period_ns: float) -> None:
-    output_root.mkdir(parents=True, exist_ok=True)
-    csv_path = output_root / "synthesis_summary.csv"
-    md_path = output_root / "synthesis_summary.md"
+def format_float(value: float | None, digits: int = 2) -> str:
+    return "" if value is None else f"{value:.{digits}f}"
+
+
+def summary_paths(output_root: Path) -> tuple[Path, Path]:
+    return output_root / "synthesis_summary.csv", output_root / "synthesis_summary.md"
+
+
+def write_summary(results: list[SynthResult], output_root: Path) -> None:
+    csv_path, md_path = summary_paths(output_root)
+    figures = [
+        [
+            format_float(result.fmax_mhz),
+            format_float(result.wns_ns, 3),
+            *(result.utilization.get(key, "") for key in ("lut", "reg", "dsp", "ram")),
+        ]
+        for result in results
+    ]
+    conditions = [
+        [result.tool_version, result.device, result.commit, f"{result.clock_period_ns:.3f}", result.generics]
+        for result in results
+    ]
 
     with csv_path.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.writer(handle)
-        writer.writerow(["tool", "module", "status", "fmax_mhz", "wns_ns", "lut", "reg", "dsp", "ram", "report_dir"])
-        for result in results:
-            writer.writerow(
-                [
-                    result.tool,
-                    result.top,
-                    result.status,
-                    format_float(result.fmax_mhz),
-                    format_float(result.wns_ns),
-                    result.utilization.get("lut", ""),
-                    result.utilization.get("reg", ""),
-                    result.utilization.get("dsp", ""),
-                    result.utilization.get("ram", ""),
-                    str(result.report_dir),
-                ]
-            )
+        writer.writerow(["tool", "module", "status", "fmax_mhz", "wns_ns", "lut", "reg", "dsp", "ram", "report_dir",
+                         "detail", "tool_version", "device", "commit", "clock_period_ns", "generics"])
+        for result, figure, condition in zip(results, figures, conditions):
+            writer.writerow([result.tool, result.top, result.status, *figure, str(result.report_dir),
+                             result.detail, *condition])
+
+    def row(*cells: str) -> str:
+        return "| " + " | ".join(" ".join(cell.replace("|", "\\|").split()) for cell in cells) + " |"
 
     lines = [
         "# Local Synthesis Summary",
         "",
-        f"Clock target: {clock_period_ns:.3f} ns",
+        "| Tool | Module | Status | Fmax MHz | WNS ns | LUT | Reg | DSP | RAM | Detail |",
+        "|---|---|---|---:|---:|---:|---:|---:|---:|---|",
+        *(row(result.tool, f"`{result.top}`", result.status, *figure, result.detail)
+          for result, figure in zip(results, figures)),
         "",
-        "| Tool | Module | Status | Fmax MHz | WNS ns | LUT | Reg | DSP | RAM |",
-        "|---|---|---|---:|---:|---:|---:|---:|---:|",
+        "## Build Conditions",
+        "",
+        "| Tool | Module | Tool version | Device | Commit | Clock ns | Generics |",
+        "|---|---|---|---|---|---:|---|",
+        *(row(result.tool, f"`{result.top}`", *condition) for result, condition in zip(results, conditions)),
+        "",
+        "Raw logs and vendor reports are stored under the per-tool module directories.",
     ]
-    for result in results:
-        lines.append(
-            "| "
-            + " | ".join(
-                [
-                    result.tool,
-                    f"`{result.top}`",
-                    result.status,
-                    format_float(result.fmax_mhz),
-                    format_float(result.wns_ns),
-                    result.utilization.get("lut", ""),
-                    result.utilization.get("reg", ""),
-                    result.utilization.get("dsp", ""),
-                    result.utilization.get("ram", ""),
-                ]
-            )
-            + " |"
-        )
-    lines.extend(
-        [
-            "",
-            "Raw logs and vendor reports are stored under the per-tool module directories.",
-        ]
-    )
     write_file(md_path, "\n".join(lines) + "\n")
 
 
@@ -605,8 +762,8 @@ def main() -> int:
     parser.add_argument(
         "--tools",
         default="auto",
-        type=parse_tools,
-        help="Comma-separated tools to run, or auto for all known tools.",
+        help="Comma-separated tools to run, or auto for every known tool that is installed. "
+             "A tool named here that is not found fails the run.",
     )
     parser.add_argument(
         "--module",
@@ -615,7 +772,7 @@ def main() -> int:
     )
     parser.add_argument(
         "--clock-period",
-        type=float,
+        type=parse_period,
         default=CLOCK_PERIOD_NS,
         help="Clock period in ns used for generated constraints.",
     )
@@ -646,7 +803,7 @@ def main() -> int:
     parser.add_argument(
         "--keep-build",
         action="store_true",
-        help="Keep the output directory before generating new reports.",
+        help="Do not empty the output directory first. Reports that were already there are ignored.",
     )
     args = parser.parse_args()
 
@@ -668,6 +825,7 @@ def main() -> int:
         return 0
 
     try:
+        selected_tools = parse_tools(args.tools)
         modules = parse_modules(args.module)
     except argparse.ArgumentTypeError as exc:
         parser.error(str(exc))
@@ -679,38 +837,45 @@ def main() -> int:
     if output_root.exists() and not args.keep_build:
         shutil.rmtree(output_root)
     output_root.mkdir(parents=True, exist_ok=True)
+    # An interrupted run must not leave an earlier summary standing as its own.
+    for path in summary_paths(output_root):
+        path.unlink(missing_ok=True)
 
-    selected_tools = args.tools
-    resolved_commands = {
-        tool: resolve_tool(tool, commands[tool], install_dirs[tool]) for tool in selected_tools
-    }
-    if not args.emit_only:
-        selected_tools = [tool for tool in selected_tools if resolved_commands[tool] is not None]
-        if not selected_tools:
-            print("No requested vendor tool was found. Set *_DIR in the script or use --emit-only.", file=sys.stderr)
-            return 2
+    resolved = {tool: resolve_tool(tool, commands[tool], install_dirs[tool]) for tool in selected_tools}
+    not_found = [] if args.emit_only else [tool for tool in selected_tools if resolved[tool] is None]
+    nothing_found = len(not_found) == len(selected_tools)
+    if nothing_found:
+        print("No requested vendor tool was found. Set *_DIR in the script or use --emit-only.", file=sys.stderr)
+    elif not_found and args.tools != "auto":
+        print(f"Requested but not found, so this run will fail: {', '.join(not_found)}", file=sys.stderr)
 
+    commit = source_commit(ROOT)
     results: list[SynthResult] = []
     for tool in selected_tools:
         for top in modules:
             print("=" * 72)
             print(f"{tool}: {top}")
-            print("=" * 72)
+            print("=" * 72, flush=True)
             result = build_one(
                 tool=tool,
                 top=top,
-                command=resolved_commands[tool] or commands[tool],
+                command=resolved[tool],
                 output_root=output_root,
                 clock_period_ns=args.clock_period,
+                commit=commit,
                 emit_only=args.emit_only,
             )
+            print(f"{tool} {top}: {result.status}" + (f" ({result.detail})" if result.detail else ""))
             results.append(result)
 
-    write_summary(results, output_root, args.clock_period)
-    print(f"Wrote {output_root / 'synthesis_summary.md'}")
-    print(f"Wrote {output_root / 'synthesis_summary.csv'}")
+    write_summary(results, output_root)
+    for path in summary_paths(output_root):
+        print(f"Wrote {path}")
 
-    return 1 if any(result.status.startswith("fail") for result in results) else 0
+    if nothing_found:
+        return 2
+    accepted = {"pass", "scripted"} | ({"missing"} if args.tools == "auto" else set())
+    return 0 if all(result.status in accepted for result in results) else 1
 
 
 if __name__ == "__main__":

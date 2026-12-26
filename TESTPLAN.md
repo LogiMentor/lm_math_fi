@@ -13,6 +13,7 @@ output under `build/`.
 
 ```bash
 python scripts/check_repo_hygiene.py --all-refs
+python scripts/test_run_synth_reports.py
 python scripts/run_python_model_tests.py
 python scripts/gen_js_golden_vectors.py --check
 python scripts/run_ghdl_tests.py
@@ -98,6 +99,21 @@ The Python model tests cover:
 | Inputs | non-finite strings in every case and sign, digits outside the radix, underscores in binary and hexadecimal literals, signed and unsigned, whitespace around a literal, characters that are not ASCII, sign-only literals, short and excess binary fractions, a binary literal with no digit or two points, whitespace, signs and a second prefix after a binary or hexadecimal prefix, anything before one, format fields and flags of the wrong type, decimal exponents (zero mantissa, both sides of the bound of one million), booleans in `fi`, `raw` and `bits`, NumPy integer and floating scalars, `None`, complex and `Fxp` objects |
 | Agreement with the generator | every vector of `scripts/gen_format_vectors.py`, narrow and wide, quantize and entity compositions, against both of its references, RefA and RefB; the model and the generator share no code |
 | Cross-check with `fxpmath` | a seeded sample of every operation from the cross-check's sampling domain, a conservative subset, and the known disagreements outside it |
+
+## Synthesis Report Tests
+
+`scripts/test_run_synth_reports.py` runs `scripts/run_synth_reports.py` with mock
+vendor tools:
+
+| Status | Cases |
+|---|---|
+| `pass` | Vivado and Quartus figures read back, with the version, device, commit, clock and generics of the build |
+| `metrics_missing` | exit code 0 with no report, each required figure absent in turn, a slack that is not finite, a slack for another clock period |
+| `missing` | a requested tool next to one that is present, `auto`, no tool at all, a path, name or directory that does not exist while the tool is on `PATH` |
+| `tool_failed` | a non-zero exit code with good reports, a file that cannot be executed |
+| `timing_fail` | a negative setup or hold slack, one that rounds to -0.000, a stated Fmax below the target |
+| Old reports | kept, dated in the future, copied in during the run with an old date, next to new ones, removed by default |
+| The run | `--emit-only`, empty and unknown requests, duplicates, the generics of every module, a modified tree |
 
 ## Open Gaps
 

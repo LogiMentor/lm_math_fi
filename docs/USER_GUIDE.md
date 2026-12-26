@@ -291,3 +291,28 @@ and Libero installations. It writes all scripts, logs, and summaries under
 
 Use `--emit-only` to inspect generated scripts without running vendor tools.
 Use `--module` to limit the run to one or more modules.
+
+Each build ends in one status:
+
+| Status | Meaning |
+|---|---|
+| `scripted` | `--emit-only`: the vendor script was written and nothing was run |
+| `missing` | the tool was not found, so nothing was built |
+| `tool_failed` | the tool could not be started or returned a non-zero code |
+| `metrics_missing` | the tool returned 0, but this build gave no usable timing, LUT, register or DSP figure |
+| `timing_fail` | a slack is negative, or the Fmax the tool states is below the target |
+| `pass` | the tool returned 0, every figure above comes from this build, and timing is met |
+
+The run returns 0 only if every build is `pass` or `scripted`. A tool named in
+`--tools` that is not found fails the run, even if another one is present. With
+`--tools auto`, the default, an absent tool is listed as `missing` and does not
+fail the run, unless no tool is found at all. An executable or directory given
+for a tool is the only place the script looks for it.
+
+The output directory is emptied before each run. With `--keep-build` it is not,
+but only reports written after the start of a build count for that build.
+
+The summaries record, for each build, the tool version, device, commit, clock
+period and generics. The generics are the entity's defaults, because the generated
+scripts set none. The commit ends in `-dirty` if the working tree differs from it,
+and the version is `unknown` if the tool's output does not state it.

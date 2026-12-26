@@ -9,6 +9,7 @@ Before opening a pull request, please run:
 
 ```bash
 python scripts/check_repo_hygiene.py --all-refs
+python scripts/test_run_synth_reports.py
 python scripts/run_python_model_tests.py
 python scripts/gen_js_golden_vectors.py --check
 python scripts/run_ghdl_tests.py
