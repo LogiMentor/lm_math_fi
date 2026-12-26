@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 LogiMentor
+#
+# Every text file is LF in the repository and in every working tree, whatever
+# core.autocrlf or core.eol say. The gates compare generated files byte for
+# byte, so a checkout that converts line endings fails them.
+* text=auto eol=lf
