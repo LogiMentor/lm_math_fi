@@ -126,6 +126,14 @@
   and the binary literal `"0b1_0"` in a signed 8-bit format. The NumPy one
   exists only with NumPy 2: with NumPy 1, which promotes integers by value,
   fxpmath gives the exact result, and the test requires that there.
+- Mutations I1-I10 prove the input validation, each by removing one check: the
+  binary point of a literal, in the model (I1) and the port (I2); a boolean (I3)
+  or a non-integer (I4) in a `FiFormat` of the model; `signed` and `subtract`, in
+  the model (I5, I6) and the port (I7, I8); and the result width of
+  `f_lm_add_sig` (I9) and `f_lm_sub_sig` (I10). They are cross-judged.
+- D1's judge also rejects a wrong edge operand reported by
+  `tb_quantize_wide_vectors`. That bench stops at its first MISMATCH, before the
+  summary the judge looked for.
 - `scripts/run_python_model_tests.py --without-fxpmath` runs every test
   module but the fxpmath cross-check. Without the flag, a missing fxpmath
   fails the run, as before.

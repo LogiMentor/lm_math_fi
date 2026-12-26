@@ -140,7 +140,7 @@ deliberate tampering, outside the scope stated above. It is caught by the
 provenance check, `python scripts/gen_js_golden_vectors.py --check`, which
 regenerates the vectors and compares them byte for byte.
 
-**Exact failures of the JavaScript port's mutations.** M14, B1 and B2 must make
+**Exact failures of the JavaScript port's mutations.** M14, B1, B2 and I2 must make
 the golden replay fail on exactly the vectors their fault reaches. The harness
 finds those by applying the same fault to the exact Python model in memory and
 replaying the generator's vectors: the ones whose result changes must fail, and

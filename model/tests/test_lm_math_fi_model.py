@@ -331,24 +331,36 @@ class ExactModelTest(unittest.TestCase):
                     constructor(value, FiFormat(4, 0, False))
 
     def accepted(self, build, values) -> list[str]:
-        """The values, as text, for which build() does not raise TypeError."""
+        """The values, as text, that build() does not reject for their type. A
+        ValueError is a rejection of what the value stands for, not of its type."""
         taken = []
         for value in values:
             try:
                 build(value)
             except TypeError:
                 continue
-            taken.append(f"{value!r}")
+            except ValueError:
+                pass
+            taken.append(repr(value))
         return taken
 
+    def accepted_in_format(self, values) -> dict[str, list[str]]:
+        return {"width": self.accepted(lambda value: FiFormat(value, 0), values),
+                "binpnt": self.accepted(lambda value: FiFormat(8, value), values)}
+
     def test_format_width_and_binpnt_are_not_booleans(self) -> None:
-        self.assertEqual(self.accepted(lambda value: FiFormat(value, 0), (True, False)), [])
-        self.assertEqual(self.accepted(lambda value: FiFormat(8, value), (True, False)), [])
+        # NumPy 1 gives its boolean scalars an __index__, and NumPy 2 does not, so
+        # there only the check for a boolean rejects them.
+        try:
+            from numpy import bool_
+            values = (True, False, bool_(True))
+        except ModuleNotFoundError:
+            values = (True, False)
+        self.assertEqual(self.accepted_in_format(values), {"width": [], "binpnt": []})
 
     def test_format_width_and_binpnt_are_integers(self) -> None:
         values = (8.5, 8.0, "8", None, Fraction(8), Decimal(8), (8,))
-        self.assertEqual(self.accepted(lambda value: FiFormat(value, 0), values), [])
-        self.assertEqual(self.accepted(lambda value: FiFormat(8, value), values), [])
+        self.assertEqual(self.accepted_in_format(values), {"width": [], "binpnt": []})
         for width, binpnt in ((0, 0), (-1, 0), (8, -1)):
             with self.subTest(width=width, binpnt=binpnt), self.assertRaises(ValueError):
                 FiFormat(width, binpnt)
@@ -369,15 +381,13 @@ class ExactModelTest(unittest.TestCase):
             import numpy as np
         except ModuleNotFoundError:
             self.skipTest("numpy is not installed")
+        self.assertEqual(self.accepted_in_format((np.float64(8.0),)), {"width": [], "binpnt": []})
+        self.assertEqual(self.accepted(lambda signed: FiFormat(8, 0, signed), (np.bool_(True),)), [])
         for kind in (np.int8, np.uint8, np.int64, np.uint64):
             fmt = FiFormat(kind(8), kind(3))
             self.assertEqual(fmt, FiFormat(8, 3))
             self.assertIs(type(fmt.width), int)
             self.assertIs(type(fmt.binpnt), int)
-        for value in (np.bool_(True), np.float64(8.0)):
-            self.assertEqual(self.accepted(lambda width: FiFormat(width, 0), (value,)), [])
-            self.assertEqual(self.accepted(lambda binpnt: FiFormat(8, binpnt), (value,)), [])
-        self.assertEqual(self.accepted(lambda signed: FiFormat(8, 0, signed), (np.bool_(True),)), [])
 
     def test_integer_index_protocol(self) -> None:
         class IndexOnly:

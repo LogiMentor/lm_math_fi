@@ -48,13 +48,13 @@ misreports. See the verification strategy note in docs/VERIFICATION.md.
 A judge can be too loose as well as too strict: if two mutations fail the same
 check, a judge that only looks for that check's failure would accept either
 mutation's output for the other. It can also overlook a failure the mutation does
-not explain. So the judges of the JavaScript port's mutations, M14, B1 and B2,
-require the golden replay to fail on exactly the vectors their fault reaches, no
-fewer and no more: the same fault is applied to the exact Python model, in
-memory, and the vectors whose result it changes are the ones that must fail.
+not explain. So the judges of the JavaScript port's mutations that fail the
+golden replay, M14, B1, B2 and I2, require it to fail on exactly the vectors
+their fault reaches, no fewer and no more: the same fault is applied to the exact
+Python model, in memory, and the vectors whose result it changes are the ones
+that must fail.
 
-The mutations that share a failing check
-are also cross-judged after the run - every judge's required and forbidden
+The mutations that share a failing check are also cross-judged after the run - every judge's required and forbidden
 patterns are applied to every one of those mutations' outputs, and must accept
 its own output and reject the rest. Only the patterns are applied: the gate's
 structure and completeness checks are left out, so that a cell is decided by
@@ -305,10 +305,21 @@ def _fault_decimals_through_float64(model) -> list:
     return [mock.patch.object(model, "_decimal_fraction", lambda literal: Fraction(float(literal)))]
 
 
+def _fault_point_ignored(model) -> list:
+    """I2 in the model: the first point of a binary literal is dropped, wherever
+    it stands."""
+    def binary_fraction(literal, fmt):
+        digits = literal.replace(".", "", 1)
+        return Fraction(model._binary_integer(digits, fmt.signed, fmt.width), 1 << fmt.binpnt)
+
+    return [mock.patch.object(model, "_binary_fraction", binary_fraction)]
+
+
 GOLDEN_FAULTS = {
     "rounds every nearest-even tie up": _fault_ties_up,
     "narrows through float64": _fault_narrowing_through_float64,
     "reads a decimal string as a double": _fault_decimals_through_float64,
+    "reads a binary literal wherever its point stands": _fault_point_ignored,
 }
 
 
@@ -364,6 +375,8 @@ def _raw(value: int, width: int, binpnt: int, signed: bool) -> dict:
 # test of the file but the ones named.
 JS_REPLAY = "golden vectors reproduce the exact Python model bit-for-bit"
 JS_TO_FLOAT = "toFloat is the double nearest to the value"
+JS_SIGNED = "a format's signed is a Boolean"
+JS_SUBTRACT = "mult_add's subtract is a Boolean"
 
 
 def js_failures_other_than(*tests: str) -> str:
@@ -373,7 +386,8 @@ def js_failures_other_than(*tests: str) -> str:
 # The vectors the three mutations of the JavaScript port are judged by. M14: the
 # tie 0.25 -> 0.0 | 0.5, which nearest-even gives to the even 0. B1: the two
 # Q1.31 pairs whose float64 product is one LSB high. B2: the three decimal
-# strings whose nearest double rounds to another value.
+# strings whose nearest double rounds to another value. I2: a literal with two
+# digits after its point, at a binary point below it and one above.
 M14_TIE = vector_fails(
     "quantize", {"source": _raw(1, 6, 2, True), "fmt": [6, 1, True], "rounding": "nearest_even"},
     r"bits 000001 != 000000;")
@@ -391,6 +405,10 @@ B2_TENTH, B2_ABOVE_HALF, B2_BELOW_ONE = (
         ("0.1", [64, 60, True], "round", 115292150460684704, 115292150460684698),
         ("0.50000000000000001", [8, 0, True], "round", 0, 1),
         ("0.99999999999999999", [8, 0, False], "floor", 1, 0)))
+I2_BELOW, I2_ABOVE = (
+    vector_fails("fi", {"value": {"t": "str", "v": "0b1.01"}, "fmt": [8, binpnt, False]},
+                 r"expected to throw \(parse_error\) but returned a value$")
+    for binpnt in (1, 3))
 
 
 # The declaration M4 turns into an out-of-range constant, as GHDL attributes it.
@@ -671,6 +689,85 @@ def b2_js_decimals_through_number() -> None:
           "  const [, sign, whole = \"\"",
           "  return _numberRatio(Number(literal.replace(/_/g, \"\")));\n"
           "  const [, sign, whole = \"\"")
+
+
+# ---------------------------------------------------------------------------
+# Input validation. Each mutation removes one check, and nothing else, from the
+# model, the JavaScript port or the package.
+# ---------------------------------------------------------------------------
+
+def i1_model_ignores_the_point() -> None:
+    """The model reads a binary literal wherever its point stands."""
+    _edit(MODEL,
+          "    if point and digits != fmt.binpnt:\n",
+          "    if False:\n")
+
+
+def i2_js_ignores_the_point() -> None:
+    """The JavaScript port reads a binary literal wherever its point stands."""
+    _edit(JS_PORT,
+          "    if (count !== fmt.binpnt) {\n",
+          "    if (false) {\n")
+
+
+def i3_model_format_takes_booleans() -> None:
+    """The model takes a boolean width or binary point for 0 or 1."""
+    _edit(MODEL,
+          "    if _is_boolean(value):\n"
+          "        raise TypeError(f\"{name} must be an integer, not a boolean\")\n",
+          "")
+
+
+def i4_model_format_takes_fractions() -> None:
+    """The model keeps a width or a binary point as it is given."""
+    _edit(MODEL,
+          "        return index(value)\n"
+          "    except TypeError as exc:\n",
+          "        return value\n"
+          "    except TypeError as exc:\n")
+
+
+def i5_model_signed_is_truthy() -> None:
+    """The model takes any object as a format's signed."""
+    _edit(MODEL, "        _require_bool(\"signed\", self.signed)\n", "")
+
+
+def i6_model_subtract_is_truthy() -> None:
+    """The model takes any object as mult_add's subtract."""
+    _edit(MODEL, "    _require_bool(\"subtract\", subtract)\n", "")
+
+
+def i7_js_signed_is_truthy() -> None:
+    """The JavaScript port converts a format's signed to a Boolean, as 0.1.0
+    did."""
+    _edit(JS_PORT, "    _requireBoolean(\"signed\", signed);\n", "")
+    _edit(JS_PORT, "    this.signed = signed;\n", "    this.signed = Boolean(signed);\n")
+
+
+def i8_js_subtract_is_truthy() -> None:
+    """The JavaScript port takes any value as mult_add's subtract, as 0.1.0
+    did."""
+    _edit(JS_PORT, "  _requireBoolean(\"subtract\", subtract);\n", "")
+
+
+def _signed_helper_unchecked(name: str) -> None:
+    # The message stays, so the assertion can still be located: the cases fail
+    # because nothing fired, not because the assertion is gone.
+    _edit(SRC_PKG,
+          "    assert res_w >= l_vec'length and res_w >= r_vec'length\n"
+          f"      report \"lm_math_fi_pkg.{name}: ",
+          "    assert true  -- mutation: the widths are no longer checked\n"
+          f"      report \"lm_math_fi_pkg.{name}: ")
+
+
+def i9_add_sig_unchecked() -> None:
+    """f_lm_add_sig accepts a result narrower than its operands."""
+    _signed_helper_unchecked("f_lm_add_sig")
+
+
+def i10_sub_sig_unchecked() -> None:
+    """f_lm_sub_sig accepts a result narrower than its operands."""
+    _signed_helper_unchecked("f_lm_sub_sig")
 
 
 # ---------------------------------------------------------------------------
@@ -1123,6 +1220,80 @@ GATE_MUTATIONS = [
              Judge(require=(B2_TENTH, B2_ABOVE_HALF, B2_BELOW_ONE),
                    forbid=(js_failures_other_than(JS_REPLAY),),
                    golden_fault="reads a decimal string as a double")),
+    # Input validation: each mutation removes one check. The model's tests list
+    # every value a check lets through, so a judge names them. A FiFormat test
+    # covers NumPy scalars too, and must fail with I4 and I5. NumPy 1 and 2 print
+    # their scalars differently, and only with NumPy 1 does I3 also let a NumPy
+    # boolean through.
+    Mutation("I1", "the model reads a binary literal wherever its point stands",
+             "python-model", i1_model_ignores_the_point,
+             [("test_binary_point_must_be_the_formats", "FAIL:")],
+             Judge(require=(r"^FAILED \(failures=1\)$",), forbid=(r"^ERROR: ",),
+                   python_failures=(
+                       ("test_binary_point_must_be_the_formats",
+                        r"^AssertionError: Lists differ: \[\('0b1\.01', 0, 5\), \('0b1\.01', 1, 5\), "),))),
+    Mutation("I2", "the JavaScript port reads a binary literal wherever its point stands",
+             "js-golden", i2_js_ignores_the_point,
+             [(JS_REPLAY, "not ok 2 - ")],
+             Judge(require=(I2_BELOW, I2_ABOVE),
+                   forbid=(js_failures_other_than(JS_REPLAY),),
+                   golden_fault="reads a binary literal wherever its point stands")),
+    Mutation("I3", "the model's FiFormat takes a boolean width or binary point",
+             "python-model", i3_model_format_takes_booleans,
+             [("test_format_width_and_binpnt_are_not_booleans", "FAIL:")],
+             Judge(require=(r"^FAILED \(failures=1\)$",), forbid=(r"^ERROR: ",),
+                   python_failures=(
+                       ("test_format_width_and_binpnt_are_not_booleans",
+                        r"^AssertionError: \{'width': \['True', 'False'(, 'True')?\], "
+                        r"'binpnt': \['True', 'False'(, 'True')?\]\} != "),))),
+    Mutation("I4", "the model's FiFormat takes a width or binary point that is not an integer",
+             "python-model", i4_model_format_takes_fractions,
+             [("test_format_width_and_binpnt_are_integers", "FAIL:")],
+             Judge(require=(r"^FAILED \(failures=2\)$",), forbid=(r"^ERROR: ",),
+                   python_failures=(
+                       ("test_format_width_and_binpnt_are_integers",
+                        r"^AssertionError: \{'width': \['8\.5', '8\.0', "),
+                       ("test_format_takes_numpy_integers_and_no_other_numpy_scalar",
+                        r"^AssertionError: \{'width': \['(np\.float64\()?8\.0\)?'\], "
+                        r"'binpnt': \['(np\.float64\()?8\.0\)?'\]\} != ")))),
+    Mutation("I5", "the model's FiFormat takes any object as signed",
+             "python-model", i5_model_signed_is_truthy,
+             [("test_format_signed_is_a_bool", "FAIL:")],
+             Judge(require=(r"^FAILED \(failures=2\)$",), forbid=(r"^ERROR: ",),
+                   python_failures=(
+                       ("test_format_signed_is_a_bool",
+                        r"^AssertionError: Lists differ: \['0', '1', \"'false'\", \"''\", 'None', '1\.0', "
+                        r"'\[\]'\] != \[\]$"),
+                       ("test_format_takes_numpy_integers_and_no_other_numpy_scalar",
+                        r"^AssertionError: Lists differ: \['(np\.True_|True)'\] != \[\]$")))),
+    Mutation("I6", "the model's mult_add takes any object as subtract",
+             "python-model", i6_model_subtract_is_truthy,
+             [("test_mult_add_subtract_is_a_bool", "FAIL:")],
+             Judge(require=(r"^FAILED \(failures=1\)$",), forbid=(r"^ERROR: ",),
+                   python_failures=(
+                       ("test_mult_add_subtract_is_a_bool",
+                        r"^AssertionError: Lists differ: \['0', '1', \"'false'\", \"''\", 'None'\] != \[\]$"),))),
+    Mutation("I7", "the JavaScript port's FiFormat converts signed to a Boolean",
+             "js-golden", i7_js_signed_is_truthy,
+             [(JS_SIGNED, "not ok ")],
+             Judge(require=(r"^\s*error: 'Missing expected exception\.'$",),
+                   forbid=(js_failures_other_than(JS_SIGNED),))),
+    Mutation("I8", "the JavaScript port's mult_add takes any value as subtract",
+             "js-golden", i8_js_subtract_is_truthy,
+             [(JS_SUBTRACT, "not ok ")],
+             Judge(require=(r"^\s*error: 'Missing expected exception\.'$",),
+                   forbid=(js_failures_other_than(JS_SUBTRACT),))),
+    # One assertion checks both operands, so both cases of the helper must fail,
+    # and nothing else.
+    *(Mutation(tag, f"{name} accepts a result narrower than its operands",
+               "generic-domain", mutate,
+               [(f"tb_neg_pkg[{first}=5]", "ran to completion")],
+               Judge(require=tuple(rf"^\s*- tb_neg_pkg\[{generic}=5\]: the design ran to completion "
+                                   r"instead of being rejected$" for generic in (first, second)),
+                     forbid=(rf"^\s*- (?!tb_neg_pkg\[(?:{first}|{second})=5\]: )",)))
+      for tag, name, mutate, first, second in (
+          ("I9", "f_lm_add_sig", i9_add_sig_unchecked, "g_add_l_w", "g_add_r_w"),
+          ("I10", "f_lm_sub_sig", i10_sub_sig_unchecked, "g_sub_l_w", "g_sub_r_w"))),
     # The hygiene check lists a failing file by its repository-relative path,
     # as "- <path>: <reason>". The judge matches that line whole, so a file
     # elsewhere whose path merely ends in the same name does not count.
@@ -1693,7 +1864,8 @@ VECTOR_MUTATIONS = [
 # check says about them. Each one's judge is fed every one of these outputs.
 CROSS_JUDGED = ["V6", "V7", "M11", "E1", "E3", "M6", "D1", "D2", "D3", "D4",
                 "D5", "D6", "D7", "A1", "A2", "A3", "M14", "B1", "B2",
-                "G1", "G2", "G4", "G5"]
+                "G1", "G2", "G4", "G5",
+                "I1", "I2", "I3", "I4", "I5", "I6", "I7", "I8", "I9", "I10"]
 
 
 # ---------------------------------------------------------------------------
