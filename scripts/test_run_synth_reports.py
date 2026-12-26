@@ -171,6 +171,7 @@ class SynthReportTest(unittest.TestCase):
         self.good_vivado()
         self.assert_result(self.run_script(), 0, vivado="pass", quartus="missing",
                            radiant="missing", libero="missing")
+        self.assertEqual(["2023.2", "unknown", "unknown", "unknown"], [row["tool_version"] for row in self.rows])
 
     def test_a_run_that_finds_no_tool_fails(self) -> None:
         self.assert_result(self.run_script(), 2, vivado="missing", quartus="missing",
@@ -270,6 +271,7 @@ class SynthReportTest(unittest.TestCase):
     def test_emit_only_is_scripted_whatever_is_installed(self) -> None:
         self.assert_result(self.run_script("--tools", "vivado,libero", "--emit-only"), 0,
                            vivado="scripted", libero="scripted")
+        self.assertEqual(["unknown", "unknown"], [row["tool_version"] for row in self.rows])
         self.assertTrue((self.out / "vivado" / TOP / "run_vivado.tcl").exists())
 
     def test_a_request_for_nothing_is_an_error_that_deletes_nothing(self) -> None:

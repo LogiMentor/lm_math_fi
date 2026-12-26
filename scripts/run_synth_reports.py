@@ -136,6 +136,8 @@ UTIL_PATTERNS = {
 # The figures a build must report, with timing, before it can pass.
 REQUIRED_UTILIZATION = ("lut", "reg", "dsp")
 
+UNKNOWN = "unknown"
+
 # The version each tool prints in its banner or in the header of its reports.
 VERSION_PATTERNS = {
     "vivado": r"\bVivado\s+v([0-9][\w.]*)",
@@ -143,8 +145,6 @@ VERSION_PATTERNS = {
     "radiant": r"\bRadiant\b[^\n]*?\b([0-9]+\.[0-9][0-9.]*)",
     "libero": r"\bLibero\b[^\n]*?\bv?([0-9]+\.[0-9][0-9.]*)",
 }
-
-UNKNOWN = "unknown"
 
 TOOL_SUBDIRS = {
     "vivado": ("", "bin"),
@@ -172,7 +172,7 @@ class SynthResult:
     clock_period_ns: float
     generics: str
     detail: str = ""
-    tool_version: str = ""
+    tool_version: str = UNKNOWN
     fmax_mhz: float | None = None
     wns_ns: float | None = None
     utilization: dict[str, str] = field(default_factory=dict)

@@ -315,4 +315,4 @@ but only reports written after the start of a build count for that build.
 The summaries record, for each build, the tool version, device, commit, clock
 period and generics. The generics are the entity's defaults, because the generated
 scripts set none. The commit ends in `-dirty` if the working tree differs from it,
-and the version is `unknown` if the tool's output does not state it.
+and the version is `unknown` if no tool ran or its output does not state it.
