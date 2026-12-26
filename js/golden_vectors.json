@@ -27,7 +27,7 @@
   "saturate"
  ],
  "rtl_overlap_checked": true,
- "count": 7829,
+ "count": 7838,
  "vectors": [
   {
    "id": 1,
@@ -201598,10 +201598,11 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "11110",
+    "raw_signed": "-2",
+    "raw_unsigned": "30",
+    "hex": "0x1E",
+    "float": -0.5
    }
   },
   {
@@ -201623,10 +201624,11 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "00010",
+    "raw_signed": "2",
+    "raw_unsigned": "2",
+    "hex": "0x02",
+    "float": 0.5
    }
   },
   {
@@ -201648,10 +201650,11 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "11100",
+    "raw_signed": "-4",
+    "raw_unsigned": "28",
+    "hex": "0x1C",
+    "float": -1.0
    }
   },
   {
@@ -202580,10 +202583,11 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "00110",
+    "raw_signed": "6",
+    "raw_unsigned": "6",
+    "hex": "0x06",
+    "float": 1.5
    }
   },
   {
@@ -202605,10 +202609,11 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "00010",
+    "raw_signed": "2",
+    "raw_unsigned": "2",
+    "hex": "0x02",
+    "float": 0.5
    }
   },
   {
@@ -202630,10 +202635,11 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "00100",
+    "raw_signed": "4",
+    "raw_unsigned": "4",
+    "hex": "0x04",
+    "float": 1.0
    }
   },
   {
@@ -203562,10 +203568,11 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "1110",
+    "raw_signed": "-2",
+    "raw_unsigned": "14",
+    "hex": "0xE",
+    "float": -0.5
    }
   },
   {
@@ -203587,10 +203594,11 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "0010",
+    "raw_signed": "2",
+    "raw_unsigned": "2",
+    "hex": "0x2",
+    "float": 0.5
    }
   },
   {
@@ -203612,10 +203620,11 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "1100",
+    "raw_signed": "-4",
+    "raw_unsigned": "12",
+    "hex": "0xC",
+    "float": -1.0
    }
   },
   {
@@ -204539,10 +204548,11 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "0110",
+    "raw_signed": "6",
+    "raw_unsigned": "6",
+    "hex": "0x6",
+    "float": 1.5
    }
   },
   {
@@ -204564,10 +204574,11 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "0010",
+    "raw_signed": "2",
+    "raw_unsigned": "2",
+    "hex": "0x2",
+    "float": 0.5
    }
   },
   {
@@ -204589,10 +204600,11 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "0100",
+    "raw_signed": "4",
+    "raw_unsigned": "4",
+    "hex": "0x4",
+    "float": 1.0
    }
   },
   {
@@ -207478,10 +207490,11 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "11111000",
+    "raw_signed": "-8",
+    "raw_unsigned": "248",
+    "hex": "0xF8",
+    "float": -0.5
    }
   },
   {
@@ -207503,10 +207516,11 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "00001000",
+    "raw_signed": "8",
+    "raw_unsigned": "8",
+    "hex": "0x08",
+    "float": 0.5
    }
   },
   {
@@ -207528,10 +207542,11 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "11110000",
+    "raw_signed": "-16",
+    "raw_unsigned": "240",
+    "hex": "0xF0",
+    "float": -1.0
    }
   },
   {
@@ -207553,10 +207568,11 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "11110100",
+    "raw_signed": "-12",
+    "raw_unsigned": "244",
+    "hex": "0xF4",
+    "float": -0.75
    }
   },
   {
@@ -207578,10 +207594,11 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "11111100",
+    "raw_signed": "-4",
+    "raw_unsigned": "252",
+    "hex": "0xFC",
+    "float": -0.25
    }
   },
   {
@@ -207603,10 +207620,11 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "00001100",
+    "raw_signed": "12",
+    "raw_unsigned": "12",
+    "hex": "0x0C",
+    "float": 0.75
    }
   },
   {
@@ -207680,10 +207698,11 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "11111100",
+    "raw_signed": "-4",
+    "raw_unsigned": "252",
+    "hex": "0xFC",
+    "float": -0.25
    }
   },
   {
@@ -208459,10 +208478,11 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "00011000",
+    "raw_signed": "24",
+    "raw_unsigned": "24",
+    "hex": "0x18",
+    "float": 1.5
    }
   },
   {
@@ -208484,10 +208504,11 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "00001000",
+    "raw_signed": "8",
+    "raw_unsigned": "8",
+    "hex": "0x08",
+    "float": 0.5
    }
   },
   {
@@ -208509,10 +208530,11 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "00010000",
+    "raw_signed": "16",
+    "raw_unsigned": "16",
+    "hex": "0x10",
+    "float": 1.0
    }
   },
   {
@@ -208534,10 +208556,11 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "00110100",
+    "raw_signed": "52",
+    "raw_unsigned": "52",
+    "hex": "0x34",
+    "float": 3.25
    }
   },
   {
@@ -208559,10 +208582,11 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "00011100",
+    "raw_signed": "28",
+    "raw_unsigned": "28",
+    "hex": "0x1C",
+    "float": 1.75
    }
   },
   {
@@ -208584,10 +208608,11 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "00001100",
+    "raw_signed": "12",
+    "raw_unsigned": "12",
+    "hex": "0x0C",
+    "float": 0.75
    }
   },
   {
@@ -208661,10 +208686,11 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "01111100",
+    "raw_signed": "124",
+    "raw_unsigned": "124",
+    "hex": "0x7C",
+    "float": 7.75
    }
   },
   {
@@ -209293,12 +209319,12 @@
   {
    "id": 6206,
    "op": "fi",
-   "note": "review: fi 0b1.10 (4,2,u) == 1.5",
+   "note": "review: fi 0b1.1 (4,2,u) == 1.5",
    "spec": {
     "ctor": "fi",
     "value": {
      "t": "str",
-     "v": "0b1.10"
+     "v": "0b1.1"
     },
     "fmt": [
      4,
@@ -210330,10 +210356,11 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "11100100",
+    "raw_signed": "-28",
+    "raw_unsigned": "228",
+    "hex": "0xE4",
+    "float": -1.75
    }
   },
   {
@@ -210534,10 +210561,11 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "11111000",
+    "raw_signed": "-8",
+    "raw_unsigned": "248",
+    "hex": "0xF8",
+    "float": -0.5
    }
   },
   {
@@ -211808,10 +211836,11 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "00100100",
+    "raw_signed": "36",
+    "raw_unsigned": "36",
+    "hex": "0x24",
+    "float": 2.25
    }
   },
   {
@@ -212012,10 +212041,11 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "00011000",
+    "raw_signed": "24",
+    "raw_unsigned": "24",
+    "hex": "0x18",
+    "float": 1.5
    }
   },
   {
@@ -237780,10 +237810,11 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "11111100",
+    "raw_signed": "-4",
+    "raw_unsigned": "252",
+    "hex": "0xFC",
+    "float": -0.5
    }
   },
   {
@@ -237932,10 +237963,11 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "11111000",
+    "raw_signed": "-8",
+    "raw_unsigned": "248",
+    "hex": "0xF8",
+    "float": -1.0
    }
   },
   {
@@ -255756,6 +255788,416 @@
   {
    "id": 7718,
    "op": "fi",
+   "note": "binary point '0b1.1' ->(8,0) signed=True",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1.1"
+    },
+    "fmt": [
+     8,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7719,
+   "op": "fi",
+   "note": "binary point '0b1.1' ->(8,0) signed=False",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1.1"
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7720,
+   "op": "fi",
+   "note": "binary point '0b1.1' ->(8,1) signed=True",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1.1"
+    },
+    "fmt": [
+     8,
+     1,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "11111111",
+    "raw_signed": "-1",
+    "raw_unsigned": "255",
+    "hex": "0xFF",
+    "float": -0.5
+   }
+  },
+  {
+   "id": 7721,
+   "op": "fi",
+   "note": "binary point '0b1.1' ->(8,1) signed=False",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1.1"
+    },
+    "fmt": [
+     8,
+     1,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "00000011",
+    "raw_signed": "3",
+    "raw_unsigned": "3",
+    "hex": "0x03",
+    "float": 1.5
+   }
+  },
+  {
+   "id": 7722,
+   "op": "fi",
+   "note": "binary point '0b1.1' ->(8,2) signed=True",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1.1"
+    },
+    "fmt": [
+     8,
+     2,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "11111110",
+    "raw_signed": "-2",
+    "raw_unsigned": "254",
+    "hex": "0xFE",
+    "float": -0.5
+   }
+  },
+  {
+   "id": 7723,
+   "op": "fi",
+   "note": "binary point '0b1.1' ->(8,2) signed=False",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1.1"
+    },
+    "fmt": [
+     8,
+     2,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "00000110",
+    "raw_signed": "6",
+    "raw_unsigned": "6",
+    "hex": "0x06",
+    "float": 1.5
+   }
+  },
+  {
+   "id": 7724,
+   "op": "fi",
+   "note": "binary point '0b1.1' ->(8,3) signed=True",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1.1"
+    },
+    "fmt": [
+     8,
+     3,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "11111100",
+    "raw_signed": "-4",
+    "raw_unsigned": "252",
+    "hex": "0xFC",
+    "float": -0.5
+   }
+  },
+  {
+   "id": 7725,
+   "op": "fi",
+   "note": "binary point '0b1.1' ->(8,3) signed=False",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1.1"
+    },
+    "fmt": [
+     8,
+     3,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "00001100",
+    "raw_signed": "12",
+    "raw_unsigned": "12",
+    "hex": "0x0C",
+    "float": 1.5
+   }
+  },
+  {
+   "id": 7726,
+   "op": "fi",
+   "note": "binary point '0b1.10' ->(8,0) signed=True",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1.10"
+    },
+    "fmt": [
+     8,
+     0,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7727,
+   "op": "fi",
+   "note": "binary point '0b1.10' ->(8,0) signed=False",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1.10"
+    },
+    "fmt": [
+     8,
+     0,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7728,
+   "op": "fi",
+   "note": "binary point '0b1.10' ->(8,1) signed=True",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1.10"
+    },
+    "fmt": [
+     8,
+     1,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7729,
+   "op": "fi",
+   "note": "binary point '0b1.10' ->(8,1) signed=False",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1.10"
+    },
+    "fmt": [
+     8,
+     1,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "error": {
+     "category": "parse_error",
+     "py_type": "ValueError"
+    }
+   }
+  },
+  {
+   "id": 7730,
+   "op": "fi",
+   "note": "binary point '0b1.10' ->(8,2) signed=True",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1.10"
+    },
+    "fmt": [
+     8,
+     2,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "11111110",
+    "raw_signed": "-2",
+    "raw_unsigned": "254",
+    "hex": "0xFE",
+    "float": -0.5
+   }
+  },
+  {
+   "id": 7731,
+   "op": "fi",
+   "note": "binary point '0b1.10' ->(8,2) signed=False",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1.10"
+    },
+    "fmt": [
+     8,
+     2,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "00000110",
+    "raw_signed": "6",
+    "raw_unsigned": "6",
+    "hex": "0x06",
+    "float": 1.5
+   }
+  },
+  {
+   "id": 7732,
+   "op": "fi",
+   "note": "binary point '0b1.10' ->(8,3) signed=True",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1.10"
+    },
+    "fmt": [
+     8,
+     3,
+     true
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "11111100",
+    "raw_signed": "-4",
+    "raw_unsigned": "252",
+    "hex": "0xFC",
+    "float": -0.5
+   }
+  },
+  {
+   "id": 7733,
+   "op": "fi",
+   "note": "binary point '0b1.10' ->(8,3) signed=False",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1.10"
+    },
+    "fmt": [
+     8,
+     3,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "00001100",
+    "raw_signed": "12",
+    "raw_unsigned": "12",
+    "hex": "0x0C",
+    "float": 1.5
+   }
+  },
+  {
+   "id": 7734,
+   "op": "fi",
    "note": "binary point '0b1.01' ->(8,0) signed=True",
    "spec": {
     "ctor": "fi",
@@ -255779,7 +256221,7 @@
    }
   },
   {
-   "id": 7719,
+   "id": 7735,
    "op": "fi",
    "note": "binary point '0b1.01' ->(8,0) signed=False",
    "spec": {
@@ -255804,7 +256246,7 @@
    }
   },
   {
-   "id": 7720,
+   "id": 7736,
    "op": "fi",
    "note": "binary point '0b1.01' ->(8,1) signed=True",
    "spec": {
@@ -255829,7 +256271,7 @@
    }
   },
   {
-   "id": 7721,
+   "id": 7737,
    "op": "fi",
    "note": "binary point '0b1.01' ->(8,1) signed=False",
    "spec": {
@@ -255854,7 +256296,7 @@
    }
   },
   {
-   "id": 7722,
+   "id": 7738,
    "op": "fi",
    "note": "binary point '0b1.01' ->(8,2) signed=True",
    "spec": {
@@ -255880,7 +256322,7 @@
    }
   },
   {
-   "id": 7723,
+   "id": 7739,
    "op": "fi",
    "note": "binary point '0b1.01' ->(8,2) signed=False",
    "spec": {
@@ -255906,7 +256348,7 @@
    }
   },
   {
-   "id": 7724,
+   "id": 7740,
    "op": "fi",
    "note": "binary point '0b1.01' ->(8,3) signed=True",
    "spec": {
@@ -255924,14 +256366,15 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "11111010",
+    "raw_signed": "-6",
+    "raw_unsigned": "250",
+    "hex": "0xFA",
+    "float": -0.75
    }
   },
   {
-   "id": 7725,
+   "id": 7741,
    "op": "fi",
    "note": "binary point '0b1.01' ->(8,3) signed=False",
    "spec": {
@@ -255949,14 +256392,15 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "00001010",
+    "raw_signed": "10",
+    "raw_unsigned": "10",
+    "hex": "0x0A",
+    "float": 1.25
    }
   },
   {
-   "id": 7726,
+   "id": 7742,
    "op": "fi",
    "note": "binary point 'b1.01' ->(8,0) signed=True",
    "spec": {
@@ -255981,7 +256425,7 @@
    }
   },
   {
-   "id": 7727,
+   "id": 7743,
    "op": "fi",
    "note": "binary point 'b1.01' ->(8,0) signed=False",
    "spec": {
@@ -256006,7 +256450,7 @@
    }
   },
   {
-   "id": 7728,
+   "id": 7744,
    "op": "fi",
    "note": "binary point 'b1.01' ->(8,1) signed=True",
    "spec": {
@@ -256031,7 +256475,7 @@
    }
   },
   {
-   "id": 7729,
+   "id": 7745,
    "op": "fi",
    "note": "binary point 'b1.01' ->(8,1) signed=False",
    "spec": {
@@ -256056,7 +256500,7 @@
    }
   },
   {
-   "id": 7730,
+   "id": 7746,
    "op": "fi",
    "note": "binary point 'b1.01' ->(8,2) signed=True",
    "spec": {
@@ -256082,7 +256526,7 @@
    }
   },
   {
-   "id": 7731,
+   "id": 7747,
    "op": "fi",
    "note": "binary point 'b1.01' ->(8,2) signed=False",
    "spec": {
@@ -256108,7 +256552,7 @@
    }
   },
   {
-   "id": 7732,
+   "id": 7748,
    "op": "fi",
    "note": "binary point 'b1.01' ->(8,3) signed=True",
    "spec": {
@@ -256126,14 +256570,15 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "11111010",
+    "raw_signed": "-6",
+    "raw_unsigned": "250",
+    "hex": "0xFA",
+    "float": -0.75
    }
   },
   {
-   "id": 7733,
+   "id": 7749,
    "op": "fi",
    "note": "binary point 'b1.01' ->(8,3) signed=False",
    "spec": {
@@ -256151,14 +256596,15 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "00001010",
+    "raw_signed": "10",
+    "raw_unsigned": "10",
+    "hex": "0x0A",
+    "float": 1.25
    }
   },
   {
-   "id": 7734,
+   "id": 7750,
    "op": "fi",
    "note": "binary point '0b-1.01' ->(8,0) signed=True",
    "spec": {
@@ -256183,7 +256629,7 @@
    }
   },
   {
-   "id": 7735,
+   "id": 7751,
    "op": "fi",
    "note": "binary point '0b-1.01' ->(8,0) signed=False",
    "spec": {
@@ -256208,7 +256654,7 @@
    }
   },
   {
-   "id": 7736,
+   "id": 7752,
    "op": "fi",
    "note": "binary point '0b-1.01' ->(8,1) signed=True",
    "spec": {
@@ -256233,7 +256679,7 @@
    }
   },
   {
-   "id": 7737,
+   "id": 7753,
    "op": "fi",
    "note": "binary point '0b-1.01' ->(8,1) signed=False",
    "spec": {
@@ -256258,7 +256704,7 @@
    }
   },
   {
-   "id": 7738,
+   "id": 7754,
    "op": "fi",
    "note": "binary point '0b-1.01' ->(8,2) signed=True",
    "spec": {
@@ -256284,7 +256730,7 @@
    }
   },
   {
-   "id": 7739,
+   "id": 7755,
    "op": "fi",
    "note": "binary point '0b-1.01' ->(8,2) signed=False",
    "spec": {
@@ -256310,7 +256756,7 @@
    }
   },
   {
-   "id": 7740,
+   "id": 7756,
    "op": "fi",
    "note": "binary point '0b-1.01' ->(8,3) signed=True",
    "spec": {
@@ -256328,14 +256774,15 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "00000110",
+    "raw_signed": "6",
+    "raw_unsigned": "6",
+    "hex": "0x06",
+    "float": 0.75
    }
   },
   {
-   "id": 7741,
+   "id": 7757,
    "op": "fi",
    "note": "binary point '0b-1.01' ->(8,3) signed=False",
    "spec": {
@@ -256353,14 +256800,15 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "11110110",
+    "raw_signed": "246",
+    "raw_unsigned": "246",
+    "hex": "0xF6",
+    "float": 30.75
    }
   },
   {
-   "id": 7742,
+   "id": 7758,
    "op": "fi",
    "note": "binary point '0b11.01' ->(8,0) signed=True",
    "spec": {
@@ -256385,7 +256833,7 @@
    }
   },
   {
-   "id": 7743,
+   "id": 7759,
    "op": "fi",
    "note": "binary point '0b11.01' ->(8,0) signed=False",
    "spec": {
@@ -256410,7 +256858,7 @@
    }
   },
   {
-   "id": 7744,
+   "id": 7760,
    "op": "fi",
    "note": "binary point '0b11.01' ->(8,1) signed=True",
    "spec": {
@@ -256435,7 +256883,7 @@
    }
   },
   {
-   "id": 7745,
+   "id": 7761,
    "op": "fi",
    "note": "binary point '0b11.01' ->(8,1) signed=False",
    "spec": {
@@ -256460,7 +256908,7 @@
    }
   },
   {
-   "id": 7746,
+   "id": 7762,
    "op": "fi",
    "note": "binary point '0b11.01' ->(8,2) signed=True",
    "spec": {
@@ -256486,7 +256934,7 @@
    }
   },
   {
-   "id": 7747,
+   "id": 7763,
    "op": "fi",
    "note": "binary point '0b11.01' ->(8,2) signed=False",
    "spec": {
@@ -256512,7 +256960,7 @@
    }
   },
   {
-   "id": 7748,
+   "id": 7764,
    "op": "fi",
    "note": "binary point '0b11.01' ->(8,3) signed=True",
    "spec": {
@@ -256530,14 +256978,15 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "11111010",
+    "raw_signed": "-6",
+    "raw_unsigned": "250",
+    "hex": "0xFA",
+    "float": -0.75
    }
   },
   {
-   "id": 7749,
+   "id": 7765,
    "op": "fi",
    "note": "binary point '0b11.01' ->(8,3) signed=False",
    "spec": {
@@ -256555,14 +257004,15 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "00011010",
+    "raw_signed": "26",
+    "raw_unsigned": "26",
+    "hex": "0x1A",
+    "float": 3.25
    }
   },
   {
-   "id": 7750,
+   "id": 7766,
    "op": "fi",
    "note": "binary point '0b.101' ->(8,0) signed=True",
    "spec": {
@@ -256587,7 +257037,7 @@
    }
   },
   {
-   "id": 7751,
+   "id": 7767,
    "op": "fi",
    "note": "binary point '0b.101' ->(8,0) signed=False",
    "spec": {
@@ -256612,7 +257062,7 @@
    }
   },
   {
-   "id": 7752,
+   "id": 7768,
    "op": "fi",
    "note": "binary point '0b.101' ->(8,1) signed=True",
    "spec": {
@@ -256637,7 +257087,7 @@
    }
   },
   {
-   "id": 7753,
+   "id": 7769,
    "op": "fi",
    "note": "binary point '0b.101' ->(8,1) signed=False",
    "spec": {
@@ -256662,7 +257112,7 @@
    }
   },
   {
-   "id": 7754,
+   "id": 7770,
    "op": "fi",
    "note": "binary point '0b.101' ->(8,2) signed=True",
    "spec": {
@@ -256687,7 +257137,7 @@
    }
   },
   {
-   "id": 7755,
+   "id": 7771,
    "op": "fi",
    "note": "binary point '0b.101' ->(8,2) signed=False",
    "spec": {
@@ -256712,7 +257162,7 @@
    }
   },
   {
-   "id": 7756,
+   "id": 7772,
    "op": "fi",
    "note": "binary point '0b.101' ->(8,3) signed=True",
    "spec": {
@@ -256738,7 +257188,7 @@
    }
   },
   {
-   "id": 7757,
+   "id": 7773,
    "op": "fi",
    "note": "binary point '0b.101' ->(8,3) signed=False",
    "spec": {
@@ -256764,7 +257214,7 @@
    }
   },
   {
-   "id": 7758,
+   "id": 7774,
    "op": "fi",
    "note": "binary point '0b1.' ->(8,0) signed=True",
    "spec": {
@@ -256790,7 +257240,7 @@
    }
   },
   {
-   "id": 7759,
+   "id": 7775,
    "op": "fi",
    "note": "binary point '0b1.' ->(8,0) signed=False",
    "spec": {
@@ -256816,7 +257266,7 @@
    }
   },
   {
-   "id": 7760,
+   "id": 7776,
    "op": "fi",
    "note": "binary point '0b1.' ->(8,1) signed=True",
    "spec": {
@@ -256834,14 +257284,15 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "11111110",
+    "raw_signed": "-2",
+    "raw_unsigned": "254",
+    "hex": "0xFE",
+    "float": -1.0
    }
   },
   {
-   "id": 7761,
+   "id": 7777,
    "op": "fi",
    "note": "binary point '0b1.' ->(8,1) signed=False",
    "spec": {
@@ -256859,14 +257310,15 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "00000010",
+    "raw_signed": "2",
+    "raw_unsigned": "2",
+    "hex": "0x02",
+    "float": 1.0
    }
   },
   {
-   "id": 7762,
+   "id": 7778,
    "op": "fi",
    "note": "binary point '0b1.' ->(8,2) signed=True",
    "spec": {
@@ -256884,14 +257336,15 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "11111100",
+    "raw_signed": "-4",
+    "raw_unsigned": "252",
+    "hex": "0xFC",
+    "float": -1.0
    }
   },
   {
-   "id": 7763,
+   "id": 7779,
    "op": "fi",
    "note": "binary point '0b1.' ->(8,2) signed=False",
    "spec": {
@@ -256909,14 +257362,15 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "00000100",
+    "raw_signed": "4",
+    "raw_unsigned": "4",
+    "hex": "0x04",
+    "float": 1.0
    }
   },
   {
-   "id": 7764,
+   "id": 7780,
    "op": "fi",
    "note": "binary point '0b1.' ->(8,3) signed=True",
    "spec": {
@@ -256934,14 +257388,15 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "11111000",
+    "raw_signed": "-8",
+    "raw_unsigned": "248",
+    "hex": "0xF8",
+    "float": -1.0
    }
   },
   {
-   "id": 7765,
+   "id": 7781,
    "op": "fi",
    "note": "binary point '0b1.' ->(8,3) signed=False",
    "spec": {
@@ -256959,14 +257414,15 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "00001000",
+    "raw_signed": "8",
+    "raw_unsigned": "8",
+    "hex": "0x08",
+    "float": 1.0
    }
   },
   {
-   "id": 7766,
+   "id": 7782,
    "op": "fi",
    "note": "binary point '0b.' ->(8,0) signed=True",
    "spec": {
@@ -256991,7 +257447,7 @@
    }
   },
   {
-   "id": 7767,
+   "id": 7783,
    "op": "fi",
    "note": "binary point '0b.' ->(8,0) signed=False",
    "spec": {
@@ -257016,7 +257472,7 @@
    }
   },
   {
-   "id": 7768,
+   "id": 7784,
    "op": "fi",
    "note": "binary point '0b.' ->(8,1) signed=True",
    "spec": {
@@ -257041,7 +257497,7 @@
    }
   },
   {
-   "id": 7769,
+   "id": 7785,
    "op": "fi",
    "note": "binary point '0b.' ->(8,1) signed=False",
    "spec": {
@@ -257066,7 +257522,7 @@
    }
   },
   {
-   "id": 7770,
+   "id": 7786,
    "op": "fi",
    "note": "binary point '0b.' ->(8,2) signed=True",
    "spec": {
@@ -257091,7 +257547,7 @@
    }
   },
   {
-   "id": 7771,
+   "id": 7787,
    "op": "fi",
    "note": "binary point '0b.' ->(8,2) signed=False",
    "spec": {
@@ -257116,7 +257572,7 @@
    }
   },
   {
-   "id": 7772,
+   "id": 7788,
    "op": "fi",
    "note": "binary point '0b.' ->(8,3) signed=True",
    "spec": {
@@ -257141,7 +257597,7 @@
    }
   },
   {
-   "id": 7773,
+   "id": 7789,
    "op": "fi",
    "note": "binary point '0b.' ->(8,3) signed=False",
    "spec": {
@@ -257166,7 +257622,7 @@
    }
   },
   {
-   "id": 7774,
+   "id": 7790,
    "op": "fi",
    "note": "binary point '0b1_0.0_1' ->(8,0) signed=True",
    "spec": {
@@ -257191,7 +257647,7 @@
    }
   },
   {
-   "id": 7775,
+   "id": 7791,
    "op": "fi",
    "note": "binary point '0b1_0.0_1' ->(8,0) signed=False",
    "spec": {
@@ -257216,7 +257672,7 @@
    }
   },
   {
-   "id": 7776,
+   "id": 7792,
    "op": "fi",
    "note": "binary point '0b1_0.0_1' ->(8,1) signed=True",
    "spec": {
@@ -257241,7 +257697,7 @@
    }
   },
   {
-   "id": 7777,
+   "id": 7793,
    "op": "fi",
    "note": "binary point '0b1_0.0_1' ->(8,1) signed=False",
    "spec": {
@@ -257266,7 +257722,7 @@
    }
   },
   {
-   "id": 7778,
+   "id": 7794,
    "op": "fi",
    "note": "binary point '0b1_0.0_1' ->(8,2) signed=True",
    "spec": {
@@ -257292,7 +257748,7 @@
    }
   },
   {
-   "id": 7779,
+   "id": 7795,
    "op": "fi",
    "note": "binary point '0b1_0.0_1' ->(8,2) signed=False",
    "spec": {
@@ -257318,7 +257774,7 @@
    }
   },
   {
-   "id": 7780,
+   "id": 7796,
    "op": "fi",
    "note": "binary point '0b1_0.0_1' ->(8,3) signed=True",
    "spec": {
@@ -257336,14 +257792,15 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "11110010",
+    "raw_signed": "-14",
+    "raw_unsigned": "242",
+    "hex": "0xF2",
+    "float": -1.75
    }
   },
   {
-   "id": 7781,
+   "id": 7797,
    "op": "fi",
    "note": "binary point '0b1_0.0_1' ->(8,3) signed=False",
    "spec": {
@@ -257361,216 +257818,15 @@
     "overflow": "wrap"
    },
    "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
+    "bits": "00010010",
+    "raw_signed": "18",
+    "raw_unsigned": "18",
+    "hex": "0x12",
+    "float": 2.25
    }
   },
   {
-   "id": 7782,
-   "op": "fi",
-   "note": "binary point '0b1.0 1' ->(8,0) signed=True",
-   "spec": {
-    "ctor": "fi",
-    "value": {
-     "t": "str",
-     "v": "0b1.0 1"
-    },
-    "fmt": [
-     8,
-     0,
-     true
-    ],
-    "rounding": "trunc_bits",
-    "overflow": "wrap"
-   },
-   "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
-   }
-  },
-  {
-   "id": 7783,
-   "op": "fi",
-   "note": "binary point '0b1.0 1' ->(8,0) signed=False",
-   "spec": {
-    "ctor": "fi",
-    "value": {
-     "t": "str",
-     "v": "0b1.0 1"
-    },
-    "fmt": [
-     8,
-     0,
-     false
-    ],
-    "rounding": "trunc_bits",
-    "overflow": "wrap"
-   },
-   "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
-   }
-  },
-  {
-   "id": 7784,
-   "op": "fi",
-   "note": "binary point '0b1.0 1' ->(8,1) signed=True",
-   "spec": {
-    "ctor": "fi",
-    "value": {
-     "t": "str",
-     "v": "0b1.0 1"
-    },
-    "fmt": [
-     8,
-     1,
-     true
-    ],
-    "rounding": "trunc_bits",
-    "overflow": "wrap"
-   },
-   "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
-   }
-  },
-  {
-   "id": 7785,
-   "op": "fi",
-   "note": "binary point '0b1.0 1' ->(8,1) signed=False",
-   "spec": {
-    "ctor": "fi",
-    "value": {
-     "t": "str",
-     "v": "0b1.0 1"
-    },
-    "fmt": [
-     8,
-     1,
-     false
-    ],
-    "rounding": "trunc_bits",
-    "overflow": "wrap"
-   },
-   "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
-   }
-  },
-  {
-   "id": 7786,
-   "op": "fi",
-   "note": "binary point '0b1.0 1' ->(8,2) signed=True",
-   "spec": {
-    "ctor": "fi",
-    "value": {
-     "t": "str",
-     "v": "0b1.0 1"
-    },
-    "fmt": [
-     8,
-     2,
-     true
-    ],
-    "rounding": "trunc_bits",
-    "overflow": "wrap"
-   },
-   "expect": {
-    "bits": "11111101",
-    "raw_signed": "-3",
-    "raw_unsigned": "253",
-    "hex": "0xFD",
-    "float": -0.75
-   }
-  },
-  {
-   "id": 7787,
-   "op": "fi",
-   "note": "binary point '0b1.0 1' ->(8,2) signed=False",
-   "spec": {
-    "ctor": "fi",
-    "value": {
-     "t": "str",
-     "v": "0b1.0 1"
-    },
-    "fmt": [
-     8,
-     2,
-     false
-    ],
-    "rounding": "trunc_bits",
-    "overflow": "wrap"
-   },
-   "expect": {
-    "bits": "00000101",
-    "raw_signed": "5",
-    "raw_unsigned": "5",
-    "hex": "0x05",
-    "float": 1.25
-   }
-  },
-  {
-   "id": 7788,
-   "op": "fi",
-   "note": "binary point '0b1.0 1' ->(8,3) signed=True",
-   "spec": {
-    "ctor": "fi",
-    "value": {
-     "t": "str",
-     "v": "0b1.0 1"
-    },
-    "fmt": [
-     8,
-     3,
-     true
-    ],
-    "rounding": "trunc_bits",
-    "overflow": "wrap"
-   },
-   "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
-   }
-  },
-  {
-   "id": 7789,
-   "op": "fi",
-   "note": "binary point '0b1.0 1' ->(8,3) signed=False",
-   "spec": {
-    "ctor": "fi",
-    "value": {
-     "t": "str",
-     "v": "0b1.0 1"
-    },
-    "fmt": [
-     8,
-     3,
-     false
-    ],
-    "rounding": "trunc_bits",
-    "overflow": "wrap"
-   },
-   "expect": {
-    "error": {
-     "category": "parse_error",
-     "py_type": "ValueError"
-    }
-   }
-  },
-  {
-   "id": 7790,
+   "id": 7798,
    "op": "fi",
    "note": "binary point '0b1.0.1' ->(8,0) signed=True",
    "spec": {
@@ -257595,7 +257851,7 @@
    }
   },
   {
-   "id": 7791,
+   "id": 7799,
    "op": "fi",
    "note": "binary point '0b1.0.1' ->(8,0) signed=False",
    "spec": {
@@ -257620,7 +257876,7 @@
    }
   },
   {
-   "id": 7792,
+   "id": 7800,
    "op": "fi",
    "note": "binary point '0b1.0.1' ->(8,1) signed=True",
    "spec": {
@@ -257645,7 +257901,7 @@
    }
   },
   {
-   "id": 7793,
+   "id": 7801,
    "op": "fi",
    "note": "binary point '0b1.0.1' ->(8,1) signed=False",
    "spec": {
@@ -257670,7 +257926,7 @@
    }
   },
   {
-   "id": 7794,
+   "id": 7802,
    "op": "fi",
    "note": "binary point '0b1.0.1' ->(8,2) signed=True",
    "spec": {
@@ -257695,7 +257951,7 @@
    }
   },
   {
-   "id": 7795,
+   "id": 7803,
    "op": "fi",
    "note": "binary point '0b1.0.1' ->(8,2) signed=False",
    "spec": {
@@ -257720,7 +257976,7 @@
    }
   },
   {
-   "id": 7796,
+   "id": 7804,
    "op": "fi",
    "note": "binary point '0b1.0.1' ->(8,3) signed=True",
    "spec": {
@@ -257745,7 +258001,7 @@
    }
   },
   {
-   "id": 7797,
+   "id": 7805,
    "op": "fi",
    "note": "binary point '0b1.0.1' ->(8,3) signed=False",
    "spec": {
@@ -257770,7 +258026,7 @@
    }
   },
   {
-   "id": 7798,
+   "id": 7806,
    "op": "fi",
    "note": "binary point '0b1..' ->(8,0) signed=True",
    "spec": {
@@ -257795,7 +258051,7 @@
    }
   },
   {
-   "id": 7799,
+   "id": 7807,
    "op": "fi",
    "note": "binary point '0b1..' ->(8,0) signed=False",
    "spec": {
@@ -257820,7 +258076,7 @@
    }
   },
   {
-   "id": 7800,
+   "id": 7808,
    "op": "fi",
    "note": "binary point '0b1..' ->(8,1) signed=True",
    "spec": {
@@ -257845,7 +258101,7 @@
    }
   },
   {
-   "id": 7801,
+   "id": 7809,
    "op": "fi",
    "note": "binary point '0b1..' ->(8,1) signed=False",
    "spec": {
@@ -257870,7 +258126,7 @@
    }
   },
   {
-   "id": 7802,
+   "id": 7810,
    "op": "fi",
    "note": "binary point '0b1..' ->(8,2) signed=True",
    "spec": {
@@ -257895,7 +258151,7 @@
    }
   },
   {
-   "id": 7803,
+   "id": 7811,
    "op": "fi",
    "note": "binary point '0b1..' ->(8,2) signed=False",
    "spec": {
@@ -257920,7 +258176,7 @@
    }
   },
   {
-   "id": 7804,
+   "id": 7812,
    "op": "fi",
    "note": "binary point '0b1..' ->(8,3) signed=True",
    "spec": {
@@ -257945,7 +258201,7 @@
    }
   },
   {
-   "id": 7805,
+   "id": 7813,
    "op": "fi",
    "note": "binary point '0b1..' ->(8,3) signed=False",
    "spec": {
@@ -257970,7 +258226,7 @@
    }
   },
   {
-   "id": 7806,
+   "id": 7814,
    "op": "fi",
    "note": "binary point '0b..' ->(8,0) signed=True",
    "spec": {
@@ -257995,7 +258251,7 @@
    }
   },
   {
-   "id": 7807,
+   "id": 7815,
    "op": "fi",
    "note": "binary point '0b..' ->(8,0) signed=False",
    "spec": {
@@ -258020,7 +258276,7 @@
    }
   },
   {
-   "id": 7808,
+   "id": 7816,
    "op": "fi",
    "note": "binary point '0b..' ->(8,1) signed=True",
    "spec": {
@@ -258045,7 +258301,7 @@
    }
   },
   {
-   "id": 7809,
+   "id": 7817,
    "op": "fi",
    "note": "binary point '0b..' ->(8,1) signed=False",
    "spec": {
@@ -258070,7 +258326,7 @@
    }
   },
   {
-   "id": 7810,
+   "id": 7818,
    "op": "fi",
    "note": "binary point '0b..' ->(8,2) signed=True",
    "spec": {
@@ -258095,7 +258351,7 @@
    }
   },
   {
-   "id": 7811,
+   "id": 7819,
    "op": "fi",
    "note": "binary point '0b..' ->(8,2) signed=False",
    "spec": {
@@ -258120,7 +258376,7 @@
    }
   },
   {
-   "id": 7812,
+   "id": 7820,
    "op": "fi",
    "note": "binary point '0b..' ->(8,3) signed=True",
    "spec": {
@@ -258145,7 +258401,7 @@
    }
   },
   {
-   "id": 7813,
+   "id": 7821,
    "op": "fi",
    "note": "binary point '0b..' ->(8,3) signed=False",
    "spec": {
@@ -258170,7 +258426,7 @@
    }
   },
   {
-   "id": 7814,
+   "id": 7822,
    "op": "fi",
    "note": "binary point '0b1111111.01' ->(8,0) signed=True",
    "spec": {
@@ -258195,7 +258451,7 @@
    }
   },
   {
-   "id": 7815,
+   "id": 7823,
    "op": "fi",
    "note": "binary point '0b1111111.01' ->(8,0) signed=False",
    "spec": {
@@ -258220,7 +258476,7 @@
    }
   },
   {
-   "id": 7816,
+   "id": 7824,
    "op": "fi",
    "note": "binary point '0b1111111.01' ->(8,1) signed=True",
    "spec": {
@@ -258245,7 +258501,7 @@
    }
   },
   {
-   "id": 7817,
+   "id": 7825,
    "op": "fi",
    "note": "binary point '0b1111111.01' ->(8,1) signed=False",
    "spec": {
@@ -258270,7 +258526,7 @@
    }
   },
   {
-   "id": 7818,
+   "id": 7826,
    "op": "fi",
    "note": "binary point '0b1111111.01' ->(8,2) signed=True",
    "spec": {
@@ -258295,7 +258551,7 @@
    }
   },
   {
-   "id": 7819,
+   "id": 7827,
    "op": "fi",
    "note": "binary point '0b1111111.01' ->(8,2) signed=False",
    "spec": {
@@ -258320,7 +258576,7 @@
    }
   },
   {
-   "id": 7820,
+   "id": 7828,
    "op": "fi",
    "note": "binary point '0b1111111.01' ->(8,3) signed=True",
    "spec": {
@@ -258345,7 +258601,7 @@
    }
   },
   {
-   "id": 7821,
+   "id": 7829,
    "op": "fi",
    "note": "binary point '0b1111111.01' ->(8,3) signed=False",
    "spec": {
@@ -258370,7 +258626,7 @@
    }
   },
   {
-   "id": 7822,
+   "id": 7830,
    "op": "fi",
    "note": "binary point '0b111111.01' ->(8,0) signed=True",
    "spec": {
@@ -258395,7 +258651,7 @@
    }
   },
   {
-   "id": 7823,
+   "id": 7831,
    "op": "fi",
    "note": "binary point '0b111111.01' ->(8,0) signed=False",
    "spec": {
@@ -258420,7 +258676,7 @@
    }
   },
   {
-   "id": 7824,
+   "id": 7832,
    "op": "fi",
    "note": "binary point '0b111111.01' ->(8,1) signed=True",
    "spec": {
@@ -258445,7 +258701,7 @@
    }
   },
   {
-   "id": 7825,
+   "id": 7833,
    "op": "fi",
    "note": "binary point '0b111111.01' ->(8,1) signed=False",
    "spec": {
@@ -258470,7 +258726,7 @@
    }
   },
   {
-   "id": 7826,
+   "id": 7834,
    "op": "fi",
    "note": "binary point '0b111111.01' ->(8,2) signed=True",
    "spec": {
@@ -258496,7 +258752,7 @@
    }
   },
   {
-   "id": 7827,
+   "id": 7835,
    "op": "fi",
    "note": "binary point '0b111111.01' ->(8,2) signed=False",
    "spec": {
@@ -258522,7 +258778,7 @@
    }
   },
   {
-   "id": 7828,
+   "id": 7836,
    "op": "fi",
    "note": "binary point '0b111111.01' ->(8,3) signed=True",
    "spec": {
@@ -258547,7 +258803,7 @@
    }
   },
   {
-   "id": 7829,
+   "id": 7837,
    "op": "fi",
    "note": "binary point '0b111111.01' ->(8,3) signed=False",
    "spec": {
@@ -258569,6 +258825,32 @@
      "category": "parse_error",
      "py_type": "ValueError"
     }
+   }
+  },
+  {
+   "id": 7838,
+   "op": "fi",
+   "note": "binary point 0b1.1 (16,12,u) == 1.5",
+   "spec": {
+    "ctor": "fi",
+    "value": {
+     "t": "str",
+     "v": "0b1.1"
+    },
+    "fmt": [
+     16,
+     12,
+     false
+    ],
+    "rounding": "trunc_bits",
+    "overflow": "wrap"
+   },
+   "expect": {
+    "bits": "0001100000000000",
+    "raw_signed": "6144",
+    "raw_unsigned": "6144",
+    "hex": "0x1800",
+    "float": 1.5
    }
   }
  ]

@@ -19,7 +19,7 @@
  *   - a decimal string is the exact rational number it spells, so "0.1" is one
  *     tenth, not the double nearest to it;
  *   - a string is ASCII: any other character in it throws a "parse_error";
- *   - a binary literal with a point has exactly `binpnt` digits after it;
+ *   - a binary literal with a point has at most `binpnt` digits after it;
  *   - a non-finite input, as a Number (Infinity, -Infinity, NaN) or a string
  *     ("inf", "infinity", "nan", any case, either sign), throws a
  *     "domain_error"; nothing else does, and nothing depends on a 64-bit range.
@@ -55,9 +55,10 @@
  *      unsigned format. The functions sub and mult_add quantize that exact value,
  *      so saturation clamps a negative one to 0 and wrapping reduces it modulo
  *      2**width of the output.
- *  13. A binary literal with a point has exactly binpnt digits after it, or throws
- *      a "parse_error". 0.1.0 padded a shorter fraction and ignored the position
- *      of the point in a longer one.
+ *  13. A binary literal with more than binpnt digits after its point throws a
+ *      "parse_error", where 0.1.0 ignored the position of the point, and so does
+ *      one with a point and no digit. A shorter fraction is padded with zeros, as
+ *      before.
  *  14. A format's `signed` and mult_add's `subtract` are Booleans, or undefined for
  *      the default. Anything else throws a "config_error", where 0.1.0 took any
  *      truthy value, the string "false" included, for true.
@@ -566,10 +567,11 @@ function _parseString(text, fmt) {
   return { num: _parseInteger(literal, 10), den: 1n };
 }
 
-// A binary literal as a raw value of the format. A binary point must stand where
-// the format has its own, with binpnt digits after it; a second point is not a
-// digit, and _binaryInteger rejects it. An underscore is not a digit, and must
-// stand between two digits or right after the prefix.
+// A binary literal as a raw value of the format. With a binary point, the digits
+// after it are padded with zeros to binpnt digits first; more than that are
+// rejected, zeros included. A second point is not a digit, and _binaryInteger
+// rejects it. An underscore is not a digit, and must stand between two digits or
+// right after the prefix.
 function _binaryRaw(literal, fmt) {
   let digits = literal.replace(/([01b])_(?=[01])/g, "$1");
   if (digits.includes("_")) {
@@ -580,15 +582,20 @@ function _binaryRaw(literal, fmt) {
   }
   const point = digits.indexOf(".");
   if (point !== -1) {
+    const whole = digits.slice(0, point);
     const fraction = digits.slice(point + 1);
     const count = fraction.replace(/[^01]/g, "").length;
-    if (count !== fmt.binpnt) {
+    if (count > fmt.binpnt) {
       throw new FiError(
-        `binary literal '${literal}' has ${count} fractional digits, but the format has ${fmt.binpnt}`,
+        `binary literal '${literal}' has ${count} fractional digits, more than the format's ${fmt.binpnt}`,
         "parse_error"
       );
     }
-    digits = digits.slice(0, point) + fraction;
+    // The padding would otherwise give a literal without digits some.
+    if (count === 0 && !/[01]/.test(whole.replace("0b", "b"))) {
+      throw new FiError(`binary literal '${literal}' has no digits`, "parse_error");
+    }
+    digits = whole + fraction + "0".repeat(Math.max(0, fmt.binpnt - fraction.length));
   }
   return _binaryInteger(digits, fmt);
 }

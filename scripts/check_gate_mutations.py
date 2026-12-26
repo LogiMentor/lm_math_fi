@@ -49,8 +49,8 @@ A judge can be too loose as well as too strict: if two mutations fail the same
 check, a judge that only looks for that check's failure would accept either
 mutation's output for the other. It can also overlook a failure the mutation does
 not explain. So the judges of the JavaScript port's mutations that fail the
-golden replay, M14, B1, B2 and I2, require it to fail on exactly the vectors
-their fault reaches, no fewer and no more: the same fault is applied to the exact
+golden replay, M14, B1, B2, I2, I12 and I14, require it to fail on exactly the
+vectors their fault reaches, no fewer and no more: the same fault is applied to the exact
 Python model, in memory, and the vectors whose result it changes are the ones
 that must fail.
 
@@ -305,21 +305,47 @@ def _fault_decimals_through_float64(model) -> list:
     return [mock.patch.object(model, "_decimal_fraction", lambda literal: Fraction(float(literal)))]
 
 
-def _fault_point_ignored(model) -> list:
-    """I2 in the model: the first point of a binary literal is dropped, wherever
-    it stands."""
+def _binary_fraction_fault(model, change) -> list:
+    """The model's _binary_fraction, given what change() makes of the text
+    before the point, the text after it and the number of digits to pad."""
+    exact_fraction = model._binary_fraction
+
     def binary_fraction(literal, fmt):
-        digits = literal.replace(".", "", 1)
-        return Fraction(model._binary_integer(digits, fmt.signed, fmt.width), 1 << fmt.binpnt)
+        whole, point, fraction = literal.partition(".")
+        changed = change(whole, fraction, fmt.binpnt - sum(c in "01" for c in fraction)) if point else None
+        if changed is None:
+            return exact_fraction(literal, fmt)
+        return Fraction(model._binary_integer(changed, fmt.signed, fmt.width), 1 << fmt.binpnt)
 
     return [mock.patch.object(model, "_binary_fraction", binary_fraction)]
+
+
+def _fault_excess_digits_taken(model) -> list:
+    """I2 in the model: a fraction longer than the format's keeps its digits."""
+    return _binary_fraction_fault(
+        model, lambda whole, fraction, short: whole + fraction if short < 0 else None)
+
+
+def _fault_fraction_not_padded(model) -> list:
+    """I12 in the model: a fraction shorter than the format's is not padded. A
+    literal without a digit is still rejected."""
+    return _binary_fraction_fault(
+        model, lambda whole, fraction, short: whole + fraction if short > 0 else None)
+
+
+def _fault_no_digits_padded(model) -> list:
+    """I14 in the model: a literal with a point and no digit is all padding."""
+    return _binary_fraction_fault(
+        model, lambda whole, fraction, short: whole + fraction + "0" * short if short > 0 else None)
 
 
 GOLDEN_FAULTS = {
     "rounds every nearest-even tie up": _fault_ties_up,
     "narrows through float64": _fault_narrowing_through_float64,
     "reads a decimal string as a double": _fault_decimals_through_float64,
-    "reads a binary literal wherever its point stands": _fault_point_ignored,
+    "takes excess fractional digits in a binary literal": _fault_excess_digits_taken,
+    "does not pad a short binary fraction": _fault_fraction_not_padded,
+    "pads a binary literal that has no digit": _fault_no_digits_padded,
 }
 
 
@@ -386,8 +412,9 @@ def js_failures_other_than(*tests: str) -> str:
 # The vectors the three mutations of the JavaScript port are judged by. M14: the
 # tie 0.25 -> 0.0 | 0.5, which nearest-even gives to the even 0. B1: the two
 # Q1.31 pairs whose float64 product is one LSB high. B2: the three decimal
-# strings whose nearest double rounds to another value. I2: a literal with two
-# digits after its point, at a binary point below it and one above.
+# strings whose nearest double rounds to another value. I2: "0b1.01" at binary
+# point 1, and "0b1.10", whose extra digit is a zero. I12: 1.5 at binary point 12
+# and "0b1." at 3. I14: "0b." in both signednesses.
 M14_TIE = vector_fails(
     "quantize", {"source": _raw(1, 6, 2, True), "fmt": [6, 1, True], "rounding": "nearest_even"},
     r"bits 000001 != 000000;")
@@ -405,10 +432,18 @@ B2_TENTH, B2_ABOVE_HALF, B2_BELOW_ONE = (
         ("0.1", [64, 60, True], "round", 115292150460684704, 115292150460684698),
         ("0.50000000000000001", [8, 0, True], "round", 0, 1),
         ("0.99999999999999999", [8, 0, False], "floor", 1, 0)))
-I2_BELOW, I2_ABOVE = (
-    vector_fails("fi", {"value": {"t": "str", "v": "0b1.01"}, "fmt": [8, binpnt, False]},
+I2_EXCESS_ONE, I2_EXCESS_ZERO = (
+    vector_fails("fi", {"value": {"t": "str", "v": text}, "fmt": [8, 1, False]},
                  r"expected to throw \(parse_error\) but returned a value$")
-    for binpnt in (1, 3))
+    for text in ("0b1.01", "0b1.10"))
+I12_ONE_AND_A_HALF, I12_POINT_AT_THE_END = (
+    vector_fails("fi", {"value": {"t": "str", "v": text}, "fmt": fmt},
+                 rf"bits [01]+ != [01]+; raw_signed {wrong} != {exact};")
+    for text, fmt, wrong, exact in (("0b1.1", [16, 12, False], 3, 6144), ("0b1.", [8, 3, False], 1, 8)))
+I14_SIGNED, I14_UNSIGNED = (
+    vector_fails("fi", {"value": {"t": "str", "v": "0b."}, "fmt": [8, 2, signed]},
+                 r"expected to throw \(parse_error\) but returned a value$")
+    for signed in (True, False))
 
 
 # The declaration M4 turns into an out-of-range constant, as GHDL attributes it.
@@ -696,17 +731,18 @@ def b2_js_decimals_through_number() -> None:
 # model, the JavaScript port or the package.
 # ---------------------------------------------------------------------------
 
-def i1_model_ignores_the_point() -> None:
-    """The model reads a binary literal wherever its point stands."""
+def i1_model_takes_excess_digits() -> None:
+    """The model reads a binary literal with more digits after its point than
+    the format has, as if the point were not there."""
     _edit(MODEL,
-          "    if point and digits != fmt.binpnt:\n",
-          "    if False:\n")
+          "        if digits > fmt.binpnt:\n",
+          "        if False:\n")
 
 
-def i2_js_ignores_the_point() -> None:
-    """The JavaScript port reads a binary literal wherever its point stands."""
+def i2_js_takes_excess_digits() -> None:
+    """The JavaScript port does the same."""
     _edit(JS_PORT,
-          "    if (count !== fmt.binpnt) {\n",
+          "    if (count > fmt.binpnt) {\n",
           "    if (false) {\n")
 
 
@@ -768,6 +804,34 @@ def i9_add_sig_unchecked() -> None:
 def i10_sub_sig_unchecked() -> None:
     """f_lm_sub_sig accepts a result narrower than its operands."""
     _signed_helper_unchecked("f_lm_sub_sig")
+
+
+def i11_model_does_not_pad() -> None:
+    """The model reads a short binary fraction without padding it, as if its
+    last digit were the last of the format."""
+    _edit(MODEL, "        fraction += \"0\" * (fmt.binpnt - len(fraction))\n", "")
+
+
+def i12_js_does_not_pad() -> None:
+    """The JavaScript port does the same."""
+    _edit(JS_PORT,
+          "    digits = whole + fraction + \"0\".repeat(Math.max(0, fmt.binpnt - fraction.length));\n",
+          "    digits = whole + fraction;\n")
+
+
+def i13_model_pads_no_digits() -> None:
+    """The model pads a binary literal that has a point and no digit, so that it
+    reads as 0."""
+    _edit(MODEL,
+          "        if not digits and not any(",
+          "        if False and not any(")
+
+
+def i14_js_pads_no_digits() -> None:
+    """The JavaScript port does the same."""
+    _edit(JS_PORT,
+          "    if (count === 0 && !",
+          "    if (false && !")
 
 
 # ---------------------------------------------------------------------------
@@ -1225,19 +1289,19 @@ GATE_MUTATIONS = [
     # covers NumPy scalars too, and must fail with I4 and I5. NumPy 1 and 2 print
     # their scalars differently, and only with NumPy 1 does I3 also let a NumPy
     # boolean through.
-    Mutation("I1", "the model reads a binary literal wherever its point stands",
-             "python-model", i1_model_ignores_the_point,
-             [("test_binary_point_must_be_the_formats", "FAIL:")],
+    Mutation("I1", "the model takes excess fractional digits in a binary literal",
+             "python-model", i1_model_takes_excess_digits,
+             [("test_excess_fractional_digits_are_rejected", "FAIL:")],
              Judge(require=(r"^FAILED \(failures=1\)$",), forbid=(r"^ERROR: ",),
                    python_failures=(
-                       ("test_binary_point_must_be_the_formats",
-                        r"^AssertionError: Lists differ: \[\('0b1\.01', 0, 5\), \('0b1\.01', 1, 5\), "),))),
-    Mutation("I2", "the JavaScript port reads a binary literal wherever its point stands",
-             "js-golden", i2_js_ignores_the_point,
+                       ("test_excess_fractional_digits_are_rejected",
+                        r"^AssertionError: Lists differ: \[\('0b1\.01', 1, 5\), "),))),
+    Mutation("I2", "the JavaScript port takes excess fractional digits in a binary literal",
+             "js-golden", i2_js_takes_excess_digits,
              [(JS_REPLAY, "not ok 2 - ")],
-             Judge(require=(I2_BELOW, I2_ABOVE),
+             Judge(require=(I2_EXCESS_ONE, I2_EXCESS_ZERO),
                    forbid=(js_failures_other_than(JS_REPLAY),),
-                   golden_fault="reads a binary literal wherever its point stands")),
+                   golden_fault="takes excess fractional digits in a binary literal")),
     Mutation("I3", "the model's FiFormat takes a boolean width or binary point",
              "python-model", i3_model_format_takes_booleans,
              [("test_format_width_and_binpnt_are_not_booleans", "FAIL:")],
@@ -1294,6 +1358,34 @@ GATE_MUTATIONS = [
       for tag, name, mutate, first, second in (
           ("I9", "f_lm_add_sig", i9_add_sig_unchecked, "g_add_l_w", "g_add_r_w"),
           ("I10", "f_lm_sub_sig", i10_sub_sig_unchecked, "g_sub_l_w", "g_sub_r_w"))),
+    Mutation("I11", "the model does not pad a short binary fraction",
+             "python-model", i11_model_does_not_pad,
+             [("test_a_short_binary_fraction_is_padded_with_zeros", "FAIL:")],
+             Judge(require=(r"^FAILED \(failures=2\)$",), forbid=(r"^ERROR: ",),
+                   python_failures=(
+                       ("test_a_short_binary_fraction_is_padded_with_zeros",
+                        r"^First differing element 1:\n\('0b1\.1', 2, 3\)\n\('0b1\.1', 2, 6\)$"),
+                       ("test_underscores_between_binary_digits_are_not_bits",
+                        r"^AssertionError: 5 != 10$")))),
+    Mutation("I12", "the JavaScript port does not pad a short binary fraction",
+             "js-golden", i12_js_does_not_pad,
+             [(JS_REPLAY, "not ok 2 - ")],
+             Judge(require=(I12_ONE_AND_A_HALF, I12_POINT_AT_THE_END),
+                   forbid=(js_failures_other_than(JS_REPLAY),),
+                   golden_fault="does not pad a short binary fraction")),
+    Mutation("I13", "the model pads a binary literal that has no digit",
+             "python-model", i13_model_pads_no_digits,
+             [("test_a_binary_point_needs_a_digit", "FAIL:")],
+             Judge(require=(r"^FAILED \(failures=1\)$",), forbid=(r"^ERROR: ",),
+                   python_failures=(
+                       ("test_a_binary_point_needs_a_digit",
+                        r"^AssertionError: Lists differ: \[\('0b\.', 1, 0\), \('0b\.', 2, 0\), "),))),
+    Mutation("I14", "the JavaScript port pads a binary literal that has no digit",
+             "js-golden", i14_js_pads_no_digits,
+             [(JS_REPLAY, "not ok 2 - ")],
+             Judge(require=(I14_SIGNED, I14_UNSIGNED),
+                   forbid=(js_failures_other_than(JS_REPLAY),),
+                   golden_fault="pads a binary literal that has no digit")),
     # The hygiene check lists a failing file by its repository-relative path,
     # as "- <path>: <reason>". The judge matches that line whole, so a file
     # elsewhere whose path merely ends in the same name does not count.
@@ -1865,7 +1957,8 @@ VECTOR_MUTATIONS = [
 CROSS_JUDGED = ["V6", "V7", "M11", "E1", "E3", "M6", "D1", "D2", "D3", "D4",
                 "D5", "D6", "D7", "A1", "A2", "A3", "M14", "B1", "B2",
                 "G1", "G2", "G4", "G5",
-                "I1", "I2", "I3", "I4", "I5", "I6", "I7", "I8", "I9", "I10"]
+                "I1", "I2", "I3", "I4", "I5", "I6", "I7", "I8", "I9", "I10",
+                "I11", "I12", "I13", "I14"]
 
 
 # ---------------------------------------------------------------------------

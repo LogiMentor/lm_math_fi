@@ -435,8 +435,9 @@ def build_vectors():
     # ---- 7. string-input vectors (fi with binary/hex/decimal literals) -------
     #         Exercises the literal grammar: short signed literals are
     #         sign-extended (binary) or zero-padded (hex), over-wide literals
-    #         raise, and so does a binary point that is not the format's. add_auto
-    #         records a value or an expected-error per the model.
+    #         raise, and so do more fractional digits than the format has; fewer
+    #         are padded. add_auto records a value or an expected-error per the
+    #         model.
     str_fmts = [
         (4, 0, True), (4, 0, False), (5, 2, True), (5, 2, False),
         (4, 2, True), (4, 2, False), (8, 0, True), (8, 0, False),
@@ -463,7 +464,7 @@ def build_vectors():
     # A sign-extended, an over-wide and a fractional literal, asserted explicitly.
     b.add("fi", ctor_fi(vstr("0b1"), 4, 0, True), note="review: fi 0b1 (4,0,s) == -1")
     b.add_error("fi", ctor_fi(vstr("0b10000"), 4, 0, False), note="review: fi 0b10000 (4,0,u) raises")
-    b.add("fi", ctor_fi(vstr("0b1.10"), 4, 2, False), note="review: fi 0b1.10 (4,2,u) == 1.5")
+    b.add("fi", ctor_fi(vstr("0b1.1"), 4, 2, False), note="review: fi 0b1.1 (4,2,u) == 1.5")
 
     # ---- 7b. non-canonical-but-valid (and invalid) string literals -----------
 
@@ -746,12 +747,13 @@ def add_unsigned_difference_cases(b):
 
 
 def add_binary_point_cases(b):
-    """A binary literal with a point is read only into a format with as many
-    fractional bits as the literal has digits after its point. Each literal goes
-    into binary points on both sides of its own."""
+    """A binary literal with a point is padded with zeros into a format with more
+    fractional bits than it has digits after its point, and rejected by one with
+    fewer. Each literal goes into binary points on both sides of its own."""
     literals = [
+        "0b1.1", "0b1.10",  # the same number, but only the first fits binary point 1
         "0b1.01", "b1.01", "0b-1.01", "0b11.01", "0b.101", "0b1.", "0b.",
-        "0b1_0.0_1", "0b1.0 1",  # an underscore and a space are not digits
+        "0b1_0.0_1",  # an underscore is not a digit
         "0b1.0.1", "0b1..", "0b..",  # a second point is never read
         "0b1111111.01", "0b111111.01",  # one bit too many for 8, and just enough
     ]
@@ -760,6 +762,7 @@ def add_binary_point_cases(b):
             for signed in (True, False):
                 b.add_auto("fi", ctor_fi(vstr(literal), 8, binpnt, signed),
                            note=f"binary point {literal!r} ->(8,{binpnt}) signed={signed}")
+    b.add("fi", ctor_fi(vstr("0b1.1"), 16, 12, False), note="binary point 0b1.1 (16,12,u) == 1.5")
 
 
 def add_unittest_cases(b):

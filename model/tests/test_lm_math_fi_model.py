@@ -207,6 +207,7 @@ class ExactModelTest(unittest.TestCase):
         self.assertEqual(fi("0xF", FiFormat(4, 0, True)).raw_signed, -1)
         self.assertEqual(fi("0xf", FiFormat(8, 4, True)).raw_signed, 15)
         self.assertEqual(fi("0b11", FiFormat(4, 2, True)).raw_signed, -1)
+        self.assertEqual(fi("0b1.01", FiFormat(8, 2, False)).raw_signed, 5)
         self.assertEqual(fi("1E1", FiFormat(8, 1, True)).raw_signed, 20)
         self.assertEqual(fi(" 1_0.5 ", FiFormat(8, 1, True)).raw_signed, 21)
         for literal, fmt in (("1e3", FiFormat(16, 0, True)), ("3/4", FiFormat(8, 2, True)),
@@ -215,24 +216,37 @@ class ExactModelTest(unittest.TestCase):
             with self.subTest(literal=literal), self.assertRaises(ValueError):
                 fi(literal, fmt)
 
-    def test_binary_point_must_be_the_formats(self) -> None:
-        # The digits of a binary literal are the raw value, so its point has to
-        # stand where the format has its own. 0.1.0 padded a short fraction with
-        # zeros and ignored the position of the point in a long one.
-        literals = (("0b1.01", 2), ("b1.01", 2), ("0b1.0_1", 2), ("0b1.0 1", 2), ("0b.101", 3), ("0b1.", 0))
-        self.assertEqual([fi(literal, FiFormat(8, binpnt, False)).raw_signed for literal, binpnt in literals],
-                         [5, 5, 5, 5, 5, 1])
-        self.assertEqual(fi("0b1.01", FiFormat(8, 2, True)).to_float(), -0.75)
-        accepted = []
-        for literal, point in literals + (("0b.", None), ("0b1.0.1", None), ("0b..", None)):
-            for binpnt in range(5):
-                if binpnt == point:
-                    continue
-                try:
-                    accepted.append((literal, binpnt, fi(literal, FiFormat(8, binpnt, False)).raw_signed))
-                except ValueError:
-                    pass
-        self.assertEqual(accepted, [])
+    def test_a_short_binary_fraction_is_padded_with_zeros(self) -> None:
+        cases = (("0b1.1", 1, 3), ("0b1.1", 2, 6), ("0b1.1", 3, 12), ("0b1.", 0, 1), ("0b1.", 3, 8),
+                 ("0b.1", 3, 4), ("b1.01", 3, 10), ("0b1.0_1", 3, 10))
+        self.assertEqual([(literal, binpnt, fi(literal, FiFormat(8, binpnt, False)).raw_signed)
+                          for literal, binpnt, _ in cases], list(cases))
+        self.assertEqual(fi("0b1.1", FiFormat(16, 12, False)).to_float(), 1.5)
+        self.assertEqual(fi("0b1.1", FiFormat(8, 4, True)).to_float(), -0.5)
+
+    def raw_values(self, cases) -> list[tuple[str, int, int]]:
+        """The literals, with their binary point and raw value, that are read."""
+        read = []
+        for literal, binpnt in cases:
+            try:
+                read.append((literal, binpnt, fi(literal, FiFormat(8, binpnt, False)).raw_signed))
+            except ValueError:
+                pass
+        return read
+
+    def test_excess_fractional_digits_are_rejected(self) -> None:
+        # 0.1.0 read them as if the point were not there: "0b1.01" had raw value
+        # 5 at binary points 0, 1 and 2.
+        self.assertEqual(self.raw_values((("0b1.01", 1), ("0b1.01", 0), ("0b1.10", 1), ("0b1.0", 0),
+                                          ("0b1.011", 2), ("0b1.0_1", 1), ("0b.1", 0))), [])
+
+    def test_a_binary_point_needs_a_digit(self) -> None:
+        self.assertEqual(self.raw_values([(literal, binpnt) for literal in ("0b.", "b.", "0b-.")
+                                          for binpnt in range(4)]), [])
+
+    def test_a_second_binary_point_is_rejected(self) -> None:
+        self.assertEqual(self.raw_values([(literal, binpnt) for literal in ("0b1.0.1", "0b1..", "0b..", "0b..1")
+                                          for binpnt in range(4)]), [])
 
     def test_whitespace_around_a_literal_is_removed_first(self) -> None:
         # 0.1.0 looked for the prefix before removing the whitespace, so
@@ -291,7 +305,7 @@ class ExactModelTest(unittest.TestCase):
                  ("0b1111_1111", FiFormat(8, 0, False), 255),
                  ("0b1111_1111", FiFormat(8, 0, True), -1),
                  ("0b0111_1111", FiFormat(8, 0, True), 127),
-                 ("0b1_0.1", FiFormat(8, 1, True), -3), ("0b1.0_1", FiFormat(8, 2, False), 5))
+                 ("0b1_0.1", FiFormat(8, 1, True), -3), ("0b1.0_1", FiFormat(8, 3, False), 10))
         for literal, fmt, expected in cases:
             with self.subTest(literal=literal, fmt=fmt):
                 self.assertEqual(fi(literal, fmt).raw_signed, expected)
@@ -313,7 +327,7 @@ class ExactModelTest(unittest.TestCase):
     def test_invalid_based_digits(self) -> None:
         for literal, fmt in (("0b2", FiFormat(1, 0)), ("0b2", FiFormat(8, 0)),
                              ("0b2", FiFormat(8, 2, False)), ("0b12", FiFormat(8, 0)),
-                             ("0b1.02", FiFormat(8, 1)), ("0b1b", FiFormat(8, 0)),
+                             ("0b1.2", FiFormat(8, 2)), ("0b1b", FiFormat(8, 0)),
                              ("0b21", FiFormat(2, 0)),
                              ("0b10b1", FiFormat(8, 2)), ("0xG", FiFormat(8, 0))):
             with self.subTest(literal=literal, fmt=fmt), self.assertRaises(ValueError):

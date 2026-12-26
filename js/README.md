@@ -80,7 +80,7 @@ take `{ rounding, overflow }`; `mult_add` also takes `{ subtract }`.
 - decimal string (`"1.5"`, `"-2.5e-3"`) — the exact rational number it spells:
   `fi("0.1", ...)` is one tenth, rounded with the rounding mode you give.
 - based literal (`"0b1011"`, `"0b1.01"`, `"0x1f"`, `"0h1f"`) — the bits of the raw
-  value. A binary point must be the format's: see below.
+  value. One with a binary point is read as described below.
 - `FiValue` — requantized to the format.
 
 `raw` takes a `BigInt`, an integer `Number` or an integer string; `bits` takes a bit
@@ -101,9 +101,11 @@ The string grammar is the Python model's:
   `fi("0b1", new FiFormat(4, 0, true))` is -1; a hexadecimal one is zero-extended.
   A literal longer than the width throws, and so does a hexadecimal literal with
   a point.
-- A binary literal with a point has exactly `binpnt` digits after it: `"0b1.01"` is
-  read at `binpnt` 2 and throws at any other. `"0b."` always throws. A literal
-  without a point is read at any `binpnt`.
+- A binary literal without a point is the raw bits, at any `binpnt`. One with a
+  point is padded with zeros after its last digit when it has fewer than `binpnt`
+  fractional digits: `"0b1.1"` is 1.5 in an unsigned `(16, 12)` format, and `"0b1."`
+  is 1. With more it throws, even if they are zeros: `"0b1.01"` and `"0b1.10"` both
+  throw at `binpnt` 1. So do `"0b."` and a literal with more than one point.
 - An underscore stands between two digits, or right after the binary prefix as in
   `"0b_1"`, and is not a bit: `"0b1111_1111"` and `"0xF_F"` fit 8 bits.
 - `"inf"`, `"infinity"` and `"nan"`, in any case and with either sign, throw a
@@ -216,7 +218,7 @@ are `raw_signed`.
    digits or right after the prefix.
    - `fi("0b1_0", (8, 0, s))`: -2, was -66
    - `fi("0b1111_1111", (8, 0, u))`: 255, was a `parse_error`
-   - `fi("0b1_0.1", (8, 1, s))`: -3, was -67
+   - `fi("0b1.0_1", (8, 3, u))`: 10, was 5
    - `fi("0b_1", (8, 0, s))`: -1, was a `parse_error`
    - `fi("0b1_.0", (8, 1, s))`: a `parse_error`, was -66
 8. **A signed one-bit value can be read** from a bit string, a raw value or a
@@ -267,16 +269,16 @@ are `raw_signed`.
       was 255
     - `sub(raw(0n, (4, 2, u)), raw(1n, (4, 2, u)), (4, 0, u), { rounding: "trunc_zero" })`:
       0, was 7, because the rounding sees -0.25 rather than 7.75
-13. **A binary literal's point must be the format's.** The digits after it are
-    counted, and unless there are exactly `binpnt` of them the literal throws a
-    `parse_error`. 0.1.0 padded a shorter fraction with zeros, and read a longer
-    one as if the point were not there. A literal without a point is unchanged.
-    - `fi("0b1.01", (8, 2, u))`: 5, unchanged
+13. **A binary literal with excess fractional digits is rejected.** With more than
+    `binpnt` digits after its point, zeros included, it throws a `parse_error`,
+    where 0.1.0 read it as if the point were not there. So does a literal with a
+    point and no digit. A shorter fraction is padded with zeros, and a literal
+    without a point is the raw bits, as in 0.1.0.
     - `fi("0b1.01", (8, 1, u))` and `fi("0b1.01", (8, 0, u))`: a `parse_error`,
       were 5
-    - `fi("0b1.1", (8, 3, u))`: a `parse_error`, was 12
-    - `fi("0b1.", (8, 3, s))`: a `parse_error`, was -8
+    - `fi("0b1.10", (8, 1, u))`: a `parse_error`, was 6
     - `fi("0b.", (8, 3, s))`: a `parse_error`, was 0
+    - `fi("0b1.1", (8, 3, u))`: 12, unchanged
 14. **`signed` and `subtract` are Booleans.** Any other value but `undefined`, which
     means the default, throws a `config_error`. 0.1.0 took a truthy value for
     `true` and a falsy one for `false`.

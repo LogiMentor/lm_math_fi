@@ -135,12 +135,14 @@ judge accepts a change to the testbench's instance of the delay line as readily
 as a change to the delay line itself, when both make the same check fail with
 the same values. M13's judge accepts a Python model that maps `trunc_zero` to
 `nearest_neginf` as readily as one that maps it to `floor`, because both fail
-the same test with the same assertion. Hand-editing a committed golden vector is
+the same test with the same assertion. The wide benches stop at their first
+mismatch by design, so a judge that relies on one, such as D4's, does not see a
+fault in a later row of the vector file. Hand-editing a committed golden vector is
 deliberate tampering, outside the scope stated above. It is caught by the
 provenance check, `python scripts/gen_js_golden_vectors.py --check`, which
 regenerates the vectors and compares them byte for byte.
 
-**Exact failures of the JavaScript port's mutations.** M14, B1, B2 and I2 must make
+**Exact failures of the JavaScript port's mutations.** M14, B1, B2, I2, I12 and I14 must make
 the golden replay fail on exactly the vectors their fault reaches. The harness
 finds those by applying the same fault to the exact Python model in memory and
 replaying the generator's vectors: the ones whose result changes must fail, and
