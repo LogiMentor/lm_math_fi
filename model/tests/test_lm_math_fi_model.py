@@ -8,6 +8,7 @@ from fractions import Fraction
 import pathlib
 import subprocess
 import sys
+from types import SimpleNamespace
 import unittest
 
 from lm_math_fi_model import FiFormat, FiValue, add, bits, fi, mul, mult_add, quantize, raw, sub
@@ -207,7 +208,7 @@ class ExactModelTest(unittest.TestCase):
         self.assertEqual(fi("0xF", FiFormat(4, 0, True)).raw_signed, -1)
         self.assertEqual(fi("0xf", FiFormat(8, 4, True)).raw_signed, 15)
         self.assertEqual(fi("0b11", FiFormat(4, 2, True)).raw_signed, -1)
-        self.assertEqual(fi("0b1.011", FiFormat(8, 2, False)).raw_signed, 11)
+        self.assertEqual(fi("0b1.01", FiFormat(8, 2, False)).raw_signed, 5)
         self.assertEqual(fi("1E1", FiFormat(8, 1, True)).raw_signed, 20)
         self.assertEqual(fi(" 1_0.5 ", FiFormat(8, 1, True)).raw_signed, 21)
         for literal, fmt in (("1e3", FiFormat(16, 0, True)), ("3/4", FiFormat(8, 2, True)),
@@ -215,6 +216,88 @@ class ExactModelTest(unittest.TestCase):
                              ("0b11111", FiFormat(4, 0, False)), ("+-inf", FiFormat(8, 2))):
             with self.subTest(literal=literal), self.assertRaises(ValueError):
                 fi(literal, fmt)
+
+    def test_a_short_binary_fraction_is_padded_with_zeros(self) -> None:
+        cases = (("0b1.1", 1, 3), ("0b1.1", 2, 6), ("0b1.1", 3, 12), ("0b1.", 0, 1), ("0b1.", 3, 8),
+                 ("0b.1", 3, 4), ("b1.01", 3, 10), ("0b1.0_1", 3, 10))
+        self.assertEqual([(literal, binpnt, fi(literal, FiFormat(8, binpnt, False)).raw_signed)
+                          for literal, binpnt, _ in cases], list(cases))
+        self.assertEqual(fi("0b1.1", FiFormat(16, 12, False)).to_float(), 1.5)
+        self.assertEqual(fi("0b1.1", FiFormat(8, 4, True)).to_float(), -0.5)
+
+    def raw_values(self, cases) -> list[tuple[str, int, int]]:
+        """The literals, with their binary point and raw value, that are read."""
+        read = []
+        for literal, binpnt in cases:
+            try:
+                read.append((literal, binpnt, fi(literal, FiFormat(8, binpnt, False)).raw_signed))
+            except ValueError:
+                pass
+        return read
+
+    def test_excess_fractional_digits_are_rejected(self) -> None:
+        # 0.1.0 read them as if the point were not there: "0b1.01" had raw value
+        # 5 at binary points 0, 1 and 2.
+        self.assertEqual(self.raw_values((("0b1.01", 1), ("0b1.01", 0), ("0b1.10", 1), ("0b1.0", 0),
+                                          ("0b1.011", 2), ("0b1.0_1", 1), ("0b.1", 0))), [])
+
+    def test_a_binary_point_needs_a_digit(self) -> None:
+        self.assertEqual(self.raw_values([(literal, binpnt) for literal in ("0b.", "b.")
+                                          for binpnt in range(4)]), [])
+
+    def test_a_second_binary_point_is_rejected(self) -> None:
+        self.assertEqual(self.raw_values([(literal, binpnt) for literal in ("0b1.0.1", "0b1..", "0b..", "0b..1")
+                                          for binpnt in range(4)]), [])
+
+    def test_whitespace_and_signs_after_the_binary_prefix_are_rejected(self) -> None:
+        # 0.1.0 skipped a space or a '+' and took any '-' for a sign.
+        inside = ("0b1 0", "0b1 .1", "0b1.0 1", "0b 1", "b 1", "0b1\t0", "0b1\n0", "0b1\x1c0",
+                  "0b-1", "0b+1", "b-1", "0b1-0", "0b1+", "0b1 -", "-b-1", "0b1.-1")
+        self.assertEqual(self.raw_values([(literal, binpnt) for literal in inside for binpnt in range(4)]), [])
+        with self.assertRaises(ValueError):
+            fi("0b1010 1010", FiFormat(8, 0, False))
+        # Nor is a second prefix read, which 0.1.0 skipped too.
+        self.assertEqual(self.read_in_some_format(("0b10b1", "0b0b1", "b0b1", "0bb1", "0b1.0b1", "0b10B1")), [])
+
+    def read_in_some_format(self, literals) -> list[str]:
+        """The literals that any narrow format reads, whatever their value."""
+        read = []
+        for literal in literals:
+            for fmt in (FiFormat(width, binpnt, signed) for width in range(1, 10)
+                        for binpnt in (0, 3) for signed in (True, False)):
+                try:
+                    fi(literal, fmt)
+                except ValueError:
+                    continue
+                read.append(literal)
+                break
+        return read
+
+    def test_a_based_literal_starts_with_its_prefix(self) -> None:
+        # 0.1.0 took a sign before a binary 'b' for a sign, and a digit or a point
+        # there for part of the value.
+        before = ("1b01", "1b", "1b1", "-b01", "+b01", ".b01", "-b1.1", ".b", "2b1", "bb1", "xb1",
+                  "-0b1", "+0b1", "-0x1", "-x1", "+h1", "1x1", ".x1", "x1", "h1")
+        self.assertEqual(self.read_in_some_format(before), [])
+        for literal in ("0b101", "b101", "0x5", "0h5", " b101\n"):
+            with self.subTest(literal=literal):
+                self.assertEqual(fi(literal, FiFormat(8, 0, False)).raw_signed, 5)
+
+    def test_only_digits_follow_the_hexadecimal_prefix(self) -> None:
+        # int() reads whitespace, a sign and a second prefix, and so did 0.1.0.
+        inside = ("0x f", "0x+f", "0x-f", "0x0x1", "0x\tf", "0xf f", "0xf+", "0x0h1", "0h0x1", "0h0h1",
+                  "0x0X1", "0x\x1cf", "0x.f", "0x")
+        self.assertEqual(self.read_in_some_format(inside), [])
+        # 'b' is a hexadecimal digit, and whitespace around the literal is removed.
+        self.assertEqual(fi("0x0b1", FiFormat(8, 0, False)).raw_signed, 177)
+        self.assertEqual(fi("0x0b1", FiFormat(8, 0, True)).raw_signed, -79)
+        self.assertEqual(fi(" 0hF_f ", FiFormat(8, 0, True)).raw_signed, -1)
+
+    def test_a_binary_literal_is_checked_before_it_is_padded(self) -> None:
+        # No string holds 2**64 zeros: padding first raised OverflowError.
+        for literal in ("0b1..", "0b1.0.1", "0b1.", "0b11.0"):
+            with self.subTest(literal=literal), self.assertRaises(ValueError):
+                fi(literal, FiFormat(8, 2**64, False))
 
     def test_whitespace_around_a_literal_is_removed_first(self) -> None:
         # 0.1.0 looked for the prefix before removing the whitespace, so
@@ -227,7 +310,6 @@ class ExactModelTest(unittest.TestCase):
                                        ("  0xF ", FiFormat(8, 0, True), 15),
                                        ("\v0hF\f", FiFormat(8, 4, False), 15),
                                        (" 12 ", FiFormat(8, 0, True), 12),
-                                       ("0b1\t0", FiFormat(3, 0, True), -4),
                                        ("\x1c1.5\x1f", FiFormat(8, 1, True), 3)):
             with self.subTest(literal=literal, fmt=fmt):
                 self.assertEqual(fi(literal, fmt).raw_signed, expected)
@@ -297,7 +379,7 @@ class ExactModelTest(unittest.TestCase):
                              ("0b2", FiFormat(8, 2, False)), ("0b12", FiFormat(8, 0)),
                              ("0b1.2", FiFormat(8, 2)), ("0b1b", FiFormat(8, 0)),
                              ("0b21", FiFormat(2, 0)),
-                             ("0b10b1", FiFormat(8, 2)), ("0xG", FiFormat(8, 0))):
+                             ("0xG", FiFormat(8, 0))):
             with self.subTest(literal=literal, fmt=fmt), self.assertRaises(ValueError):
                 fi(literal, fmt)
 
@@ -311,6 +393,104 @@ class ExactModelTest(unittest.TestCase):
             for value in (False, True):
                 with self.subTest(constructor=constructor, value=value), self.assertRaises(ValueError):
                     constructor(value, FiFormat(4, 0, False))
+
+    def accepted(self, build, values) -> list[str]:
+        """The values, as text, that build() does not reject for their type. A
+        ValueError is a rejection of what the value stands for, not of its type."""
+        taken = []
+        for value in values:
+            try:
+                build(value)
+            except TypeError:
+                continue
+            except ValueError:
+                pass
+            taken.append(repr(value))
+        return taken
+
+    def accepted_in_format(self, values) -> dict[str, list[str]]:
+        return {"width": self.accepted(lambda value: FiFormat(value, 0), values),
+                "binpnt": self.accepted(lambda value: FiFormat(8, value), values)}
+
+    def accepted_kinds(self, kinds) -> dict[str, list[str]]:
+        """The kinds of which a format field takes any value: what a failure
+        says then does not depend on how a NumPy version prints its scalars."""
+        taken = {kind: self.accepted_in_format(values) for kind, values in kinds.items()}
+        return {field: [kind for kind in kinds if taken[kind][field]] for field in ("width", "binpnt")}
+
+    def test_format_width_and_binpnt_are_not_booleans(self) -> None:
+        # Older NumPy versions give their boolean scalars an __index__, so there
+        # only the check for a boolean rejects them. The class stands in for one
+        # whatever version is installed, if any.
+        class IndexableNumpyBool:
+            dtype = SimpleNamespace(kind="b")
+
+            def __index__(self):
+                return 1
+
+        numpy_booleans = [IndexableNumpyBool()]
+        try:
+            from numpy import bool_
+            numpy_booleans.append(bool_(True))
+        except ModuleNotFoundError:
+            pass
+        self.assertEqual(self.accepted_kinds({"bool": (True, False), "NumPy bool": numpy_booleans}),
+                         {"width": [], "binpnt": []})
+
+    def test_format_width_and_binpnt_are_integers(self) -> None:
+        values = (8.5, 8.0, "8", None, Fraction(8), Decimal(8), (8,))
+        self.assertEqual(self.accepted_in_format(values), {"width": [], "binpnt": []})
+        for width, binpnt in ((0, 0), (-1, 0), (8, -1)):
+            with self.subTest(width=width, binpnt=binpnt), self.assertRaises(ValueError):
+                FiFormat(width, binpnt)
+
+    def test_format_signed_is_a_bool(self) -> None:
+        self.assertEqual(self.accepted(lambda value: FiFormat(8, 0, value), (0, 1, "false", "", None, 1.0, [])), [])
+
+    def test_a_rejected_flag_is_named_by_its_type(self) -> None:
+        # The repr() of an int this long raises ValueError, and one of a class of
+        # the caller's can raise anything. An object can also claim to be a bool.
+        class Posing:
+            __class__ = bool
+
+            def __repr__(self):
+                raise RuntimeError("repr() was called")
+
+        one = raw(1, FiFormat(4, 0, False))
+        flags = {"signed": lambda value: FiFormat(8, 0, value),
+                 "subtract": lambda value: mult_add(one, one, one, FiFormat(8, 0), subtract=value)}
+        misnamed = []
+        for flag, build in flags.items():
+            for value, name in ((10**4300, "int"), (Posing(), "Posing"), ("false", "str")):
+                try:
+                    build(value)
+                    message = "accepted"
+                except (TypeError, ValueError, RuntimeError) as exc:
+                    message = str(exc)
+                if not (message.startswith(f"{flag} must be a bool, not <class '") and message.endswith(f"{name}'>")):
+                    misnamed.append(f"{flag} {name}")
+        self.assertEqual(misnamed, [])
+
+    def test_mult_add_subtract_is_a_bool(self) -> None:
+        one = raw(1, FiFormat(4, 0, False))
+        fmt = FiFormat(8, 0, False)
+        self.assertEqual(self.accepted(lambda value: mult_add(one, one, one, fmt, subtract=value),
+                                       (0, 1, "false", "", None)), [])
+        self.assertEqual(mult_add(one, one, one, fmt, subtract=True).raw_signed, 0)
+        self.assertEqual(mult_add(one, one, one, fmt, subtract=False).raw_signed, 2)
+
+    def test_format_takes_numpy_integers_and_no_other_numpy_scalar(self) -> None:
+        try:
+            import numpy as np
+        except ModuleNotFoundError:
+            self.skipTest("numpy is not installed")
+        self.assertEqual(self.accepted_kinds({"NumPy float64": (np.float64(8.0),)}), {"width": [], "binpnt": []})
+        self.assertEqual(len(self.accepted(lambda signed: FiFormat(8, 0, signed), (np.bool_(True),))), 0)
+        for kind in (np.int8, np.uint8, np.int64, np.uint64):
+            fmt = FiFormat(kind(8), kind(3))
+            self.assertEqual(fmt, FiFormat(8, 3))
+            self.assertIs(type(fmt.width), int)
+            self.assertIs(type(fmt.binpnt), int)
 
     def test_integer_index_protocol(self) -> None:
         class IndexOnly:

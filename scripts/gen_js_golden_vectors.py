@@ -435,8 +435,9 @@ def build_vectors():
     # ---- 7. string-input vectors (fi with binary/hex/decimal literals) -------
     #         Exercises the literal grammar: short signed literals are
     #         sign-extended (binary) or zero-padded (hex), over-wide literals
-    #         raise, and a binary point is honored. add_auto records a value or an
-    #         expected-error per the model.
+    #         raise, and so do more fractional digits than the format has; fewer
+    #         are padded. add_auto records a value or an expected-error per the
+    #         model.
     str_fmts = [
         (4, 0, True), (4, 0, False), (5, 2, True), (5, 2, False),
         (4, 2, True), (4, 2, False), (8, 0, True), (8, 0, False),
@@ -534,6 +535,9 @@ def build_vectors():
 
     # ---- 11. unsigned subtraction below zero --------------------------------
     add_unsigned_difference_cases(b)
+
+    # ---- 12. the binary point of a literal ----------------------------------
+    add_binary_point_cases(b)
 
     return b
 
@@ -669,10 +673,11 @@ def add_literal_grammar_cases(b):
         # whitespace around a literal is removed before its prefix is looked for
         " 0b1 ", "0b1\n", "\t0b101\r\n", "  0xF ", " 0hF", " b1", " 12 ", "\v1.5\f",
         "\x1c1\x1f", " ", " 0b ",
-        # prefixes, signs and spaces inside a based literal
+        # prefixes, and signs and spaces inside a based literal, which are rejected
+        # after its prefix
         "b101", "1b", "0hF", "0b-1", "-b01", "0b+1", "0b1 0 1", "0x-f", "0x+f", "0x f", "0x\x1cf", "x1", "0b1-0",
         "0b", "b", "0b-", "b-", "0x", "0b2", "0b12", "0b1b", "0b10b1", "0b1j", "0xG", "-0b1", "+0x1",
-        # several binary points: the first one counts
+        # several binary points, and points with no digit on one side or on both
         "0b1.0.1", "0b.1", "0b1.", "0b.",
         # a character that is not ASCII, as a digit, on and beyond the basic
         # multilingual plane; in or before a prefix; as a sign; as whitespace
@@ -688,9 +693,9 @@ def add_literal_grammar_cases(b):
             b.add_auto("fi", ctor_fi(vstr(literal), *fmt), note=f"grammar {literal!r} fmt={fmt}")
 
     # The first digit of a signed literal exactly as long as the width, which
-    # 0.1.0 did not look at, and whitespace right after it, which it rejected.
+    # 0.1.0 did not look at, and whitespace right after it.
     b.add_error("fi", ctor_fi(vstr("0b21"), 2, 0, True), note="first digit outside the radix")
-    b.add("fi", ctor_fi(vstr("0b1\t0"), 3, 0, True), note="whitespace after the first digit")
+    b.add_error("fi", ctor_fi(vstr("0b1\t0"), 3, 0, True), note="whitespace after the first digit")
 
     # Infinity and NaN, in any case and with either sign, and near misses, which
     # are not literals at all.
@@ -740,6 +745,46 @@ def add_unsigned_difference_cases(b):
                                "addend": ctor_raw(ones, 64, 10, False),
                                "fmt": fmt_spec(out_w, 10, False), "subtract": True, "overflow": ovf},
                   note=f"unsigned mult_add below zero, wide ->({out_w},10) {ovf}")
+
+
+def add_binary_point_cases(b):
+    """A binary literal with a point is padded with zeros into a format with more
+    fractional bits than it has digits after its point, and rejected by one with
+    fewer. Each literal goes into binary points on both sides of its own."""
+    literals = [
+        "0b1.1", "0b1.10",  # the same number, but only the first fits binary point 1
+        "0b1.01", "b1.01", "0b-1.01", "0b11.01", "0b.101", "0b1.", "0b.",
+        "0b1_0.0_1",  # an underscore is not a digit
+        "0b1.0.1", "0b1..", "0b..",  # a second point is never read
+        "0b1111111.01", "0b111111.01",  # one bit too many for 8, and just enough
+    ]
+    for literal in literals:
+        for binpnt in range(4):
+            for signed in (True, False):
+                b.add_auto("fi", ctor_fi(vstr(literal), 8, binpnt, signed),
+                           note=f"binary point {literal!r} ->(8,{binpnt}) signed={signed}")
+    b.add("fi", ctor_fi(vstr("0b1.1"), 16, 12, False), note="binary point 0b1.1 (16,12,u) == 1.5")
+    # Whitespace and signs after the prefix, with a point and without one, and
+    # signs before it.
+    for literal in ("0b1.0 1", "0b1 .1", "0b1010 1010", "0b 1", "b 1", "0b1\t0", "0b1\x1c0",
+                    "0b-1", "0b+1", "b-1", "0b1.-1", "0b1+", "-b-1", "-b01", "+b01", "-b0.1"):
+        for fmt in ((8, 0, False), (8, 3, True), (8, 3, False)):
+            b.add_auto("fi", ctor_fi(vstr(literal), *fmt), note=f"after the prefix {literal!r} fmt={fmt}")
+    b.add_error("fi", ctor_fi(vstr(".b1"), 8, 3, False), note="point before the prefix .b1 (8,3,u)")
+    # Rejected before the padding, which no string could hold.
+    for literal in ("0b1..", "0b1.0.1", "0b1.", "0b11.0"):
+        b.add_error("fi", ctor_fi(vstr(literal), 8, 1 << 29, False), note=f"unpaddable {literal!r}")
+    # After the prefix of a based literal, a second prefix, and for a hexadecimal
+    # one whitespace and signs too. The 'b' in "0x0b1" is a digit.
+    for literal in ("0b10b1", "0b0b1", "b0b1", "0bb1", "0b1.0b1", "0x f", "0x\tf", "0x+f", "0x-f", "0xf f",
+                    "0x0x1", "0x0h1", "0h0x1", "0h0h1", "0x0X1", "0x0b1", "0h0b1", "0xf_f", "0x0_f", "0x_f"):
+        for fmt in ((8, 1, False), (8, 1, True), (4, 1, True), (3, 0, False)):
+            b.add_auto("fi", ctor_fi(vstr(literal), *fmt), note=f"after the prefix {literal!r} fmt={fmt}")
+    # Before the prefix there is nothing, and the four prefixes there are.
+    for literal in ("1b01", "1b", "-b01", "+b01", ".b01", "-b1.1", "2b1", "-0b11", "+0b11", "1x1", "-x1", "+h1",
+                    "0b101", "b101", "0x5", "0h5"):
+        for fmt in ((8, 2, False), (8, 2, True), (5, 0, True)):
+            b.add_auto("fi", ctor_fi(vstr(literal), *fmt), note=f"before the prefix {literal!r} fmt={fmt}")
 
 
 def add_unittest_cases(b):

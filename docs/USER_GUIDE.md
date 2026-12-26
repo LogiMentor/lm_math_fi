@@ -91,6 +91,10 @@ express: a negative binary point, meaning a word whose least significant bit
 carries a weight above `2**0`. Entities cannot be given one, because their
 generics are `natural`.
 
+The helpers `f_lm_add_sig` and `f_lm_sub_sig` need a `res_w` at least as large as
+both operands, and stop with a diagnostic otherwise. `f_lm_add_uns` and
+`f_lm_sub_uns` accept a smaller one and return the result modulo `2**res_w`.
+
 ## Clocking, Clock Enable, And Reset
 
 All sequential modules use `clk_i`. No module currently has a reset port.
@@ -178,6 +182,10 @@ assert result.bits == "000110"
 
 What an input means:
 
+- A format's `width` and `binpnt` are integers, a NumPy integer scalar
+  included, and `signed`, like `mult_add`'s `subtract`, is a `bool`. Anything
+  else raises `TypeError`: `FiFormat(8.0, 0)`, `FiFormat(True, 0)` and
+  `FiFormat(8, 0, "false")` do.
 - An `int`, a bit string (`bits`), a raw value (`raw`) and a binary or
   hexadecimal literal are exact. A literal must have at least one digit, and
   every digit must belong to its radix: `"0b2"` and `"0b-"` raise
@@ -186,6 +194,20 @@ What an input means:
   `"0xF_F"` fit 8 bits. As in Python, an underscore stands between two
   digits, or right after the binary prefix, as in `"0b_1"`; none may follow
   the hexadecimal prefix.
+- A binary literal without a point is the bits of the raw value. One with a point
+  is padded with zeros after its last digit when it has fewer fractional digits
+  than the format: `"0b1.1"` is 1.5 in an unsigned `(16, 12)` format, and
+  `"0b1."` is 1. More fractional digits than `binpnt` raise `ValueError`, even
+  zeros: `"0b1.01"` and `"0b1.10"` both raise at binary point 1. So do a literal
+  with no digit, `"0b."`, and one with more than one point.
+- After its prefix, a binary or hexadecimal literal holds only digits of its
+  base, underscores and, when binary, one point. Whitespace, a sign or a second
+  prefix there raises `ValueError`: `"0b1010 1010"`, `"0b-1"`, `"0x f"`, `"0x+f"`,
+  `"0b10b1"` and `"0x0h1"` do. `"0x0b1"` is 177 in an unsigned 8-bit format,
+  because `b` is a hexadecimal digit.
+- A binary or hexadecimal literal starts with its prefix, `"0b"`, `"b"`, `"0x"` or
+  `"0h"`. A sign, a digit or a point before it raises `ValueError`: `"-b01"`,
+  `"1b01"`, `"-0b11"` and `"-0x1"` do.
 - A `float` is the exact value of the double it holds, so `fi(0.1, ...)` is
   the double nearest to one tenth, not one tenth. A NumPy floating scalar
   of any width, `float16`, `float32`, `float64` or `longdouble`, is the exact

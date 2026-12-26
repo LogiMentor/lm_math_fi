@@ -38,7 +38,8 @@ sampling domain: the all-ones 54/4 value narrowed to 54/2, the two
 Q1.31 x Q1.31 -> Q1.31 pairs whose product is 64 bits wide, a signed one-bit
 value, a raw value at binary point 1024, the float just above -0.5 rounded
 to an integer by nearest_neginf and nearest_away, NumPy's uint64 0 read at
-binary point 63, and the binary literal "0b1_0" in a signed 8-bit format.
+binary point 63, which disagrees with NumPy 2 only, and the binary literal
+"0b1_0" in a signed 8-bit format.
 
 fxpmath is required. scripts/run_python_model_tests.py fails when it is not
 installed, unless it is given --without-fxpmath, in which case this module is
@@ -381,7 +382,10 @@ class FxpmathCrossCheckTest(unittest.TestCase):
 
     def test_pinned_numpy_uint64_at_binary_point_63(self) -> None:
         # A NumPy input, and an integer input above INT_INPUT_BINPNT: fxpmath
-        # scales it in a signed 64-bit integer and overflows, even for 0.
+        # multiplies it by the Python integer 2**63. NumPy 2 converts that to the
+        # signed 64-bit type of the value, which cannot hold it, even for 0.
+        # NumPy 1 chose the type of the product from the values instead, so
+        # there fxpmath gives 0, as the exact model does.
         import numpy
 
         value = numpy.uint64(0)
@@ -389,8 +393,11 @@ class FxpmathCrossCheckTest(unittest.TestCase):
         self.assertFalse(in_sampling_domain(fmt, inputs=[(value, fmt)]),
                          "this pinned disagreement lies inside the sampling domain")
         self.assertEqual(exact.fi(value, fmt).raw_signed, 0)
-        with self.assertRaises(OverflowError):
-            quietly(lambda: Fxpmath.fi(value, fmt))
+        if int(numpy.__version__.split(".")[0]) >= 2:
+            with self.assertRaises(OverflowError):
+                quietly(lambda: Fxpmath.fi(value, fmt))
+        else:
+            self.assertEqual(quietly(lambda: Fxpmath.fi(value, fmt)).raw_signed, 0)
 
     def test_pinned_underscore_between_binary_digits(self) -> None:
         # A string literal, outside the sampling domain. fxpmath counts the

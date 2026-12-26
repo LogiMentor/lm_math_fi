@@ -462,11 +462,26 @@ package body lm_math_fi_pkg is
 
   function f_lm_add_sig(l_vec : std_logic_vector; r_vec : std_logic_vector; res_w : natural) return std_logic_vector is
   begin
+    -- A signed resize to fewer bits keeps the sign bit and drops the bits just
+    -- below it, so a narrower result would not even be the sum modulo 2**res_w.
+    assert res_w >= l_vec'length and res_w >= r_vec'length
+      report "lm_math_fi_pkg.f_lm_add_sig: res_w = " & integer'image(res_w)
+           & " is narrower than an operand; the operands have "
+           & integer'image(l_vec'length) & " and " & integer'image(r_vec'length) & " bits."
+           & " Set res_w to at least the wider of the two."
+      severity failure;
     return std_logic_vector(resize(signed(l_vec), res_w) + resize(signed(r_vec), res_w));
   end function;
 
   function f_lm_sub_sig(l_vec : std_logic_vector; r_vec : std_logic_vector; res_w : natural) return std_logic_vector is
   begin
+    -- As in f_lm_add_sig.
+    assert res_w >= l_vec'length and res_w >= r_vec'length
+      report "lm_math_fi_pkg.f_lm_sub_sig: res_w = " & integer'image(res_w)
+           & " is narrower than an operand; the operands have "
+           & integer'image(l_vec'length) & " and " & integer'image(r_vec'length) & " bits."
+           & " Set res_w to at least the wider of the two."
+      severity failure;
     return std_logic_vector(resize(signed(l_vec), res_w) - resize(signed(r_vec), res_w));
   end function;
 

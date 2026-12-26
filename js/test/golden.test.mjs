@@ -189,11 +189,40 @@ test("whitespace around a literal is removed before its prefix is looked for", (
   assert.equal(fi("  0xF ", signed).raw_signed, 15n);
   assert.equal(fi("\v0hF\f", unsigned).raw_signed, 15n);
   assert.equal(fi("\x1c12\x1f", signed).raw_signed, 12n);
-  // Before a sign at the end it is not removed, and takes up a place of the width.
-  assert.equal(fi("0b1\t-", signed).raw_signed, -65n);
-  assert.equal(fi("0b1\t-", unsigned).raw_signed, 1n);
   for (const literal of ["", "  ", " 0b "]) {
     assert.throws(() => fi(literal, signed), category("parse_error"), JSON.stringify(literal));
+  }
+});
+
+test("a based literal holds only digits of its base after its prefix", () => {
+  const inside = ["0b1 0", "0b1.0 1", "0b1\t0", "0b-1", "0b+1", "0b10b1", "0b0b1", "b0b1", "0bb1",
+                  "0x f", "0x\tf", "0x+f", "0x-f", "0xf f", "0x0x1", "0x0h1", "0h0x1", "0h0h1", "0x0X1"];
+  for (const literal of inside) {
+    for (const [width, signed] of [[8, true], [8, false], [4, true], [4, false], [3, false]]) {
+      assert.throws(() => fi(literal, new FiFormat(width, 0, signed)), category("parse_error"), literal);
+    }
+  }
+  assert.equal(fi("0x0b1", new FiFormat(8, 0, false)).raw_signed, 177n); // 'b' is a hexadecimal digit
+  assert.equal(fi(" 0hF_f ", new FiFormat(8, 0, true)).raw_signed, -1n);
+});
+
+test("a based literal starts with its prefix", () => {
+  const before = ["1b01", "1b", "1b1", "-b01", "+b01", ".b01", "-b1.1", ".b", "2b1", "bb1", "xb1", "-0b1", "+0b1", "-0x1",
+                  "-x1", "+h1", "1x1", ".x1", "x1", "h1"];
+  for (const literal of before) {
+    for (const [width, binpnt, signed] of [[8, 0, true], [8, 0, false], [8, 3, true], [8, 3, false]]) {
+      assert.throws(() => fi(literal, new FiFormat(width, binpnt, signed)), category("parse_error"), literal);
+    }
+  }
+  for (const literal of ["0b101", "b101", "0x5", "0h5", " b101\n"]) {
+    assert.equal(fi(literal, new FiFormat(8, 0, false)).raw_signed, 5n, literal);
+  }
+});
+
+test("a binary literal is checked before it is padded", () => {
+  // 2**29 zeros are longer than a string can be.
+  for (const literal of ["0b1..", "0b1.0.1", "0b1.", "0b11.0"]) {
+    assert.throws(() => fi(literal, new FiFormat(8, 2 ** 29, false)), category("parse_error"), literal);
   }
 });
 
@@ -335,6 +364,41 @@ test("a rounding or overflow mode is a string", () => {
   }
 });
 
+// Everything here is truthy or falsy, and none of it is a Boolean.
+const notBooleans = [0, 1, 0n, 1n, "", "false", "true", NaN, ...disguises(true), ...disguises(false), ...notScalars];
+
+test("a format's signed is a Boolean", () => {
+  const value = raw(1n, new FiFormat(4, 0, true));
+  for (const signed of notBooleans) {
+    assert.throws(() => new FiFormat(8, 0, signed), category("config_error"));
+    assert.throws(() => value.quantize({ width: 8, binpnt: 0, signed }), category("config_error"));
+  }
+  assert.equal(new FiFormat(8, 0, false).signed, false);
+  for (const fmt of [new FiFormat(8, 0), new FiFormat(8, 0, undefined), new FiFormat(8, 0, true)]) {
+    assert.equal(fmt.signed, true);
+  }
+  assert.equal(value.quantize({ width: 8, binpnt: 0 }).fmt.signed, true);
+});
+
+test("a format's width and binpnt are integers", () => {
+  for (const size of [true, 8.5, "8", 8n, null, undefined]) {
+    assert.throws(() => new FiFormat(size, 0), category("config_error"));
+    assert.throws(() => new FiFormat(8, size), category("config_error"));
+  }
+});
+
+test("mult_add's subtract is a Boolean", () => {
+  const one = raw(1n, new FiFormat(4, 0, false));
+  const fmt = new FiFormat(8, 0, false);
+  for (const subtract of notBooleans) {
+    assert.throws(() => mult_add(one, one, one, fmt, { subtract }), category("config_error"));
+  }
+  assert.equal(mult_add(one, one, one, fmt, { subtract: true }).raw_signed, 0n);
+  for (const opts of [undefined, {}, { subtract: undefined }, { subtract: false }]) {
+    assert.equal(mult_add(one, one, one, fmt, opts).raw_signed, 2n);
+  }
+});
+
 test("a FiValue is built only from a BigInt its format holds", () => {
   const signed = new FiFormat(8, 4, true);
   const unsigned = new FiFormat(8, 4, false);
@@ -382,7 +446,7 @@ test("a format may be wider than the largest BigInt", () => {
     assert.equal(fi(-1n, unsigned, { overflow: "saturate" }).raw_signed, 0n);
     assert.throws(() => new FiValue(-1n, unsigned), category("config_error"));
     for (const [literal, asSigned, asUnsigned] of [["0b1", -1n, 1n], ["0b01", 1n, 1n], ["0b101", -3n, 5n],
-                                                   ["0b-101", 3n, undefined], ["0x1f", 31n, 31n]]) {
+                                                   ["0x1f", 31n, 31n]]) {
       assert.equal(fi(literal, signed).raw_signed, asSigned, literal);
       if (asUnsigned !== undefined) assert.equal(fi(literal, unsigned).raw_signed, asUnsigned, literal);
     }
