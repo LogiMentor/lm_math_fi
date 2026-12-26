@@ -765,7 +765,10 @@ WIDE_LINE_DIAGNOSTIC = r"tb_quantize_wide_vectors: line \d+: "
 OTHER_THAN_ENTITY_BENCH = r"^\s*- (?!tb_wide_entities: )"
 OTHER_THAN_WIDE_BENCHES = r"^\s*- (?!tb_quantize_wide_vectors: |tb_wide_entities: )"
 ENTITY_MISMATCH = r"tb_wide_entities: MISMATCH "
-ENTITY_EDGE_NOTE = r"tb_wide_entities: (W1 fails|.*(: edge '[^']*' absent$|edge rows do not carry))"
+# The bench stops at its first MISMATCH, before it can print the summaries of W1
+# and W2, so each pattern also matches the note printed at the wrong row itself.
+ENTITY_EDGE_NOTE = (r"tb_wide_entities: (W1 fails|.*(: edge '[^']*' absent$|edge rows do not carry"
+                    r"| edge '[^']*': file operands ))")
 ENTITY_SAMPLE_NOTE = r"tb_wide_entities: (W2 fails|.*seeded sequence)"
 ENTITY_CASE_NOTE = r"tb_wide_entities: (W3 fails|the first case the vector file does not declare)"
 ENTITY_ORDER_NOTE = (r"tb_wide_entities: (W4 fails|.*does not follow its predecessor"
@@ -892,6 +895,9 @@ CHECK_FAILURE = r"tb_lm_math_fi_test_pkg\.vhd:\d+:\d+:@[^:]+:\(assertion failure
 # A failure of any check in the generic-domain gate other than the two benches
 # that check the entities' values, as the runner lists it at the end.
 OTHER_THAN_ENTITY_VALUES = r"^\s*- (?!tb_degenerate_formats: |tb_wide_entities: )"
+# What the judges of those two benches forbid: any other failure, and a wide
+# vector file whose operands are not the ones the wide bench computes.
+ENTITY_VALUES_FORBID = (OTHER_THAN_ENTITY_VALUES, ENTITY_EDGE_NOTE, ENTITY_SAMPLE_NOTE)
 
 
 def g1_add_sub_always_wraps() -> None:
@@ -1293,9 +1299,10 @@ GATE_MUTATIONS = [
                            r"^\s*- (?!scripts/gen_format_vectors\.py: |tb_wide_entities: )"))),
     # G1, G2, G4 and G5 all fail tb_degenerate_formats, which stops at its first
     # failing check, and tb_wide_entities, which stops at its first MISMATCH.
-    # Each judge requires its own check from the one and its own case and edge
-    # from the other, with both values, and forbids a failure in any other unit;
-    # the four are cross-judged.
+    # Each judge requires its own check from the one and its own case, edge and
+    # operands from the other, with both values. It forbids a failure in any
+    # other unit, and a note that an edge or a sample does not carry the bench's
+    # operands. The four are cross-judged.
     #
     # G1's are the first of lm_math_fi_add_sub to saturate: a sum above the range,
     # and 0 - 1, unsigned.
@@ -1308,7 +1315,7 @@ GATE_MUTATIONS = [
                             r"rounding=0 overflow=1 edge '\(zero,one\)' operands=0x0000000000000000 "
                             r"0x0000000000000001 0x0000000000000000 "
                             r"expected=0x00000000000000 actual=0x3FFFFFFFFFFFFF$"),
-                   forbid=(OTHER_THAN_ENTITY_VALUES,))),
+                   forbid=ENTITY_VALUES_FORBID)),
     # G2's is the first negative unsigned difference in lm_math_fi_mult_add: it
     # saturates to the maximum again, where 0 is required.
     Mutation("G2", "mult_add's unsigned subtraction goes back to unsigned arithmetic",
@@ -1317,9 +1324,10 @@ GATE_MUTATIONS = [
              Judge(require=(CHECK_FAILURE + r"unsigned subtract below zero saturates to 0 "
                             r"U\(4,0\)x\(4,0\)-\(8,0\) -> \(8,0\) in=0/0/1 expected=0x00 actual=0xFF$",
                             r"tb_wide_entities: MISMATCH case 313 mult_add \(24,12\)x\(24,12\)-\(48,16\)"
-                            r"->\(32,10\) U rounding=4 overflow=1 edge '\(zero,zero,one\)' .*"
+                            r"->\(32,10\) U rounding=4 overflow=1 edge '\(zero,zero,one\)' "
+                            r"operands=0x0000000000000000 0x0000000000000000 0x0000000000000001 "
                             r"expected=0x00000000 actual=0xFFFFFFFF$"),
-                   forbid=(OTHER_THAN_ENTITY_VALUES,))),
+                   forbid=ENTITY_VALUES_FORBID)),
     # As M7, the failure must be attributed to another assertion than the
     # entity's own: here f_lm_quantize's, which the runner names by file. The
     # bench has no lm_math_fi_format in it on purpose, because that instance's
@@ -1342,9 +1350,10 @@ GATE_MUTATIONS = [
              Judge(require=(CHECK_FAILURE + r"unsigned subtract above zero U\(4,0\)x\(4,0\)-\(8,0\) "
                             r"-> \(8,0\) in=15/15/1 expected=0xE0 actual=0xE2$",
                             r"tb_wide_entities: MISMATCH case 313 mult_add \(24,12\)x\(24,12\)-\(48,16\)"
-                            r"->\(32,10\) U rounding=4 overflow=1 edge '\(zero,zero,all_ones\)' .*"
+                            r"->\(32,10\) U rounding=4 overflow=1 edge '\(zero,zero,all_ones\)' "
+                            r"operands=0x0000000000000000 0x0000000000000000 0x0000FFFFFFFFFFFF "
                             r"expected=0x00000000 actual=0xFFFFFFFF$"),
-                   forbid=(OTHER_THAN_ENTITY_VALUES,))),
+                   forbid=ENTITY_VALUES_FORBID)),
     # The same negative difference as G2's, wrapped into 20 bits: the 10-bit
     # internal result extended with zeros instead of its sign. In the wide bench
     # it is the case whose 64-bit output is wider than the 58-bit internal result.
@@ -1355,9 +1364,10 @@ GATE_MUTATIONS = [
                             r"width U\(4,0\)x\(4,0\)-\(8,0\) -> \(20,0\) in=0/0/1 "
                             r"expected=0xFFFFF actual=0x003FF$",
                             r"tb_wide_entities: MISMATCH case 323 mult_add \(24,12\)x\(24,12\)-\(56,30\)"
-                            r"->\(64,28\) U rounding=4 overflow=2 edge '\(zero,zero,one\)' .*"
+                            r"->\(64,28\) U rounding=4 overflow=2 edge '\(zero,zero,one\)' "
+                            r"operands=0x0000000000000000 0x0000000000000000 0x0000000000000001 "
                             r"expected=0xFFFFFFFFFFFFFFFF actual=0x00FFFFFFFFFFFFFF$"),
-                   forbid=(OTHER_THAN_ENTITY_VALUES,))),
+                   forbid=ENTITY_VALUES_FORBID)),
     # Narrowing through float64 is exact up to 2**53, so the narrow agreement
     # tests pass and the wide ones fail. The judge requires the two Q1.31 unit
     # tests to fail with the float64 result, one LSB high, and both wide
