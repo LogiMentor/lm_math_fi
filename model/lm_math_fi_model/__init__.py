@@ -286,8 +286,9 @@ def _format_integer(name: str, value: Any) -> int:
 
 def _require_bool(name: str, value: Any) -> None:
     # A truthy value would otherwise pass for True, the string "false" included.
-    if not isinstance(value, bool):
-        raise TypeError(f"{name} must be a bool, not {value!r}")
+    # The type is named, not the value, whose repr() can itself fail.
+    if type(value) is not bool:
+        raise TypeError(f"{name} must be a bool, not {type(value)}")
 
 
 def _low(fmt: FiFormat) -> int:

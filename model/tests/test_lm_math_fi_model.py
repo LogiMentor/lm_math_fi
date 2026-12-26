@@ -404,6 +404,30 @@ class ExactModelTest(unittest.TestCase):
     def test_format_signed_is_a_bool(self) -> None:
         self.assertEqual(self.accepted(lambda value: FiFormat(8, 0, value), (0, 1, "false", "", None, 1.0, [])), [])
 
+    def test_a_rejected_flag_is_named_by_its_type(self) -> None:
+        # The repr() of an int this long raises ValueError, and one of a class of
+        # the caller's can raise anything. An object can also claim to be a bool.
+        class Posing:
+            __class__ = bool
+
+            def __repr__(self):
+                raise RuntimeError("repr() was called")
+
+        one = raw(1, FiFormat(4, 0, False))
+        flags = {"signed": lambda value: FiFormat(8, 0, value),
+                 "subtract": lambda value: mult_add(one, one, one, FiFormat(8, 0), subtract=value)}
+        misnamed = []
+        for flag, build in flags.items():
+            for value, name in ((10**4300, "int"), (Posing(), "Posing"), ("false", "str")):
+                try:
+                    build(value)
+                    message = "accepted"
+                except (TypeError, ValueError, RuntimeError) as exc:
+                    message = str(exc)
+                if not (message.startswith(f"{flag} must be a bool, not <class '") and message.endswith(f"{name}'>")):
+                    misnamed.append(f"{flag} {name}")
+        self.assertEqual(misnamed, [])
+
     def test_mult_add_subtract_is_a_bool(self) -> None:
         one = raw(1, FiFormat(4, 0, False))
         fmt = FiFormat(8, 0, False)

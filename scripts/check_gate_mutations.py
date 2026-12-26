@@ -1322,8 +1322,10 @@ GATE_MUTATIONS = [
     Mutation("I5", "the model's FiFormat takes any object as signed",
              "python-model", i5_model_signed_is_truthy,
              [("test_format_signed_is_a_bool", "FAIL:")],
-             Judge(require=(r"^FAILED \(failures=2\)$",), forbid=(r"^ERROR: ",),
+             Judge(require=(r"^FAILED \(failures=3\)$",), forbid=(r"^ERROR: ",),
                    python_failures=(
+                       ("test_a_rejected_flag_is_named_by_its_type",
+                        r"^AssertionError: Lists differ: \['signed int', 'signed Posing', 'signed str'\] != \[\]$"),
                        ("test_format_signed_is_a_bool",
                         r"^AssertionError: Lists differ: \['0', '1', \"'false'\", \"''\", 'None', '1\.0', "
                         r"'\[\]'\] != \[\]$"),
@@ -1332,10 +1334,12 @@ GATE_MUTATIONS = [
     Mutation("I6", "the model's mult_add takes any object as subtract",
              "python-model", i6_model_subtract_is_truthy,
              [("test_mult_add_subtract_is_a_bool", "FAIL:")],
-             Judge(require=(r"^FAILED \(failures=1\)$",), forbid=(r"^ERROR: ",),
+             Judge(require=(r"^FAILED \(failures=2\)$",), forbid=(r"^ERROR: ",),
                    python_failures=(
+                       ("test_a_rejected_flag_is_named_by_its_type",
+                        r"^AssertionError: Lists differ: \['subtract int', 'subtract Posing', 'subtract str'\] != \[\]$"),
                        ("test_mult_add_subtract_is_a_bool",
-                        r"^AssertionError: Lists differ: \['0', '1', \"'false'\", \"''\", 'None'\] != \[\]$"),))),
+                        r"^AssertionError: Lists differ: \['0', '1', \"'false'\", \"''\", 'None'\] != \[\]$")))),
     Mutation("I7", "the JavaScript port's FiFormat converts signed to a Boolean",
              "js-golden", i7_js_signed_is_truthy,
              [(JS_SIGNED, "not ok ")],
