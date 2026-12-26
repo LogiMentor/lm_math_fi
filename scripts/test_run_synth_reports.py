@@ -160,6 +160,17 @@ class SynthReportTest(unittest.TestCase):
         self.assertIn("a clock of 10.000 ns, not 2.000 ns", self.rows[0]["detail"])
         self.assertEqual("", self.rows[0]["fmax_mhz"])
 
+    def test_a_quartus_slack_for_another_clock_is_not_used(self) -> None:
+        clocks = ("; Clock Name ; Type ; Period ; Frequency ; Rise  ; Fall  ;\n"
+                  "; clk_i      ; Base ; {}  ; {} MHz ; 0.000 ; 1.000 ;\n")
+        for period, frequency, code, status in (("2.000", "500.0", 0, "pass"),
+                                                ("10.000", "100.0", 1, "metrics_missing")):
+            self.mock("quartus_sh", "", {"x.fit.rpt": QUARTUS_FIT, "x.sta.summary": quartus_timing("0.000"),
+                                         "x.sta.rpt": clocks.format(period, frequency)})
+            self.assert_result(self.run_script("--tools", "quartus", "--clock-period", "2"), code, quartus=status)
+        self.assertIn("a clock of 10.000 ns, not 2.000 ns", self.rows[0]["detail"])
+        self.assertEqual("", self.rows[0]["fmax_mhz"])
+
     # -- missing ------------------------------------------------------------
 
     def test_a_requested_tool_that_is_missing_fails_the_run(self) -> None:

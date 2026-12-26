@@ -497,6 +497,10 @@ SLACK_PATTERN = re.compile(
     r"(?:\bslack\s*[:=]|\bWNS\(ns\)\s*[:|])\s*(-?[0-9]+(?:\.[0-9]+)?(?:e[-+]?[0-9]+)?)", re.IGNORECASE)
 
 
+# The row of the constrained clock in the Clocks table of a Quartus timing report.
+QUARTUS_CLOCK_PATTERN = re.compile(r"^;[ \t]*clk_i[ \t]*;[ \t]*Base[ \t]*;[ \t]*([^\s;]+)[ \t]*;", re.MULTILINE)
+
+
 def parse_timing(text: str, clock_period_ns: float) -> tuple[Timing, str]:
     """The timing a build reports, and why it cannot be used, if it cannot.
 
@@ -506,12 +510,18 @@ def parse_timing(text: str, clock_period_ns: float) -> tuple[Timing, str]:
     other: list[float] = []
     fmax: list[float] = []
 
+    stated_clocks = QUARTUS_CLOCK_PATTERN.findall(text)
     for key, value in re.findall(r"^LM_SYNTH_METRIC ([A-Z0-9_]+)=(\S+)\s*$", text, re.MULTILINE):
         number = parse_number(value)
-        if key == "CLOCK_PERIOD_NS" and (number is None or abs(number - clock_period_ns) > 1e-6):
-            return Timing(), f"the build states a clock of {value} ns, not {clock_period_ns:.3f} ns"
+        if key == "CLOCK_PERIOD_NS":
+            stated_clocks.append(value)
         if key == "WNS_NS" and number is not None:
             setup.append(number)
+
+    for value in stated_clocks:
+        number = parse_number(value)
+        if number is None or abs(number - clock_period_ns) > 1e-6:
+            return Timing(), f"the build states a clock of {value} ns, not {clock_period_ns:.3f} ns"
 
     # The analysis a slack belongs to is named before it on its line or, by
     # Quartus, on a "Type :" line just above.

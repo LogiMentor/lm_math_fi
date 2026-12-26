@@ -1216,7 +1216,7 @@ def s7_synth_ignores_the_exit_code() -> None:
 
 def s8_synth_ignores_the_stated_clock() -> None:
     """A slack counts even if the build was constrained with another clock."""
-    _edit(SYNTH, 'if key == "CLOCK_PERIOD_NS" and (', 'if False and (')
+    _edit(SYNTH, "    for value in stated_clocks:\n", "    for value in ():\n")
 
 
 def synth_turned(status: str, tool: str) -> str:
@@ -1551,6 +1551,7 @@ GATE_MUTATIONS = [
                ("test_every_required_figure_must_be_reported", "vivado"),
                ("test_a_slack_that_is_not_a_finite_number_is_not_a_figure", "vivado"),
                ("test_a_slack_for_another_clock_is_not_used", "vivado"),
+               ("test_a_quartus_slack_for_another_clock_is_not_used", "quartus"),
                ("test_an_old_report_is_not_read_with_keep_build", "quartus"),
                ("test_an_old_report_dated_in_the_future_is_not_read", "quartus"),
                ("test_a_copied_old_report_is_not_read", "quartus"),
@@ -1580,7 +1581,9 @@ GATE_MUTATIONS = [
            (("test_a_tool_failure_is_not_hidden_by_good_reports", synth_turned("tool_failed", "vivado")),)),
           ("S8", "a slack counts for a clock the build was not constrained with",
            s8_synth_ignores_the_stated_clock,
-           (("test_a_slack_for_another_clock_is_not_used", synth_turned("metrics_missing", "vivado")),)))),
+           (("test_a_slack_for_another_clock_is_not_used", synth_turned("metrics_missing", "vivado")),
+            ("test_a_quartus_slack_for_another_clock_is_not_used",
+             synth_turned("metrics_missing", "quartus")))))),
     # The hygiene check lists a failing file by its repository-relative path,
     # as "- <path>: <reason>". The judge matches that line whole, so a file
     # elsewhere whose path merely ends in the same name does not count.

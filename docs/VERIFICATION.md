@@ -333,6 +333,10 @@ register-to-register paths are timed. With their default generics,
 register stage and have no such path. A tool that reports no slack for them
 leaves them `metrics_missing`. For Vivado the script reads the setup slack only.
 
+A slack is rejected if the build states another clock period than the one asked
+for. The script reads that period from Vivado and Quartus. For Radiant and Libero
+it takes the slack to belong to the clock it constrained the build with.
+
 The current multiplier RTL is generic and portable. It does not yet implement a
 device-aware generated wide-multiplier architecture with DSP tiling, placement,
 or register-placement policy.
