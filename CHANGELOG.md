@@ -481,9 +481,6 @@ included in this entry.
 
 ### Known limitations
 
-These describe 0.1.0. None of them applies after it; see Changed under
-Unreleased.
-
 - `lm_math_fi_add_sub` has no overflow-mode generic. It forms the sum or
   difference at full precision and then wraps it into the output format, so the
   result wraps whenever it does not fit the output format, for example when the

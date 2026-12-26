@@ -486,13 +486,13 @@ def m6_hand_edited_expectation() -> None:
     path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 
 
-def m7_assertion_moves_to_a_sub_entity() -> None:
-    """Neuter lm_math_fi_add_sub's own g_round_mode assertion so the identical
-    check inside the lm_math_fi_format instance it contains fires instead.
+def m7_assertion_moves_into_the_package() -> None:
+    """Neuter lm_math_fi_add_sub's own g_round_mode assertion so the one inside
+    lm_math_fi_pkg.f_lm_quantize, which the entity calls, fires instead.
 
     The run still fails at time zero, still on an out-of-domain g_round_mode.
     Only source-location attribution can see that the entity under test stopped
-    validating and a sub-entity picked up the slack. The assertion is left in
+    validating and the package picked up the slack. The assertion is left in
     place with its message intact, so it is still locatable - the case fails
     because the failure came from somewhere else, not because the target
     vanished.
@@ -1030,8 +1030,8 @@ GATE_MUTATIONS = [
                             r"actual=0000$"),
                    forbid=(provenance_fails(WIDE_VECTORS), other_generator_errors(VECTORS),
                            r"^\s*- (?!scripts/gen_format_vectors\.py: |tb_quantize_vectors: )"))),
-    Mutation("M7", "an entity stops validating and its sub-entity's assertion fires instead",
-             "generic-domain", m7_assertion_moves_to_a_sub_entity,
+    Mutation("M7", "an entity stops validating and f_lm_quantize's assertion fires instead",
+             "generic-domain", m7_assertion_moves_into_the_package,
              [("tb_neg_add_sub[g_round_mode=42]", "not from the assertion this case targets")]),
     Mutation("M8", "saturation corrupted in one reference only",
              "generic-domain", m8_corrupt_one_reference,
