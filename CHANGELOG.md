@@ -19,7 +19,7 @@
   already compiles first.
 - `sim/generic_domain/tb_latency.vhd`, a positive unit of the generic-domain
   gate. It measures every entity's latency at pipeline depths 0 to 3, and
-  `lm_math_fi_add_sub` on both input settings and both output branches, and
+  `lm_math_fi_add_sub` on both input settings and all three output branches, and
   compares each measurement with the entity's latency function and with a
   documented table held in the bench as literals. The gate also checks in
   source that each architecture declares `C_LATENCY` from its function and
@@ -92,7 +92,9 @@
   saturated and wrapped, which brings the regression to 127 checks.
 - `js/golden_vectors.json` gains unsigned `sub` and `mult_add` results at and
   below zero, saturated, and wrapped into outputs narrower and wider than the
-  full-precision result, in every rounding mode; it now holds 7717 vectors.
+  full-precision result. The `mult_add` vectors that subtract eighths run in
+  every rounding mode; the `sub` vectors and the other `mult_add` vectors use
+  the default truncation only. The file now holds 7717 vectors.
 - Mutations G1-G3 and G5 prove the unsigned subtraction and `g_overflow`. G1
   makes `lm_math_fi_add_sub` always wrap; G2 returns the unsigned subtraction of
   `lm_math_fi_mult_add` to unsigned arithmetic, and "unsigned subtract below zero
@@ -154,8 +156,8 @@
 
 - `lm_math_fi_add_sub` and `lm_math_fi_mult_add` compute an unsigned subtraction
   exactly and only then quantize it, so a negative result is no longer wrapped
-  inside the entity first. This changes the results 0.1.0 listed under Known
-  limitations; that limitation is gone:
+  inside the entity first (#7). This changes the results 0.1.0 listed under
+  Known limitations; that limitation is gone:
   - with `C_LM_SATURATE` a negative result is 0. It was the wrapped value,
     clamped to the largest unsigned value when that did not fit;
   - with `C_LM_WRAP` it is the exact result modulo `2**g_dout_w`, also when the

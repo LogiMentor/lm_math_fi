@@ -703,8 +703,10 @@ def add_literal_grammar_cases(b):
 
 def add_unsigned_difference_cases(b):
     """Unsigned sub and mult_add results at and below zero: saturated, which
-    gives 0, and wrapped into outputs narrower than, as wide as and wider than
-    the full-precision result, which gives the result modulo 2**width."""
+    gives 0, and wrapped into outputs narrower and wider than the full-precision
+    result, which gives the result modulo 2**width. No output is exactly as wide
+    as that result, which is 6 bits for the (4,0) sub and 10 for the (4,0)x(4,0)
+    mult_add below."""
     u4 = (4, 0, False)
     outputs = [(4, 0), (8, 0), (9, 0), (20, 0), (80, 0)]
     for a, c in [(0, 1), (3, 5), (0, 15), (5, 5), (15, 1)]:
