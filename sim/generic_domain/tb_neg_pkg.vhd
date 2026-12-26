@@ -7,10 +7,10 @@
 -- THIS DESIGN IS EXPECTED TO FAIL, once per case.
 --
 -- The generics below mirror the rounding and overflow arguments of
--- f_lm_quantize, and the widths of the two operands of each helper, whose result
--- is 4 bits wide. The defaults are legal, the operand widths equal to the result's
--- included. A case is selected by overriding exactly one of them from the command
--- line, for example:
+-- f_lm_quantize, and the widths of the two operands of each helper. Each helper
+-- has a 4-bit result, and its operands default to 4 bits, the widest that is
+-- legal. All the defaults are legal. A case is selected by overriding exactly one
+-- of them from the command line, for example:
 --
 --   ghdl -r tb_neg_pkg -g<generic>=<illegal value>
 --
