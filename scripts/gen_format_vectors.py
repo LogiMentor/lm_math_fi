@@ -705,7 +705,8 @@ def render_wide_file(rows, tally) -> str:
 #            declaration that is not its own case at that position.
 #   edges    per case, the edges the bench computes from the case alone: the
 #            wide catalogue for format; every pairing (or, for mult_add,
-#            every triple) of the six operand corners for the others; the two
+#            every triple) of the six operand corners for the others; a product
+#            the addend cancels, and one LSB either side, for mult_add; the two
 #            Q1.31 reproducer pairs for the Q1.31 mult cases; the ties in the
 #            dropped bits, on the first operand, for add_sub;
 #   samples  ENTITY_SAMPLES per case from one plain xorshift64 stream for the
@@ -801,11 +802,26 @@ def wide_entity_cases() -> list[WideCase]:
         for ovf in ALL_OVFS:
             cases.append(WideCase(E_MULT, 32, 31, SIGNED, 32, 31, SIGNED, 0, 0,
                                   32, 31, SIGNED, rnd, ovf, 0))
-    # mult_add (32,31) x (32,31) +/- (64,62) -> (32,31), signed, rounded and
-    # saturated: a 64-bit product and a 65-bit sum.
-    for direction in (ADD, SUB):
-        cases.append(WideCase(E_MULT_ADD, 32, 31, SIGNED, 32, 31, SIGNED, 64, 62,
-                              32, 31, SIGNED, ROUND_EVEN, SATURATE, direction))
+    # mult_add (24,12) x (24,12), whose product has binary point 24, with an
+    # addend below it, (48,16) -> (32,10), and above it, (56,30) -> (64,28), an
+    # output wider than the internal result: every signedness and overflow mode,
+    # both directions, rounded down and to nearest away from zero.
+    for arith in ALL_ARITHS:
+        for cw, cbp, nw, nbp in ((48, 16, 32, 10), (56, 30, 64, 28)):
+            for rnd in (FLOOR, ROUND_AWAY):
+                for ovf in ALL_OVFS:
+                    for direction in (ADD, SUB):
+                        cases.append(WideCase(E_MULT_ADD, 24, 12, arith, 24, 12, arith, cw, cbp,
+                                              nw, nbp, arith, rnd, ovf, direction))
+    # mult_add (32,31) x (32,31) +/- (64,62) -> (32,31), a 64-bit product aligned
+    # with its addend: every signedness and overflow mode, both directions,
+    # rounded to nearest even, up and toward zero.
+    for arith in ALL_ARITHS:
+        for rnd in (ROUND_EVEN, CEIL, TRUNC_ZERO):
+            for ovf in ALL_OVFS:
+                for direction in (ADD, SUB):
+                    cases.append(WideCase(E_MULT_ADD, 32, 31, arith, 32, 31, arith, 64, 62,
+                                          32, 31, arith, rnd, ovf, direction))
     if any(a >= b for a, b in zip(cases, cases[1:])):
         raise SystemExit("wide_entity_cases() must list the cases in strictly increasing "
                          "canonical order, as tb_wide_entities requires")
@@ -824,6 +840,20 @@ def entity_corner(width: int, corner: int) -> int:
     }[corner]
 
 
+def cancelling_operands(case: WideCase) -> list[tuple[int, int, int, int]]:
+    """Mirrors edges 216 to 218 of f_case_edge in the bench: a product that is
+    positive in either signedness, and the addend that cancels it exactly, then
+    one LSB of the addend past it and one short of it."""
+    a, b = 1 << (case.aw - 2), (1 << (case.bw - 1)) - 1
+    shift = case.cbp - case.abp - case.bbp
+    addend, dropped = (a * b << shift, 0) if shift >= 0 else divmod(a * b, 1 << -shift)
+    if dropped:
+        raise SystemExit("cancelling_operands(): the addend's format cannot hold the product")
+    sign = 1 if case.direction == SUB else -1
+    return [(216 + i, a, b, sign * (addend + offset) & ((1 << case.cw) - 1))
+            for i, offset in enumerate((0, 1, -1))]
+
+
 def wide_entity_edges(case: WideCase) -> list[tuple[int, int, int, int]]:
     """(edge id, operand 1, operand 2, operand 3) for every edge of the case,
     in edge id order. Mirrors f_case_edge_applies and f_case_edge in the bench."""
@@ -833,7 +863,7 @@ def wide_entity_edges(case: WideCase) -> list[tuple[int, int, int, int]]:
     if case.entity == E_MULT_ADD:
         return [(i * 36 + j * 6 + k, entity_corner(case.aw, i), entity_corner(case.bw, j),
                  entity_corner(case.cw, k))
-                for i in range(6) for j in range(6) for k in range(6)]
+                for i in range(6) for j in range(6) for k in range(6)] + cancelling_operands(case)
     edges = [(i * 6 + j, entity_corner(case.aw, i), entity_corner(case.bw, j), 0)
              for i in range(6) for j in range(6)]
     if case.entity == E_MULT and (case.aw, case.abp, case.bw, case.bbp) == (32, 31, 32, 31):
@@ -913,7 +943,9 @@ def render_wide_entity_file(rows, tally) -> str:
         "#              catalogue for format; every pairing, or for mult_add every",
         "#              triple, of the operand corners zero, one, all ones, the MSB",
         "#              alone, the signed maximum, and MSB and LSB, for the others;",
-        "#              the two Q1.31 reproducer pairs for the Q1.31 mult cases; and",
+        "#              a product cancelled exactly, and one LSB either side, for",
+        "#              mult_add; the two Q1.31 reproducer pairs for the Q1.31 mult",
+        "#              cases; and",
         "#              the ties in the dropped bits, on the first operand, for",
         "#              add_sub;",
         f"#     samples  {ENTITY_SAMPLES} per case from one plain xorshift64 stream (x ^= x << 13;",

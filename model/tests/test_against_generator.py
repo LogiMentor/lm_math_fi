@@ -214,7 +214,7 @@ class AgainstGeneratorTest(unittest.TestCase):
                                              case.cw, case.cbp, case.at, case.nw, case.nbp,
                                              case.nt, case.rnd, case.ovf, case.direction)
             found.check(geometry, detail, *result)
-        self.assertEqual(found.checked, 17868)
+        self.assertEqual(found.checked, 31428)
         self.assertIsNone(found.report())
 
     def test_model_and_generator_share_no_code(self) -> None:

@@ -80,8 +80,14 @@
   other than the bench's, each with the files regenerated, and D7 edits one
   expectation by hand. D1 now requires the MISMATCH from both wide benches.
   D5-D7 are cross-judged.
-- `tb_wide_entities` runs its `lm_math_fi_add_sub` cases in both overflow modes,
-  314 cases in all. `tb_latency` also measures the output branch of an unsigned
+- `tb_wide_entities` runs 56 `lm_math_fi_mult_add` cases, where it ran 2, signed,
+  rounded to nearest even and saturated. They are unsigned and signed, add and
+  subtract, saturate and wrap, in five rounding modes, with an addend whose
+  binary point is below, above and equal to the product's, and one output wider
+  than the internal result. Three new edges cancel the product exactly, and
+  leave one LSB of the addend on either side of zero.
+- `tb_wide_entities` runs its `lm_math_fi_add_sub` cases in both overflow modes.
+  `tb_latency` also measures the output branch of an unsigned
   subtraction, and `tb_lm_math_fi_add_sub` checks unsigned `C_LM_ADDSUB`,
   saturated and wrapped, which brings the regression to 127 checks.
 - `js/golden_vectors.json` gains unsigned `sub` and `mult_add` results at and
@@ -92,8 +98,8 @@
   `lm_math_fi_mult_add` to unsigned arithmetic, and "unsigned subtract below zero
   saturates to 0" must fail; G3 neuters `lm_math_fi_add_sub`'s `g_overflow`
   assertion, and the gate must say that another one fired; G5 extends a wrapped
-  negative result with zeros. G1, G2, G4 and G5 fail the same bench, each on its
-  own check, and are cross-judged.
+  negative result with zeros. G1, G2, G4 and G5 fail the same two benches, each on its
+  own checks, and are cross-judged.
 - Narrow checks of unsigned subtraction in `lm_math_fi_mult_add` and
   `lm_math_fi_add_sub`, in `sim/generic_domain/tb_degenerate_formats.vhd`:
   results above, at and below zero, wrapped and saturated, into outputs as wide

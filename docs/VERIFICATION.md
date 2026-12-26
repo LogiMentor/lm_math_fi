@@ -186,8 +186,13 @@ tests compare it with two other implementations:
   A seeded sample of 4000 operations from the sampling domain must agree bit
   for bit; it draws one format in five with a binary point between 900 and
   1100, across the bound. The sampling domain was also checked on 84,000
-  sampled operations, the seeded 4000 and 40,000 from each of two other
+  sampled operations, the seeded 4000 and 20,000 from each of four other
   seeds, with no disagreement.
+
+  One step is not the 0.1.0 model's. fxpmath gives the difference of two
+  unsigned values an unsigned format and wraps a negative one; the exact
+  model's is signed. The cross-check therefore reads both operands into a
+  signed format one bit wider before fxpmath subtracts them.
 
   Eight known disagreements are pinned, each required to lie outside the
   sampling domain:
@@ -289,9 +294,11 @@ The wide entity cases are a fixed list, not a sweep. `tb_wide_entities` sweeps
 `lm_math_fi_format`, on six geometries, and `lm_math_fi_add_sub`, on one, adding
 and subtracting, over every signedness, rounding mode and overflow mode the
 package accepts. `lm_math_fi_mult` only
-truncates and rounds (`C_LM_TRUNC`, `C_LM_ROUND`), on three geometries, and
-`lm_math_fi_mult_add` only rounds and saturates, on one; other configurations
-of those two are checked only at narrow widths.
+truncates and rounds (`C_LM_TRUNC`, `C_LM_ROUND`), on three geometries.
+`lm_math_fi_mult_add` adds and subtracts in both signednesses and both overflow
+modes, on three geometries, but in five of the nine rounding modes, and in two
+or three on each. Other configurations of those two are checked only at narrow
+widths.
 
 Latency is checked only where `tb_latency` measures it, on the configurations
 it instantiates, which are narrow formats. The wide benches check values, not

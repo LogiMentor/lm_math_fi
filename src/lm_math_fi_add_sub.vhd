@@ -80,7 +80,7 @@ architecture a_rtl of lm_math_fi_add_sub is
                                      + boolean'pos(C_RES_REPRESENTATION /= g_representation);
 
   -- The output stages are what is left of C_LATENCY after the optional input
-  -- register, so the entity's latency, on both output branches, is what
+  -- register, so the entity's latency, on every output branch, is what
   -- f_lm_fi_add_sub_latency reports.
   constant C_LATENCY       : natural := f_lm_fi_add_sub_latency(g_pipeline_input, g_pipeline_output);
   constant C_OUTPUT_STAGES : natural := C_LATENCY - g_pipeline_input;
