@@ -186,6 +186,11 @@ What an input means:
   `"0xF_F"` fit 8 bits. As in Python, an underscore stands between two
   digits, or right after the binary prefix, as in `"0b_1"`; none may follow
   the hexadecimal prefix.
+- The digits of a binary literal are the bits of the raw value, with or without
+  a binary point. A point must stand where the format has its own, with exactly
+  `binpnt` digits after it: `"0b1.01"` is read at binary point 2 and raises
+  `ValueError` at any other, and `"0b."`, which has no digit, always raises. A
+  literal without a point is read at any binary point.
 - A `float` is the exact value of the double it holds, so `fi(0.1, ...)` is
   the double nearest to one tenth, not one tenth. A NumPy floating scalar
   of any width, `float16`, `float32`, `float64` or `longdouble`, is the exact

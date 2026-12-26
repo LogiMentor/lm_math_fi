@@ -94,7 +94,9 @@
   below zero, saturated, and wrapped into outputs narrower and wider than the
   full-precision result. The `mult_add` vectors that subtract eighths run in
   every rounding mode; the `sub` vectors and the other `mult_add` vectors use
-  the default truncation only. The file now holds 7717 vectors.
+  the default truncation only.
+- `js/golden_vectors.json` gains 112 vectors of binary literals with a point, read
+  at binary points on both sides of their own. The file now holds 7829 vectors.
 - Mutations G1-G3 and G5 prove the unsigned subtraction and `g_overflow`. G1
   makes `lm_math_fi_add_sub` always wrap; G2 returns the unsigned subtraction of
   `lm_math_fi_mult_add` to unsigned arithmetic, and "unsigned subtract below zero
@@ -240,14 +242,23 @@
     as a digit, so it took up a bit of the width and was copied by sign
     extension: `fi("0b1_0", FiFormat(8, 0, True))` is -2, where 0.1.0
     returned -66; `"0b1111_1111"` fits an 8-bit format, where 0.1.0 raised
-    `ValueError` for nine digits; `fi("0b1.0_1", FiFormat(8, 3, False))` has
-    raw value 10, where 0.1.0 returned 5; and `"0b_1"`, one underscore after
+    `ValueError` for nine digits; `fi("0b1_0.1", FiFormat(8, 1, True))` has
+    raw value -3, where 0.1.0 returned -67; and `"0b_1"`, one underscore after
     the prefix, is accepted in every format, where 0.1.0 accepted it only in
     an unsigned format wider than the literal. As in Python, an underscore
     must stand between two digits or right after the prefix: `"0b1_.0"`,
     which 0.1.0 read as -66 in a signed 8-bit format, now raises
     `ValueError`, as do `"0b1__0"` and `"0b10_"`. Hexadecimal literals
     already followed this rule, in 0.1.0 too: `"0xF_F"` is 8 bits.
+  - A binary literal with a point must have exactly as many digits after it as
+    the format has fractional bits; any other raises `ValueError`. 0.1.0 padded
+    a shorter fraction with zeros, and read a longer one as if the point were
+    not there: `"0b1.1"` in an unsigned `(8, 3)` format had raw value 12, and
+    `"0b1.01"` had raw value 5 at binary points 0 and 1 as well as 2. A literal
+    with a point but no digit, `"0b."`, raises too, where 0.1.0 read it as 0 in
+    a format with fractional bits, and so does one with two points, such as
+    `"0b1.0.1"`, which 0.1.0 read as if it had none. A literal without a point is
+    still the raw bits, at any binary point.
   - Infinity and NaN raise `OverflowError` instead of storing 0, as a float,
     a `Decimal`, a NumPy scalar or a string: `"inf"`, `"infinity"` and
     `"nan"`, in any case and with either sign. 0.1.0 stored 0 for some
@@ -287,8 +298,8 @@
     one is a value at every binary point;
   - literals follow the model's grammar: underscores in a binary literal are
     not bits, a signed one-bit value can be read, and signs, spaces, repeated
-    prefix letters, several binary points and surrounding whitespace are treated
-    as the model treats them. So is the first digit of a signed literal exactly
+    prefix letters and surrounding whitespace are treated as the model treats
+    them. So is the first digit of a signed literal exactly
     as long as the width, and whitespace after it: `fi("0b21", (2, 0, signed))`
     throws a `parse_error`, where 0.1.0 gave 1, and
     `fi("0b1\t0", (3, 0, signed))` is -4, where 0.1.0 threw one;

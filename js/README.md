@@ -78,7 +78,7 @@ take `{ rounding, overflow }`; `mult_add` also takes `{ subtract }`.
 - decimal string (`"1.5"`, `"-2.5e-3"`) — the exact rational number it spells:
   `fi("0.1", ...)` is one tenth, rounded with the rounding mode you give.
 - based literal (`"0b1011"`, `"0b1.01"`, `"0x1f"`, `"0h1f"`) — the bits of the raw
-  value.
+  value. A binary point must be the format's: see below.
 - `FiValue` — requantized to the format.
 
 `raw` takes a `BigInt`, an integer `Number` or an integer string; `bits` takes a bit
@@ -99,6 +99,9 @@ The string grammar is the Python model's:
   `fi("0b1", new FiFormat(4, 0, true))` is -1; a hexadecimal one is zero-extended.
   A literal longer than the width throws, and so does a hexadecimal literal with
   a point.
+- A binary literal with a point has exactly `binpnt` digits after it: `"0b1.01"` is
+  read at `binpnt` 2 and throws at any other. `"0b."` always throws. A literal
+  without a point is read at any `binpnt`.
 - An underscore stands between two digits, or right after the binary prefix as in
   `"0b_1"`, and is not a bit: `"0b1111_1111"` and `"0xF_F"` fit 8 bits.
 - `"inf"`, `"infinity"` and `"nan"`, in any case and with either sign, throw a
@@ -211,7 +214,7 @@ are `raw_signed`.
    digits or right after the prefix.
    - `fi("0b1_0", (8, 0, s))`: -2, was -66
    - `fi("0b1111_1111", (8, 0, u))`: 255, was a `parse_error`
-   - `fi("0b1.0_1", (8, 3, u))`: 10, was 5
+   - `fi("0b1_0.1", (8, 1, s))`: -3, was -67
    - `fi("0b_1", (8, 0, s))`: -1, was a `parse_error`
    - `fi("0b1_.0", (8, 1, s))`: a `parse_error`, was -66
 8. **A signed one-bit value can be read** from a bit string, a raw value or a
@@ -221,8 +224,6 @@ are `raw_signed`.
    where 0.1.0 did not:
    - a sign or a space after a hexadecimal prefix, and a minus sign among binary
      digits: `fi("0x+f", (8, 0, s))` is 15, was a `parse_error`;
-   - a literal with several binary points is padded from the first one:
-     `fi("0b1.0.1", (8, 1, s))` is -3, was a `parse_error`;
    - a `b` after the prefix is not skipped: `fi("0b1b", (8, 0, s))` is a
      `parse_error`, was -1;
    - a first digit outside the radix is rejected. 0.1.0 did not look at the first
@@ -264,7 +265,17 @@ are `raw_signed`.
       was 255
     - `sub(raw(0n, (4, 2, u)), raw(1n, (4, 2, u)), (4, 0, u), { rounding: "trunc_zero" })`:
       0, was 7, because the rounding sees -0.25 rather than 7.75
-13. **`golden_vectors.json` has a new schema**, `lm_math_fi.golden.v2`: the field
+13. **A binary literal's point must be the format's.** The digits after it are
+    counted, and unless there are exactly `binpnt` of them the literal throws a
+    `parse_error`. 0.1.0 padded a shorter fraction with zeros, and read a longer
+    one as if the point were not there. A literal without a point is unchanged.
+    - `fi("0b1.01", (8, 2, u))`: 5, unchanged
+    - `fi("0b1.01", (8, 1, u))` and `fi("0b1.01", (8, 0, u))`: a `parse_error`,
+      were 5
+    - `fi("0b1.1", (8, 3, u))`: a `parse_error`, was 12
+    - `fi("0b1.", (8, 3, s))`: a `parse_error`, was -8
+    - `fi("0b.", (8, 3, s))`: a `parse_error`, was 0
+14. **`golden_vectors.json` has a new schema**, `lm_math_fi.golden.v2`: the field
     `reference` replaces `fxpmath_version`, and the vectors come from the exact
     model.
 

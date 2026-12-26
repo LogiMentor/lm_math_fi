@@ -18,6 +18,7 @@ width:
 * a decimal string is the exact rational number it spells, so ``"0.1"`` is
   one tenth, not the double nearest to it;
 * a string is ASCII: any other character in it raises ``ValueError``;
+* a binary literal with a point has exactly ``binpnt`` digits after it;
 * a non-finite input (infinity or NaN, as a float, a Decimal or a string)
   raises ``OverflowError``; nothing else depends on a 64-bit range.
 
@@ -451,12 +452,15 @@ def _binary_integer(literal: str, signed: bool, width: int) -> int:
 
 def _binary_fraction(literal: str, fmt: FiFormat) -> Fraction:
     """A binary literal with a binary point, or read into a format with
-    fractional bits: its digits, the fractional part padded with zeros to
-    binpnt digits, are the raw value of the format."""
-    if "." in literal:
-        point = literal.find(".")
-        literal += "0" * (fmt.binpnt - (len(literal) - point - 1))
-    literal = literal.replace(".", "")
+    fractional bits: its digits are the raw value of the format. A point must
+    therefore stand where the format has its own, with binpnt digits after it.
+    A second point is not a digit, and _binary_integer rejects it."""
+    whole, point, fraction = literal.partition(".")
+    digits = sum(character in "01" for character in fraction)
+    if point and digits != fmt.binpnt:
+        raise ValueError(f"binary literal {literal!r} has {digits} fractional digits, "
+                         f"but the format has {fmt.binpnt}")
+    literal = whole + fraction
     return Fraction(_binary_integer(literal, fmt.signed, fmt.width), 1 << fmt.binpnt)
 
 

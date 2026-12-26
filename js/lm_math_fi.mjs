@@ -19,6 +19,7 @@
  *   - a decimal string is the exact rational number it spells, so "0.1" is one
  *     tenth, not the double nearest to it;
  *   - a string is ASCII: any other character in it throws a "parse_error";
+ *   - a binary literal with a point has exactly `binpnt` digits after it;
  *   - a non-finite input, as a Number (Infinity, -Infinity, NaN) or a string
  *     ("inf", "infinity", "nan", any case, either sign), throws a
  *     "domain_error"; nothing else does, and nothing depends on a 64-bit range.
@@ -42,8 +43,7 @@
  *   8. A signed one-bit value can be read from bits, a raw value or a literal.
  *   9. Literals follow the Python model where 0.1.0 differed: signs and spaces
  *      inside a based literal, a first digit outside the radix, a repeated prefix
- *      letter, several binary points, and the set of whitespace removed, which is
- *      ASCII only.
+ *      letter, and the set of whitespace removed, which is ASCII only.
  *  10. toFloat() is the exact value rounded to the nearest double in every format.
  *  11. Arguments are not coerced: raw() takes a BigInt, an integer Number or an
  *      integer string, bits() a string, a Number or a BigInt, a rounding or
@@ -55,6 +55,9 @@
  *      unsigned format. The functions sub and mult_add quantize that exact value,
  *      so saturation clamps a negative one to 0 and wrapping reduces it modulo
  *      2**width of the output.
+ *  13. A binary literal with a point has exactly binpnt digits after it, or throws
+ *      a "parse_error". 0.1.0 padded a shorter fraction and ignored the position
+ *      of the point in a longer one.
  *
  * raw_signed / raw_unsigned return BigInt to preserve exactness for raws wider
  * than 53 bits. `bits` and `hex` are strings; `toFloat()` returns a Number.
@@ -552,9 +555,10 @@ function _parseString(text, fmt) {
   return { num: _parseInteger(literal, 10), den: 1n };
 }
 
-// A binary literal as a raw value of the format. With a binary point, the digits
-// after it are padded with zeros to binpnt digits first. An underscore is not a
-// digit, and must stand between two digits or right after the prefix.
+// A binary literal as a raw value of the format. A binary point must stand where
+// the format has its own, with binpnt digits after it; a second point is not a
+// digit, and _binaryInteger rejects it. An underscore is not a digit, and must
+// stand between two digits or right after the prefix.
 function _binaryRaw(literal, fmt) {
   let digits = literal.replace(/([01b])_(?=[01])/g, "$1");
   if (digits.includes("_")) {
@@ -565,8 +569,15 @@ function _binaryRaw(literal, fmt) {
   }
   const point = digits.indexOf(".");
   if (point !== -1) {
-    const fraction = digits.length - point - 1;
-    digits = (digits + "0".repeat(Math.max(0, fmt.binpnt - fraction))).replace(/\./g, "");
+    const fraction = digits.slice(point + 1);
+    const count = fraction.replace(/[^01]/g, "").length;
+    if (count !== fmt.binpnt) {
+      throw new FiError(
+        `binary literal '${literal}' has ${count} fractional digits, but the format has ${fmt.binpnt}`,
+        "parse_error"
+      );
+    }
+    digits = digits.slice(0, point) + fraction;
   }
   return _binaryInteger(digits, fmt);
 }

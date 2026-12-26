@@ -435,8 +435,8 @@ def build_vectors():
     # ---- 7. string-input vectors (fi with binary/hex/decimal literals) -------
     #         Exercises the literal grammar: short signed literals are
     #         sign-extended (binary) or zero-padded (hex), over-wide literals
-    #         raise, and a binary point is honored. add_auto records a value or an
-    #         expected-error per the model.
+    #         raise, and so does a binary point that is not the format's. add_auto
+    #         records a value or an expected-error per the model.
     str_fmts = [
         (4, 0, True), (4, 0, False), (5, 2, True), (5, 2, False),
         (4, 2, True), (4, 2, False), (8, 0, True), (8, 0, False),
@@ -463,7 +463,7 @@ def build_vectors():
     # A sign-extended, an over-wide and a fractional literal, asserted explicitly.
     b.add("fi", ctor_fi(vstr("0b1"), 4, 0, True), note="review: fi 0b1 (4,0,s) == -1")
     b.add_error("fi", ctor_fi(vstr("0b10000"), 4, 0, False), note="review: fi 0b10000 (4,0,u) raises")
-    b.add("fi", ctor_fi(vstr("0b1.1"), 4, 2, False), note="review: fi 0b1.1 (4,2,u) == 1.5")
+    b.add("fi", ctor_fi(vstr("0b1.10"), 4, 2, False), note="review: fi 0b1.10 (4,2,u) == 1.5")
 
     # ---- 7b. non-canonical-but-valid (and invalid) string literals -----------
 
@@ -534,6 +534,9 @@ def build_vectors():
 
     # ---- 11. unsigned subtraction below zero --------------------------------
     add_unsigned_difference_cases(b)
+
+    # ---- 12. the binary point of a literal ----------------------------------
+    add_binary_point_cases(b)
 
     return b
 
@@ -672,7 +675,7 @@ def add_literal_grammar_cases(b):
         # prefixes, signs and spaces inside a based literal
         "b101", "1b", "0hF", "0b-1", "-b01", "0b+1", "0b1 0 1", "0x-f", "0x+f", "0x f", "0x\x1cf", "x1", "0b1-0",
         "0b", "b", "0b-", "b-", "0x", "0b2", "0b12", "0b1b", "0b10b1", "0b1j", "0xG", "-0b1", "+0x1",
-        # several binary points: the first one counts
+        # several binary points, and points with no digit on one side or on both
         "0b1.0.1", "0b.1", "0b1.", "0b.",
         # a character that is not ASCII, as a digit, on and beyond the basic
         # multilingual plane; in or before a prefix; as a sign; as whitespace
@@ -740,6 +743,23 @@ def add_unsigned_difference_cases(b):
                                "addend": ctor_raw(ones, 64, 10, False),
                                "fmt": fmt_spec(out_w, 10, False), "subtract": True, "overflow": ovf},
                   note=f"unsigned mult_add below zero, wide ->({out_w},10) {ovf}")
+
+
+def add_binary_point_cases(b):
+    """A binary literal with a point is read only into a format with as many
+    fractional bits as the literal has digits after its point. Each literal goes
+    into binary points on both sides of its own."""
+    literals = [
+        "0b1.01", "b1.01", "0b-1.01", "0b11.01", "0b.101", "0b1.", "0b.",
+        "0b1_0.0_1", "0b1.0 1",  # an underscore and a space are not digits
+        "0b1.0.1", "0b1..", "0b..",  # a second point is never read
+        "0b1111111.01", "0b111111.01",  # one bit too many for 8, and just enough
+    ]
+    for literal in literals:
+        for binpnt in range(4):
+            for signed in (True, False):
+                b.add_auto("fi", ctor_fi(vstr(literal), 8, binpnt, signed),
+                           note=f"binary point {literal!r} ->(8,{binpnt}) signed={signed}")
 
 
 def add_unittest_cases(b):
