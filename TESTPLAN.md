@@ -13,6 +13,7 @@ output under `build/`.
 
 ```bash
 python scripts/check_repo_hygiene.py --all-refs
+python scripts/test_run_synth_reports.py
 python scripts/run_python_model_tests.py
 python scripts/gen_js_golden_vectors.py --check
 python scripts/run_ghdl_tests.py
@@ -98,6 +99,24 @@ The Python model tests cover:
 | Inputs | non-finite strings in every case and sign, digits outside the radix, underscores in binary and hexadecimal literals, signed and unsigned, whitespace around a literal, characters that are not ASCII, sign-only literals, short and excess binary fractions, a binary literal with no digit or two points, whitespace, signs and a second prefix after a binary or hexadecimal prefix, anything before one, format fields and flags of the wrong type, decimal exponents (zero mantissa, both sides of the bound of one million), booleans in `fi`, `raw` and `bits`, NumPy integer and floating scalars, `None`, complex and `Fxp` objects |
 | Agreement with the generator | every vector of `scripts/gen_format_vectors.py`, narrow and wide, quantize and entity compositions, against both of its references, RefA and RefB; the model and the generator share no code |
 | Cross-check with `fxpmath` | a seeded sample of every operation from the cross-check's sampling domain, a conservative subset, and the known disagreements outside it |
+
+## Synthesis Report Tests
+
+`scripts/test_run_synth_reports.py` runs `scripts/run_synth_reports.py` with mock
+vendor tools:
+
+| Status | Cases |
+|---|---|
+| `pass` | a complete metrics file of each tool, the Libero resources in its compile report, and the conditions of the build in both summaries |
+| `unvalidated` | the same file, for each tool, when its collection was never checked; a tool listed as checked needs its fixture |
+| `metrics_missing`, the file | no file next to logs and reports full of figures, each line absent, empty or repeated, an unknown line, a file cut short, figures that are not complete numbers, a file that cannot be read |
+| `metrics_missing`, another build | the run id, tool, top, device, schema or clock period of another build; a Libero report that is incomplete or of another device, top or directory |
+| `timing_fail` | a negative setup slack, and one that rounds to -0.000 |
+| `missing` | a requested tool next to one that is present, `auto`, no tool at all, a path, name or directory that does not exist while the tool is on `PATH` |
+| `tool_failed` | a non-zero exit code with good metrics, a file that cannot be executed, a build that cannot be prepared; the other tools still run |
+| The tool that runs | relative paths, directories and `PATH` entries taken from the caller's directory, a linked launcher, one that waits for input, output the terminal cannot show |
+| Build directories | a new one for each build, kept or removed, and never read again |
+| The run | `--emit-only`, empty and unknown requests, malformed clock periods, duplicates, the generics of every module, a modified tree |
 
 ## Open Gaps
 

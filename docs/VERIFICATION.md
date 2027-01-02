@@ -9,6 +9,7 @@ The public-release gate is:
 
 ```bash
 python scripts/check_repo_hygiene.py --all-refs
+python scripts/test_run_synth_reports.py
 python scripts/run_python_model_tests.py
 python scripts/gen_js_golden_vectors.py --check
 python scripts/run_ghdl_tests.py
@@ -20,7 +21,8 @@ node --test js/test/golden.test.mjs
 That is every check CI runs on a push, in the order CI runs it, across all three
 of its jobs. Running the list locally and running CI test the same things.
 
-CI splits them across three jobs: repository hygiene with full ref inspection;
+CI splits them across three jobs: repository hygiene with full ref inspection,
+and the synthesis-report tests, which use mock vendor tools;
 the Python model tests, the JavaScript golden-vector check, the GHDL regression,
 the generic-domain gate and a post-regression hygiene check; and the Node golden
 test. `scripts/check_gate_mutations.py` is deliberately not in the per-push
@@ -104,8 +106,8 @@ edits tracked files while it runs, so it is not part of the per-push CI; CI runs
 it on pull requests.
 
 Each mutation names the gate it runs: the generic-domain gate, the GHDL
-regression, the Python model tests, the JavaScript golden-vector replay or the
-repository hygiene check. Every gate a mutation targets must pass on the
+regression, the Python model tests, the JavaScript golden-vector replay, the
+repository hygiene check or the synthesis-report tests. Every gate a mutation targets must pass on the
 unmodified tree before any mutation runs, and only the targeted gate's output
 is judged. The vector-file mutations name the generic-domain gate as well:
 they run its vector bench, `tb_quantize_vectors`, directly in the build that
@@ -116,7 +118,7 @@ detection. Running the script therefore needs every gate's toolchain: GHDL,
 the packages in `requirements-dev.txt`, and Node.js.
 
 A gate that ran less than it should is an infrastructure failure as well. The
-Python and JavaScript gates must run at least one test, and under a mutation
+Python, JavaScript and synthesis-report gates must run at least one test, and under a mutation
 exactly as many as on the unmodified tree. A skipped test does not count as one
 that ran, and neither does the test file itself, which Node.js reports as a test
 when the file throws while loading or registers no test. Both GHDL gates must
@@ -318,6 +320,22 @@ No vendor synthesis flow is part of CI. `scripts/run_synth_reports.py` can
 generate local Vivado, Quartus, Radiant, and Libero scripts under
 `build/synth`, but timing and utilization depend on local tool versions,
 devices, constraints, and multiplier inference choices.
+
+`scripts/test_run_synth_reports.py` tests how that script judges a build, with
+mock tools only. It does not show that the generated Tcl runs on a given release
+of a real tool, or that the figures it collects are the ones in that tool's own
+reports. So a complete build that meets timing is `unvalidated`, not `pass`, until
+a metrics file from a real run is committed with the reports it was checked
+against. None is committed yet, for any tool.
+
+Only setup timing is judged. Hold, pulse width and recovery are not checked, and
+neither is the top of a Radiant build, which Radiant documents no command for.
+
+The generated constraints define the clock and no input or output delay, so only
+register-to-register paths are timed. With their default generics,
+`lm_math_fi_delay`, `lm_math_fi_format` and `lm_math_fi_add_sub` hold a single
+register stage and have no such path, so the tools give no slack for them and they
+end `metrics_missing`.
 
 The current multiplier RTL is generic and portable. It does not yet implement a
 device-aware generated wide-multiplier architecture with DSP tiling, placement,

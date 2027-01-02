@@ -10,7 +10,7 @@ STATED REASON - then puts everything back.
 
 Every mutation names the gate it runs, one of GATES below: the generic-domain
 gate, the GHDL regression, the Python model tests, the JavaScript golden-vector
-replay or the repository hygiene check. Only that gate is run for it, and its
+replay, the repository hygiene check or the synthesis-report tests. Only that gate is run for it, and its
 output is the only output judged. Each gate is first run once on the unmodified
 tree and must pass there, so a mutation is never credited with a failure the
 tree already had. The vector-file mutations V1-V10 name the generic-domain gate
@@ -122,13 +122,16 @@ JS_TEST = "js/test/golden.test.mjs"
 JS_VECTORS = "js/golden_vectors.json"
 SRC_PKG = "src/lm_math_fi_pkg.vhd"
 README = "README.md"
+SYNTH = "scripts/run_synth_reports.py"
+SYNTH_TEST = "scripts/test_run_synth_reports.py"
 
 # Every file a mutation may edit. Their bytes are snapshotted before the first
 # mutation and written back after each one, and _edit() refuses a file that is
 # not listed, so a new mutation cannot leave a tracked file modified behind it.
 TOUCHED = [RUNNER, GEN, TB_DELAY, TB_FORMAT, SRC_DELAY, SRC_FORMAT, SRC_ADD_SUB,
            SRC_MULT, SRC_MULT_ADD, VECTORS, ENTITY_TB, MODEL, JS_PORT, SRC_PKG,
-           README, WIDE_VECTORS, WIDE_ENTITY_VECTORS, MODEL_CROSSCHECK]
+           README, WIDE_VECTORS, WIDE_ENTITY_VECTORS, MODEL_CROSSCHECK,
+           SYNTH]
 
 # The gates a mutation can target, in the order their baselines run. Each is
 # the command CI runs for that gate, with one exception: the JavaScript replay
@@ -140,6 +143,7 @@ GATES = {
     "python-model": "the Python model tests (scripts/run_python_model_tests.py)",
     "js-golden": "the JavaScript golden-vector replay (js/test/golden.test.mjs)",
     "hygiene": "the repository hygiene check (scripts/check_repo_hygiene.py --no-history)",
+    "synth-report": "the synthesis-report tests (scripts/test_run_synth_reports.py)",
 }
 
 
@@ -150,6 +154,7 @@ def gate_command(gate: str, ghdl: str, node: str) -> list[str]:
         "python-model": [sys.executable, "scripts/run_python_model_tests.py"],
         "js-golden": [node, "--test", "--test-reporter=tap", JS_TEST],
         "hygiene": [sys.executable, "scripts/check_repo_hygiene.py", "--no-history"],
+        "synth-report": [sys.executable, SYNTH_TEST],
     }
     return commands[gate]
 
@@ -1169,6 +1174,80 @@ def m15_source_loses_copyright_header() -> None:
           "")
 
 
+def s1_synth_passes_without_figures() -> None:
+    """A build whose tool returned 0 passes, whatever it left behind."""
+    _edit(SYNTH, '        result.status = "metrics_missing"\n', '        result.status = "pass"\n')
+
+
+def s2_synth_forgives_a_missing_tool() -> None:
+    """A tool named in --tools that is not found does not fail the run."""
+    _edit(SYNTH, '({"missing"} if args.tools == "auto" else set())', '{"missing"}')
+
+
+def s3_synth_ignores_the_run_id() -> None:
+    """The metrics of another run are read as this build's."""
+    _edit(SYNTH, '"run_id": work_dir.name, ', '')
+
+
+def s4_synth_reads_a_truncated_file() -> None:
+    """A metrics file cut short is read as far as it goes."""
+    _edit(SYNTH, '    if not text.endswith("\\nend=complete\\n"):\n',
+          '    text = text.partition("\\nend=")[0] + "\\nend=complete\\n"\n    if False:\n')
+
+
+def s5_synth_passes_an_unvalidated_tool() -> None:
+    """A tool whose collection was never checked against a real run passes."""
+    _edit(SYNTH, "    elif tool not in VALIDATED_TOOLS:\n", "    elif False:\n")
+
+
+def s6_synth_ignores_a_negative_slack() -> None:
+    """A negative setup slack is not a violation."""
+    _edit(SYNTH, "    return slack_ns.is_signed()\n", "    return False\n")
+
+
+def s7_synth_ignores_the_exit_code() -> None:
+    """A tool that fails after writing good metrics is judged on the metrics."""
+    _edit(SYNTH, "    if returncode != 0:\n", "    if returncode is None:\n")
+
+
+def s8_synth_ignores_the_clock_period() -> None:
+    """A slack counts even if the build was constrained with another clock."""
+    _edit(SYNTH, '    if Decimal(values["clock_period_ns"]) != clock_period_ns:\n', "    if False:\n")
+
+
+def s9_synth_takes_a_path_from_the_repository() -> None:
+    """A relative tool path is taken from the repository, not from the caller."""
+    _edit(SYNTH, "    return Path(os.path.abspath(path))\n", "    return Path(os.path.abspath(ROOT / path))\n")
+
+
+def s10_synth_reads_part_of_a_number() -> None:
+    """A figure counts if it begins with a number."""
+    _edit(SYNTH, "        if not re.fullmatch(NUMBER, values[key]):\n",
+          '        values[key] = (re.match(NUMBER, values[key]) or [""])[0] or values[key]\n'
+          "        if not re.fullmatch(NUMBER, values[key]):\n")
+
+
+def s11_synth_stops_at_an_unreadable_file() -> None:
+    """A metrics file that cannot be read ends the run, without a summary."""
+    _edit(SYNTH, "    except OSError as exc:\n        raise BadMetrics(", "    except InterruptedError as exc:\n        raise BadMetrics(")
+
+
+def s12_synth_reads_a_report_of_another_build() -> None:
+    """The Libero compile report may be of a netlist outside the build."""
+    _edit(SYNTH, '    if not path_is_relative_to(Path(cell(source, "Source")).resolve(), work_dir):\n', "    if False:\n")
+
+
+def synth_turned(status: str, tool: str) -> str:
+    """The assertion of a synthesis-report test whose build passes where the
+    given status, and a failed run, were expected."""
+    return (rf"^AssertionError: Tuples differ: \(\{{'{tool}': '{status}'\}}, 1\) "
+            rf"!= \(\{{'{tool}': 'pass'\}}, 0\)")
+
+
+# One build that the script reads where it should find no usable metrics.
+SYNTH_READ = r"^AssertionError: 'metrics_missing' != 'pass'$"
+
+
 PHASES = ("analysis", "elaboration")
 
 
@@ -1476,6 +1555,66 @@ GATE_MUTATIONS = [
              Judge(require=(I20_DIGIT, I20_SIGN, I20_POINT),
                    forbid=(js_failures_other_than(JS_REPLAY, JS_BASED_PREFIX),),
                    golden_fault="ignores what stands before a binary prefix")),
+    # The synthesis-report tests drive the script with mock vendor tools. Each
+    # judge names every test its fault must fail, with the status it produces,
+    # and rejects any other failure.
+    *(Mutation(tag, note, "synth-report", mutate,
+               [(failures[0][0], "FAIL:")],
+               Judge(require=(rf"^FAILED \(failures={len(failures)}\)$",), forbid=(r"^ERROR: ",),
+                     python_failures=failures))
+      for tag, note, mutate, failures in (
+          ("S1", "a synthesis build passes on its exit code alone", s1_synth_passes_without_figures,
+           (*((test, SYNTH_READ) for test in (
+               "test_logs_and_vendor_reports_are_not_figures",
+               "test_every_line_is_needed_once",
+               "test_a_file_cut_short_is_not_read",
+               "test_a_line_that_is_not_known_is_refused",
+               "test_a_figure_that_is_not_a_complete_number_is_refused",
+               "test_the_metrics_of_another_tool_top_or_device_are_not_read",
+               "test_a_slack_for_another_clock_is_not_used",
+               "test_a_slack_that_gives_no_frequency_is_not_used",
+               "test_the_libero_report_must_be_whole_and_of_this_build")),
+            *((test, synth_turned("metrics_missing", "vivado")) for test in (
+                "test_exit_0_without_a_metrics_file_does_not_pass",
+                "test_the_metrics_of_another_run_are_not_read",
+                "test_a_tool_that_waits_for_input_ends",
+                "test_every_build_has_its_own_directory")),
+            ("test_a_file_that_cannot_be_read_leaves_the_other_builds",
+             r"^AssertionError: Tuples differ: \(\{'vivado': 'metrics_missing', 'quartus': 'pass'\}, 1\) "
+             r"!= \(\{'vivado': 'pass', 'quartus': 'pass'\}, 0\)$"))),
+          ("S2", "a requested synthesis tool that is missing does not fail the run",
+           s2_synth_forgives_a_missing_tool,
+           (("test_a_requested_tool_that_is_missing_fails_the_run",
+             r"^AssertionError: Tuples differ: \(\{'vivado': 'pass', 'quartus': 'missing'\}, 1\) "
+             r"!= \(\{'vivado': 'pass', 'quartus': 'missing'\}, 0\)$"),)),
+          ("S3", "the metrics of another run are read", s3_synth_ignores_the_run_id,
+           (("test_the_metrics_of_another_run_are_not_read", synth_turned("metrics_missing", "vivado")),)),
+          ("S4", "a metrics file cut short is read", s4_synth_reads_a_truncated_file,
+           (("test_a_file_cut_short_is_not_read", SYNTH_READ),
+            ("test_a_validated_tool_has_a_checked_fixture",
+             r"^AssertionError: 'no end marker' not found in "))),
+          ("S5", "a tool whose collection was never checked passes", s5_synth_passes_an_unvalidated_tool,
+           (("test_a_tool_that_was_never_checked_does_not_pass", synth_turned("unvalidated", "vivado")),)),
+          ("S6", "a negative slack passes", s6_synth_ignores_a_negative_slack,
+           (("test_a_negative_slack_fails", synth_turned("timing_fail", "vivado")),)),
+          ("S7", "a synthesis tool that fails is judged on its metrics", s7_synth_ignores_the_exit_code,
+           (("test_a_tool_failure_is_not_hidden_by_good_metrics", synth_turned("tool_failed", "vivado")),)),
+          ("S8", "a slack counts for a clock the build was not constrained with",
+           s8_synth_ignores_the_clock_period,
+           (("test_a_slack_for_another_clock_is_not_used", SYNTH_READ),)),
+          ("S9", "a relative tool path is taken from the repository",
+           s9_synth_takes_a_path_from_the_repository,
+           (("test_a_relative_tool_is_the_one_the_caller_sees",
+             r"^AssertionError: Tuples differ: \(\{'vivado': 'pass'\}, 0\) != \(\{'vivado': 'missing'\}, 2\)$"),)),
+          ("S10", "a figure counts if it begins with a number", s10_synth_reads_part_of_a_number,
+           (("test_a_figure_that_is_not_a_complete_number_is_refused", SYNTH_READ),)),
+          ("S11", "a metrics file that cannot be read ends the run", s11_synth_stops_at_an_unreadable_file,
+           (("test_a_file_that_cannot_be_read_leaves_the_other_builds",
+             r"^AssertionError: Tuples differ: \(\{'vivado': 'metrics_missing', 'quartus': 'pass'\}, 1\) "
+             r"!= \(\{\}, 1\)$"),)),
+          ("S12", "the Libero compile report of another build is read",
+           s12_synth_reads_a_report_of_another_build,
+           (("test_the_libero_report_must_be_whole_and_of_this_build", SYNTH_READ),)))),
     # The hygiene check lists a failing file by its repository-relative path,
     # as "- <path>: <reason>". The judge matches that line whole, so a file
     # elsewhere whose path merely ends in the same name does not count.
@@ -2048,7 +2187,9 @@ CROSS_JUDGED = ["V6", "V7", "M11", "E1", "E3", "M6", "D1", "D2", "D3", "D4",
                 "D5", "D6", "D7", "A1", "A2", "A3", "M14", "B1", "B2",
                 "G1", "G2", "G4", "G5",
                 "I1", "I2", "I3", "I4", "I5", "I6", "I7", "I8", "I9", "I10",
-                "I11", "I12", "I13", "I14", "I15", "I16", "I17", "I18", "I19", "I20"]
+                "I11", "I12", "I13", "I14", "I15", "I16", "I17", "I18", "I19", "I20",
+                "S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "S10",
+                "S11", "S12"]
 
 
 # ---------------------------------------------------------------------------
@@ -2217,10 +2358,12 @@ PHASE_FAILURES = {
 # cancelled one.
 TEST_TOTALS = {
     "python-model": r"^Ran (\d+) tests? in ",
+    "synth-report": r"^Ran (\d+) tests? in ",
     "js-golden": r"^# tests (\d+)$",
 }
 TESTS_NOT_RUN = {
     "python-model": (r"^(?:OK|FAILED) \(.*\bskipped=(\d+)",),
+    "synth-report": (r"^(?:OK|FAILED) \(.*\bskipped=(\d+)",),
     "js-golden": (r"^# skipped (\d+)$", r"^# todo (\d+)$", r"^# cancelled (\d+)$"),
 }
 
@@ -2316,6 +2459,7 @@ FAILURE_LINE_STARTS = ("FAIL", "- ", "ERROR:", "not ok")
 # failing assertion.
 EXPECTED_IN_GATE_OUTPUT = {
     "python-model": {"Traceback (most recent call last)"},
+    "synth-report": {"Traceback (most recent call last)"},
 }
 
 

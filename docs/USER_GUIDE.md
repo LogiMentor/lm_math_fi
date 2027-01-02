@@ -291,3 +291,94 @@ and Libero installations. It writes all scripts, logs, and summaries under
 
 Use `--emit-only` to inspect generated scripts without running vendor tools.
 Use `--module` to limit the run to one or more modules.
+
+Each build ends in one status:
+
+| Status | Meaning |
+|---|---|
+| `scripted` | `--emit-only`: the vendor script was written and nothing was run |
+| `missing` | the tool was not found, so nothing was built |
+| `tool_failed` | the build could not be prepared, or the tool could not be started or returned a non-zero code |
+| `metrics_missing` | the tool returned 0, but its metrics file is absent, unreadable or incomplete, or describes another build; the summary says which |
+| `timing_fail` | the setup slack at the requested clock period is negative |
+| `unvalidated` | every figure was read and setup timing is met, but the way this tool's figures are collected has not been checked against a real run |
+| `pass` | as `unvalidated`, for a tool whose collection has been checked |
+
+**All four tools are `unvalidated` today**, so no build of theirs passes yet.
+
+The run returns 0 only if every build is `pass` or `scripted`. A tool named in
+`--tools` that is not found fails the run, even if another one is present. With
+`--tools auto`, the default, an absent tool is listed as `missing` and does not
+fail the run, unless no tool is found at all.
+
+An executable or directory given for a tool is the only place the script looks
+for it. A relative one is taken from the directory the script is called from. The
+path found is made absolute once, and that file is the one that runs.
+
+The clock period is a positive decimal number of ns with at most three decimals,
+such as `2.5`. Anything else, `2,5` for example, is an error.
+
+Every build runs in a new directory, `<tool>/<module>/<run id>` under the output
+directory. The output directory is emptied before each run. `--keep-build` keeps
+the directories of earlier builds, which are never read again.
+
+Only setup timing is judged. **Hold is not checked**: a build can pass and still
+violate hold, so read the tool's own timing report before using a result. Fmax is
+`1000 / (clock period - setup slack)` and nothing else.
+
+### The metrics file
+
+The generated script asks the tool for each figure through its Tcl commands and
+writes one file, `metrics.txt`, in the build directory. It holds these lines, each
+exactly once, as `key=value`: `schema`, `run_id`, `tool`, `tool_version`, `top`,
+`device`, `clock_period_ns`, `setup_slack_ns`, `lut`, `ff`, `dsp`, `ram`, `report`
+and, last, `end=complete`. The run id, tool, top, device and clock period must be
+the ones requested. Every figure must be a complete number. A figure the tool does
+not give is left empty and makes the build `metrics_missing`. Logs and reports are
+kept for the reader and never searched for figures.
+
+| Tool | Slack and clock period | Resources | Documentation |
+|---|---|---|---|
+| Vivado | `get_timing_paths -setup`, `PERIOD` of `get_clocks` | `get_cells`, by primitive type and site | UG835, UG912 |
+| Quartus | `get_timing_paths -setup` at each of `get_available_operating_conditions`, `get_clock_info -period` | `get_fitter_resource_usage` | the `::quartus::sta` and `::quartus::report` packages, `help -cmd <command>` |
+| Radiant | `sta_get_slack -worst`, `sta_get_info -period` | `des_get_util_data` | FPGA-AN-02091 sections 3.4 and 3.6, FPGA-AN-02113 section 5.2.1.3, Radiant Help FPGA-UG-01042 |
+| Libero | `list_paths` at each of three operating conditions, `list_clocks` | **a report file** | Libero SoC Design Suite Help, Tcl Command Reference, sections 21.8.20, 21.8.30 and 21.6.25 |
+
+Libero is the only tool that needs a report file, and only for LUT, FF, DSP and
+RAM: its Tcl reference documents no command that returns them. Its metrics file
+names the report, `<top>_compile_netlist_resources.xml`, which section 6.3.4 of the
+same help describes as the compile report with the resource usage and device
+information. The script reads three tables of that XML file, `Device Selection`,
+`Source Files` and `Resource Usage`, and refuses a report for another device or top,
+or of a netlist outside the build directory. The report is written before layout.
+
+The top in a Radiant metrics file, and the top and device in a Libero one, are the
+requested values written back, because no documented command returns them. For
+Libero the compile report is checked instead. For Radiant the top is not checked.
+
+The counts are the ones each tool uses, so compare them within one tool only:
+
+| Figure | Vivado | Quartus | Radiant | Libero |
+|---|---|---|---|---|
+| LUT | LUTs used, including as memory | combinational ALUTs for logic | LUTs | 4LUT |
+| FF | registers and latches | registers | registers | DFF |
+| DSP | DSP48 blocks | DSP blocks | DSPs | Math blocks |
+| RAM | block RAM tiles, in halves | block memory **bits** | EBRs | LSRAM and uSRAM blocks |
+
+### Validating a tool
+
+A tool leaves `unvalidated` when `scripts/synth_fixtures/<tool>/` holds a metrics
+file from a real run and the vendor reports it was compared with, and the tool is
+added to `VALIDATED_TOOLS` in `scripts/run_synth_reports.py`. Remove license, host
+and user details first: reports often name the computer and the source paths.
+`scripts/test_run_synth_reports.py` fails if a listed tool has no such fixture, if
+its metrics file is not complete, or if it finds a detail of that kind. It does not
+compare the figures with the reports: that is the work of whoever adds them. If
+the collection of a validated tool changes, validate it again.
+
+### What the summaries record
+
+The summaries record, for each build, the tool version, device, commit, clock
+period, generics and run id. The generics are the entity's defaults, because the
+generated scripts set none. The commit ends in `-dirty` if the working tree differs
+from it. The version is `unknown` for a build without usable metrics.

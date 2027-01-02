@@ -148,6 +148,7 @@ scripts/
   run_python_model_tests.py Python reference-model regression
   gen_js_golden_vectors.py golden vectors for the JavaScript port
   run_synth_reports.py     local FPGA synthesis/timing summaries
+  test_run_synth_reports.py tests of the above, with mock vendor tools
   check_repo_hygiene.py    repository hygiene checks
 
 docs/
@@ -261,8 +262,10 @@ python scripts/run_synth_reports.py --tools radiant --radiant-dir /path/to/radia
 python scripts/run_synth_reports.py --tools libero --libero-dir /path/to/libero
 ```
 
-The script emits `synthesis_summary.md` and `synthesis_summary.csv` when vendor
-tools are available.
+The script writes `synthesis_summary.md` and `synthesis_summary.csv`, with one
+status for each build. A build is `pass` only if the tool succeeded, its own
+reports give timing and LUT, register and DSP counts, and timing is met. The
+[user guide](docs/USER_GUIDE.md#synthesis-reports) lists every status.
 
 ## Verification Status
 

@@ -170,9 +170,56 @@
   fault. A judge for the Python gate names every test that must fail together
   with the assertion that test must report, so an allowed test failing for
   another reason is rejected.
+- `scripts/test_run_synth_reports.py` tests `scripts/run_synth_reports.py` with
+  mock vendor tools. CI runs it on every push. It is a gate of its own in
+  `scripts/check_gate_mutations.py`, and mutations S1-S12, which are cross-judged,
+  prove it: a build that passes on its exit code alone (S1), a requested tool whose
+  absence is forgiven (S2), metrics read from another run (S3), from a file cut
+  short (S4), for another clock (S8), from part of a number (S10) or from a Libero
+  report of another build (S12), a tool never checked that passes (S5), a negative
+  slack accepted (S6), a tool failure hidden by good metrics (S7), a relative tool
+  path taken from the wrong directory (S9) and an unreadable file that ends the
+  whole run (S11).
 
 ### Changed
 
+- `scripts/run_synth_reports.py` no longer reports a build as `pass` from the
+  tool's exit code alone, and no longer searches logs and reports for figures:
+  - The generated script asks the tool for the figures through its Tcl commands and
+    writes them to one file, `metrics.txt`, which is read strictly. Only Libero also
+    needs a report, for its resources. `docs/USER_GUIDE.md` lists the commands, the
+    figures and the vendor documentation.
+  - Each build is now `scripted`, `missing`, `tool_failed`, `metrics_missing`,
+    `timing_fail`, `unvalidated` or `pass`, which replace `pass` and `fail(N)`.
+  - `unvalidated` is a complete build that meets setup timing, of a tool whose
+    collection was never checked against a real run. It fails the run. All four
+    tools start there, so none can pass yet.
+  - Every build runs in a new directory with its own run id, and its metrics must
+    state that id, the tool, top, device and clock period that were requested.
+    `--keep-build` keeps earlier directories, which are not read again. The slack of
+    an earlier build, made for a slower clock, could give a false Fmax.
+  - The slack is the worst setup slack. For Quartus and Libero it is the worst over
+    the operating conditions. Fmax is computed from it and the clock period only.
+    Hold is not checked.
+  - A tool named in `--tools` that is not found fails the run, even if another is
+    present. It was skipped without a word. With `--tools auto` it is listed as
+    `missing`.
+  - An executable or directory given for a tool is the only place looked at, and a
+    relative one is taken from the caller's directory. It was taken from the
+    repository, or another copy on `PATH` could stand in for it.
+  - A clock period such as `2,5`, one that is not positive, and one with more than
+    three decimals are errors, and so is an empty `--tools` or `--module` list.
+  - A file that cannot be read, or a tool that cannot start, ends that build only.
+  - The summaries gain the tool version, device, commit, clock period, generics and
+    run id of each build, and the reason for its status. The CSV columns that
+    existed keep their names and order.
+  - The tool's input is closed, so that one that stops at a prompt ends. Its output
+    is saved as `run_<tool>.log`, because Vivado writes a `vivado.log` of its own.
+- The generated Libero and Radiant scripts are corrected. The Libero script stopped
+  at `set_root`, because it built no design hierarchy and named no library, and it
+  gave its constraints to no tool. The Radiant script used commands that the
+  Radiant command reference does not list and named no performance grade, which
+  `LM_SYNTH_RADIANT_PERFORMANCE` now sets. It has never been run in Radiant.
 - `lm_math_fi_add_sub` and `lm_math_fi_mult_add` compute an unsigned subtraction
   exactly and only then quantize it, so a negative result is no longer wrapped
   inside the entity first (#7). This changes the results 0.1.0 listed under
