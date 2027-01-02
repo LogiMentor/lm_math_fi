@@ -107,13 +107,16 @@ vendor tools:
 
 | Status | Cases |
 |---|---|
-| `pass` | Vivado and Quartus figures read back, with the version, device, commit, clock and generics of the build |
-| `metrics_missing` | exit code 0 with no report, each required figure absent in turn, a slack that is not finite, a slack for another clock period |
+| `pass` | a complete metrics file of each tool, the Libero resources in its compile report, and the conditions of the build in both summaries |
+| `unvalidated` | the same file, for each tool, when its collection was never checked; a tool listed as checked needs its fixture |
+| `metrics_missing`, the file | no file next to logs and reports full of figures, each line absent, empty or repeated, an unknown line, a file cut short, figures that are not complete numbers, a file that cannot be read |
+| `metrics_missing`, another build | the run id, tool, top, device, schema or clock period of another build; a Libero report that is incomplete or of another device, top or directory |
+| `timing_fail` | a negative setup slack, and one that rounds to -0.000 |
 | `missing` | a requested tool next to one that is present, `auto`, no tool at all, a path, name or directory that does not exist while the tool is on `PATH` |
-| `tool_failed` | a non-zero exit code with good reports, a file that cannot be executed |
-| `timing_fail` | a negative setup or hold slack, one that rounds to -0.000, a stated Fmax below the target |
-| Old reports | kept, dated in the future, copied in during the run with an old date, next to new ones, removed by default |
-| The run | `--emit-only`, empty and unknown requests, duplicates, the generics of every module, a modified tree |
+| `tool_failed` | a non-zero exit code with good metrics, a file that cannot be executed, a build that cannot be prepared; the other tools still run |
+| The tool that runs | relative paths, directories and `PATH` entries taken from the caller's directory, a linked launcher, one that waits for input, output the terminal cannot show |
+| Build directories | a new one for each build, kept or removed, and never read again |
+| The run | `--emit-only`, empty and unknown requests, malformed clock periods, duplicates, the generics of every module, a modified tree |
 
 ## Open Gaps
 

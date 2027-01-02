@@ -323,19 +323,19 @@ devices, constraints, and multiplier inference choices.
 
 `scripts/test_run_synth_reports.py` tests how that script judges a build, with
 mock tools only. It does not show that the generated Tcl runs on a given release
-of a real tool, or that the script recognises that release's report wording. A
-required figure it does not recognise makes the build `metrics_missing`; a
-violation it does not recognise goes unnoticed if every required figure is read.
+of a real tool, or that the figures it collects are the ones in that tool's own
+reports. So a complete build that meets timing is `unvalidated`, not `pass`, until
+a metrics file from a real run is committed with the reports it was checked
+against. None is committed yet, for any tool.
+
+Only setup timing is judged. Hold, pulse width and recovery are not checked, and
+neither is the top of a Radiant build, which Radiant documents no command for.
 
 The generated constraints define the clock and no input or output delay, so only
 register-to-register paths are timed. With their default generics,
 `lm_math_fi_delay`, `lm_math_fi_format` and `lm_math_fi_add_sub` hold a single
-register stage and have no such path. A tool that reports no slack for them
-leaves them `metrics_missing`. For Vivado the script reads the setup slack only.
-
-A slack is rejected if the build states another clock period than the one asked
-for. The script reads that period from Vivado and Quartus. For Radiant and Libero
-it takes the slack to belong to the clock it constrained the build with.
+register stage and have no such path, so the tools give no slack for them and they
+end `metrics_missing`.
 
 The current multiplier RTL is generic and portable. It does not yet implement a
 device-aware generated wide-multiplier architecture with DSP tiling, placement,
