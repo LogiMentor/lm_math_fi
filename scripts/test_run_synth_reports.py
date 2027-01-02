@@ -150,7 +150,7 @@ class SynthReportTest(unittest.TestCase):
         kept = {k: v for k, v in os.environ.items() if not k.startswith("LM_SYNTH_")}
         try:
             done = subprocess.run(
-                [sys.executable, "-c", driver, "--output-dir", str(self.out), "--module", module, *args],
+                [sys.executable, "-B", "-c", driver, "--output-dir", str(self.out), "--module", module, *args],
                 env={**kept, "PATH": path or str(self.bin), **env}, cwd=cwd, stdin=silent, timeout=60,
                 capture_output=True, text=True, encoding="utf-8", errors="replace")
         finally:
