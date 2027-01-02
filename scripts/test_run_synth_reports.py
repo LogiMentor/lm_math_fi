@@ -503,7 +503,7 @@ class SynthReportTest(unittest.TestCase):
     def test_a_malformed_clock_period_is_refused(self) -> None:
         self.install("vivado")
         for period in ("2,5", "0", "0.000", "-2", "+2", "nan", "inf", "1e1", "2.", ".5", "0.0001", "2.5ns",
-                       "1_0", " 2", "", "\u0662"):
+                       "1_0", " 2", "", "\u0662", "1" + 30 * "0"):
             self.assertEqual(2, self.run_script("--tools", "vivado", f"--clock-period={period}"), period)
             self.assertEqual({}, self.statuses())
 

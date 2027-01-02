@@ -44,7 +44,7 @@ import sys
 import time
 import xml.etree.ElementTree as ElementTree
 from dataclasses import dataclass, field
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 # The shared VHDL lexer lives next to this script. A bytecode cache beside it
@@ -869,7 +869,10 @@ def parse_period(value: str) -> Decimal:
     """A clock period in ns, no finer than the picoseconds the constraints hold."""
     if not re.fullmatch(r"[0-9]+(?:\.[0-9]{1,3})?", value) or not Decimal(value):
         raise argparse.ArgumentTypeError(f"not a clock period in ns, such as 2.5: {value!r}")
-    return Decimal(value).quantize(Decimal("0.001"))
+    try:
+        return Decimal(value).quantize(Decimal("0.001"))
+    except InvalidOperation:
+        raise argparse.ArgumentTypeError(f"too long for a clock period in ns: {value!r}") from None
 
 
 def summary_paths(output_root: Path) -> tuple[Path, Path]:
